@@ -83,7 +83,7 @@ async function fixture(beforeTransaction = () => {}) {
     };
     db = {};
   }
-  const periods = await loadService('groupements.js', { 'firebase/firestore': api, './firebase': { db } });
+  const periods = await loadService('events.js', { 'firebase/firestore': api, './firebase': { db } });
   const service = await loadService('activities.js', {
     'firebase/firestore': {
       ...api,
@@ -93,15 +93,15 @@ async function fixture(beforeTransaction = () => {}) {
       },
     },
     './firebase': { db },
-    './groupements': periods,
+    './events': periods,
   });
   const groupId = `group-${uid}`;
   const groupRef = api.doc(db, 'groups', groupId);
   await api.setDoc(groupRef, { ownerId: uid, memberIds: [uid], name: 'Test', inviteCode: uid });
-  const eventRef = api.doc(groupRef, 'groupements', 'event');
+  const eventRef = api.doc(groupRef, 'events', 'event');
   await api.setDoc(eventRef, { startedAt: new Date(Date.now() - 60000), durationHours: 1, recurring: false });
   const metadata = { presetId: 'running', label: 'Course', icon: 'run', unit: 'km' };
-  const target = { groupId, groupementId: 'event', challengeId: 'one', periodKey: 'P0' };
+  const target = { groupId, eventId: 'event', challengeId: 'one', periodKey: 'P0' };
   for (const id of ['one', 'two']) await api.setDoc(api.doc(eventRef, 'challenges', id), metadata);
   const args = { uid, userName: 'Test', activityId: 'activity', value: 5, ...metadata, targets: [target] };
   const history = api.doc(db, 'users', uid, 'activities', args.activityId);
@@ -143,6 +143,33 @@ test('Un import reconnaît l’identifiant différent utilisé par un ancien cli
   );
   assert.equal(await f.get(f.history), undefined);
   assert.equal(await f.get(f.stats), undefined);
+});
+
+test('Une activité en attente reprend sur un événement stocké dans groupements', async () => {
+  const f = await fixture();
+  const { groupId, challengeId, periodKey } = f.target;
+  const groupementId = 'event';
+  const legacyEvent = f.api.doc(f.db, 'groups', groupId, 'groupements', groupementId);
+  const legacyChallenge = f.api.doc(legacyEvent, 'challenges', challengeId);
+  await f.api.setDoc(legacyEvent, await f.get(f.eventRef));
+  await f.api.setDoc(legacyChallenge, await f.get(f.api.doc(f.eventRef, 'challenges', challengeId)));
+  const args = { ...f.args, targets: [{ groupId, groupementId, challengeId, periodKey }] };
+  const date = new Date().toISOString();
+  await f.api.setDoc(f.history, {
+    pendingActivity: true,
+    request: { ...args, date },
+    confirmedAt: date,
+    nextTarget: 0,
+  });
+
+  assert.equal(await f.service.saveActivity(args), true);
+  const legacyScore = f.api.doc(legacyChallenge, 'periods', periodKey, 'progress', f.uid);
+  assert.equal((await f.get(legacyScore)).value, 5);
+  assert.equal(await f.get(f.score()), undefined);
+  const saved = await f.get(f.history);
+  assert.equal(saved.eventId, 'legacy:event');
+  assert.equal(saved.groupementId, groupementId);
+  assert.equal((await f.get(f.stats)).total, 5);
 });
 
 test('Un refus d’écriture du journal annule aussi historique, stats et classement', async () => {
@@ -215,7 +242,7 @@ test('Une activité sur neuf groupes reprend au lot suivant après une interrupt
     Array.from({ length: 9 }, async (_, i) => {
       const groupId = f.uid + '-batch-' + i;
       const group = f.api.doc(f.db, 'groups', groupId);
-      const event = f.api.doc(group, 'groupements', 'event');
+      const event = f.api.doc(group, 'events', 'event');
       await f.api.setDoc(group, { ownerId: f.uid, memberIds: [f.uid], name: 'Test' });
       await f.api.setDoc(event, { startedAt: new Date(Date.now() - 60000), durationHours: 1, recurring: false });
       await f.api.setDoc(f.api.doc(event, 'challenges', 'one'), {
@@ -233,7 +260,7 @@ test('Une activité sur neuf groupes reprend au lot suivant après une interrupt
       f.db,
       'groups',
       targets[index].groupId,
-      'groupements',
+      'events',
       'event',
       'challenges',
       'one',
@@ -262,7 +289,7 @@ test('La limite de 100 challenges dans 8 groupes respecte les règles actuelles'
   for (let group = 0; group < 8; group++) {
     const groupId = `${f.uid}-limit-${group}`;
     await f.api.setDoc(f.api.doc(f.db, 'groups', groupId), { ownerId: f.uid, memberIds: [f.uid], name: 'Test' });
-    const event = f.api.doc(f.db, 'groups', groupId, 'groupements', 'event');
+    const event = f.api.doc(f.db, 'groups', groupId, 'events', 'event');
     await f.api.setDoc(event, { startedAt: new Date(Date.now() - 60000), durationHours: 1, recurring: false });
     for (let i = group; i < 100; i += 8) {
       await f.api.setDoc(f.api.doc(event, 'challenges', String(i)), {
@@ -271,7 +298,7 @@ test('La limite de 100 challenges dans 8 groupes respecte les règles actuelles'
         icon: 'run',
         unit: 'km',
       });
-      targets.push({ groupId, groupementId: 'event', challengeId: String(i), periodKey: 'P0' });
+      targets.push({ groupId, eventId: 'event', challengeId: String(i), periodKey: 'P0' });
     }
   }
   await f.service.saveActivity({ ...f.args, targets });

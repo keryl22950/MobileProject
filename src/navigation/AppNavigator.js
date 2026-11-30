@@ -5,11 +5,11 @@ import CreateGroupScreen from '../screens/CreateGroupScreen';
 import JoinGroupScreen from '../screens/JoinGroupScreen';
 import GroupScreen from '../screens/GroupScreen';
 import MembersScreen from '../screens/MembersScreen';
-import CreateGroupementScreen from '../screens/CreateGroupementScreen';
-import GroupementScreen from '../screens/GroupementScreen';
+import CreateEventScreen from '../screens/CreateEventScreen';
+import EventScreen from '../screens/EventScreen';
 import StatsScreen from '../screens/StatsScreen';
 import HistoriqueScreen from '../screens/HistoriqueScreen';
-import GroupementHistoriqueScreen from '../screens/GroupementHistoriqueScreen';
+import EventHistoryScreen from '../screens/EventHistoryScreen';
 import CreateChallengeScreen from '../screens/CreateChallengeScreen';
 import ChallengeScreen from '../screens/ChallengeScreen';
 import LogActivityScreen from '../screens/LogActivityScreen';
@@ -39,15 +39,11 @@ export default function AppNavigator() {
       <Stack.Screen name="JoinGroup" component={JoinGroupScreen} options={{ title: 'Rejoindre un groupe' }} />
       <Stack.Screen name="Group" component={GroupScreen} options={{ title: 'Groupe' }} />
       <Stack.Screen name="Members" component={MembersScreen} options={{ title: 'Membres' }} />
-      <Stack.Screen name="CreateGroupement" component={CreateGroupementScreen} options={{ title: 'Événement' }} />
-      <Stack.Screen name="Groupement" component={GroupementScreen} options={{ title: 'Événement' }} />
+      <Stack.Screen name="CreateEvent" component={CreateEventScreen} options={{ title: 'Événement' }} />
+      <Stack.Screen name="Event" component={EventScreen} options={{ title: 'Événement' }} />
       <Stack.Screen name="Stats" component={StatsScreen} options={{ title: 'Statistiques' }} />
       <Stack.Screen name="Historique" component={HistoriqueScreen} options={{ title: 'Historique' }} />
-      <Stack.Screen
-        name="GroupementHistorique"
-        component={GroupementHistoriqueScreen}
-        options={{ title: 'Historique' }}
-      />
+      <Stack.Screen name="EventHistory" component={EventHistoryScreen} options={{ title: 'Historique' }} />
       <Stack.Screen name="CreateChallenge" component={CreateChallengeScreen} options={{ title: 'Nouveau challenge' }} />
       <Stack.Screen name="Challenge" component={ChallengeScreen} options={{ title: 'Challenge' }} />
       <Stack.Screen name="LogActivity" component={LogActivityScreen} options={{ title: 'Enregistrer une activité' }} />

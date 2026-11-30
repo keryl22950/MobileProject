@@ -6,7 +6,7 @@ import { subscribeToChallenge, subscribeToProgress, getChallengeActivityFeed } f
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import FeedMore from '../components/FeedMore';
 import { subscribeToMembers } from '../services/groups';
-import { subscribeToGroupement } from '../services/groupements';
+import { subscribeToEvent } from '../services/events';
 import { getEffectiveTarget } from '../services/dynamicTargets';
 import Screen from '../components/Screen';
 
@@ -29,7 +29,7 @@ function formatDate(ts) {
 }
 
 export default function ChallengeScreen({ navigation, route }) {
-  const { groupId, groupementId, challengeId, periodKey, periodEnd, readOnly } = route.params;
+  const { groupId, eventId, challengeId, periodKey, periodEnd, readOnly } = route.params;
   const { uid } = useAuth();
 
   // ⚠️ Tous les hooks (useState / useEffect) doivent rester AVANT le "return" anticipé plus bas.
@@ -37,21 +37,21 @@ export default function ChallengeScreen({ navigation, route }) {
   const [progress, setProgress] = useState([]);
   const feed = usePagedFeed(
     useMemo(
-      () => (periodKey ? getChallengeActivityFeed(groupId, groupementId, challengeId, periodKey) : null),
-      [groupId, groupementId, challengeId, periodKey]
+      () => (periodKey ? getChallengeActivityFeed(groupId, eventId, challengeId, periodKey) : null),
+      [groupId, eventId, challengeId, periodKey]
     )
   );
   const [members, setMembers] = useState([]);
-  const [groupement, setGroupement] = useState(null);
+  const [event, setEvent] = useState(null);
   const [target, setTarget] = useState(null);
 
   useEffect(() => {
-    const u1 = subscribeToChallenge(groupId, groupementId, challengeId, setChallenge);
+    const u1 = subscribeToChallenge(groupId, eventId, challengeId, setChallenge);
     const u2 = subscribeToMembers(groupId, setMembers);
-    const u3 = subscribeToGroupement(groupId, groupementId, setGroupement);
+    const u3 = subscribeToEvent(groupId, eventId, setEvent);
     let u4 = () => {};
     if (periodKey) {
-      u4 = subscribeToProgress(groupId, groupementId, challengeId, periodKey, setProgress);
+      u4 = subscribeToProgress(groupId, eventId, challengeId, periodKey, setProgress);
     }
     return () => {
       u1();
@@ -59,12 +59,12 @@ export default function ChallengeScreen({ navigation, route }) {
       u3();
       u4();
     };
-  }, [groupId, groupementId, challengeId, periodKey]);
+  }, [groupId, eventId, challengeId, periodKey]);
 
   useEffect(() => {
-    if (!challenge || !groupement || !periodKey) return;
+    if (!challenge || !event || !periodKey) return;
     let cancelled = false;
-    getEffectiveTarget({ groupId, groupementId, groupement, challenge, periodKey })
+    getEffectiveTarget({ groupId, eventId, event, challenge, periodKey })
       .then((t) => {
         if (!cancelled) setTarget(t);
       })
@@ -77,7 +77,7 @@ export default function ChallengeScreen({ navigation, route }) {
     // Dépendances volontairement réduites : on ne relance le calcul que si l'objectif de base,
     // le mode dynamique, le pas d'ajustement ou la période changent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [challenge?.target, groupement?.dynamicTarget, groupement?.adaptStep, periodKey]);
+  }, [challenge?.target, event?.dynamicTarget, event?.adaptStep, periodKey]);
 
   if (!challenge) {
     return (
@@ -103,14 +103,14 @@ export default function ChallengeScreen({ navigation, route }) {
           {challenge.icon} {challenge.label}
         </Text>
         {!readOnly && periodKey && <Text style={styles.timeLeft}>⏳ {formatTimeLeft(end)}</Text>}
-        {groupement?.dynamicTarget && <Text style={styles.timeLeft}>🎯 Objectif dynamique</Text>}
+        {event?.dynamicTarget && <Text style={styles.timeLeft}>🎯 Objectif dynamique</Text>}
       </View>
 
       {!readOnly && isAdmin && (
         <View style={styles.adminRow}>
           <Pressable
             style={styles.smallButton}
-            onPress={() => navigation.navigate('CreateChallenge', { groupId, groupementId, challengeId })}
+            onPress={() => navigation.navigate('CreateChallenge', { groupId, eventId, challengeId })}
           >
             <Text style={styles.buttonText}>✏️ Modifier</Text>
           </Pressable>
@@ -177,7 +177,7 @@ export default function ChallengeScreen({ navigation, route }) {
           {!readOnly && (
             <Pressable
               style={styles.button}
-              onPress={() => navigation.navigate('LogActivity', { groupId, groupementId, challengeId, periodKey })}
+              onPress={() => navigation.navigate('LogActivity', { groupId, eventId, challengeId, periodKey })}
             >
               <Text style={styles.buttonText}>+ Enregistrer une activité</Text>
             </Pressable>

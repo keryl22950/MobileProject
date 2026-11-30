@@ -19,36 +19,41 @@ async function waitForDeletion(...refs) {
   assert.fail('Le nettoyage ne s’est pas terminé avant le délai.');
 }
 
-test('Les suppressions de challenge, événement et groupe retirent seulement leurs descendants', async () => {
-  const group = db.doc('groups/cleanup');
-  const event = group.collection('groupements').doc('event');
-  const challenge = event.collection('challenges').doc('challenge');
-  const score = challenge.collection('cumulative').doc('member');
-  const journal = challenge.collection('periods').doc('P0').collection('activities').doc('run');
-  const invite = db.doc('groupInvites/CLEANUP234');
-  const otherGroup = db.doc('groups/other');
-  const message = group.collection('messages').doc('message');
-  await Promise.all([
-    group.set({ inviteCode: 'CLEANUP234' }),
-    event.set({}),
-    challenge.set({}),
-    score.set({}),
-    journal.set({}),
-    invite.set({ groupId: group.id }),
-    otherGroup.set({}),
-    message.set({}),
-  ]);
-  await challenge.delete();
-  await waitForDeletion(score, journal);
-  assert.ok((await event.get()).exists);
+for (const [source, code] of [
+  ['groupements', 'CLEANUP234'],
+  ['events', 'CLEANUP235'],
+]) {
+  test(`Les suppressions retirent seulement leurs descendants dans ${source}`, async () => {
+    const group = db.doc(`groups/cleanup-${source}`);
+    const event = group.collection(source).doc('event');
+    const challenge = event.collection('challenges').doc('challenge');
+    const score = challenge.collection('cumulative').doc('member');
+    const journal = challenge.collection('periods').doc('P0').collection('activities').doc('run');
+    const invite = db.doc(`groupInvites/${code}`);
+    const otherGroup = db.doc('groups/other');
+    const message = group.collection('messages').doc('message');
+    await Promise.all([
+      group.set({ inviteCode: code }),
+      event.set({}),
+      challenge.set({}),
+      score.set({}),
+      journal.set({}),
+      invite.set({ groupId: group.id }),
+      otherGroup.set({}),
+      message.set({}),
+    ]);
+    await challenge.delete();
+    await waitForDeletion(score, journal);
+    assert.ok((await event.get()).exists);
 
-  const secondChallenge = event.collection('challenges').doc('second');
-  await secondChallenge.set({});
-  await event.delete();
-  await waitForDeletion(secondChallenge);
-  assert.ok((await message.get()).exists);
+    const secondChallenge = event.collection('challenges').doc('second');
+    await secondChallenge.set({});
+    await event.delete();
+    await waitForDeletion(secondChallenge);
+    assert.ok((await message.get()).exists);
 
-  await group.delete();
-  await waitForDeletion(invite, message);
-  assert.ok((await otherGroup.get()).exists);
-});
+    await group.delete();
+    await waitForDeletion(invite, message);
+    assert.ok((await otherGroup.get()).exists);
+  });
+}

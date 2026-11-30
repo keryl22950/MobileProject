@@ -3,21 +3,21 @@ import { View, Text, StyleSheet, FlatList, Pressable, Share, ActivityIndicator, 
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToGroup, subscribeToMembers, leaveGroup } from '../services/groups';
-import { subscribeToGroupements, getCurrentPeriod, deleteGroupement } from '../services/groupements';
-import { useGroupementFill } from '../hooks/useGroupementFill';
+import { subscribeToEvents, getCurrentPeriod, deleteEvent } from '../services/events';
+import { useEventFill } from '../hooks/useEventFill';
 import Screen from '../components/Screen';
 
-function GroupementCard({ groupId, groupement, isAdmin, onPress, onDelete }) {
-  const { overallPct } = useGroupementFill(groupId, groupement.id, groupement);
-  const period = getCurrentPeriod(groupement);
+function EventCard({ groupId, event, isAdmin, onPress, onDelete }) {
+  const { overallPct } = useEventFill(groupId, event.id, event);
+  const period = getCurrentPeriod(event);
   const started = period && !period.notStarted;
 
   let subtitle;
-  if (groupement.status === 'pending') {
+  if (event.status === 'pending') {
     subtitle = 'En attente de démarrage';
   } else if (period?.notStarted) {
     subtitle = `Débute le ${period.periodEnd.toLocaleDateString('fr-FR')} à ${period.periodEnd.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
-  } else if (groupement.recurring) {
+  } else if (event.recurring) {
     subtitle = `Récurrent · période #${period.periodIndex + 1} · ${overallPct}%`;
   } else {
     subtitle = `Ponctuel · en cours · ${overallPct}%`;
@@ -30,9 +30,9 @@ function GroupementCard({ groupId, groupement, isAdmin, onPress, onDelete }) {
           <View style={[styles.cardFill, { width: `${overallPct}%` }]} />
         </View>
       )}
-      <Text style={styles.cardIcon}>{groupement.recurring ? '🔁' : '📅'}</Text>
+      <Text style={styles.cardIcon}>{event.recurring ? '🔁' : '📅'}</Text>
       <View style={{ flex: 1 }}>
-        <Text style={styles.cardTitle}>{groupement.name}</Text>
+        <Text style={styles.cardTitle}>{event.name}</Text>
         <Text style={styles.cardSubtitle}>{subtitle}</Text>
       </View>
     </Pressable>
@@ -44,12 +44,12 @@ export default function GroupScreen({ navigation, route }) {
   const { uid } = useAuth();
   const [group, setGroup] = useState(null);
   const [members, setMembers] = useState([]);
-  const [groupements, setGroupements] = useState([]);
+  const [events, setEvents] = useState([]);
 
   useEffect(() => {
     const u1 = subscribeToGroup(groupId, setGroup);
     const u2 = subscribeToMembers(groupId, setMembers);
-    const u3 = subscribeToGroupements(groupId, setGroupements);
+    const u3 = subscribeToEvents(groupId, setEvents);
     return () => {
       u1();
       u2();
@@ -140,24 +140,24 @@ export default function GroupScreen({ navigation, route }) {
 
       <Text style={styles.sectionTitle}>Événements</Text>
       <FlatList
-        data={groupements}
+        data={events}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ gap: spacing.sm }}
         ListEmptyComponent={<Text style={styles.empty}>Aucun événement pour l'instant.</Text>}
         javascript
         renderItem={({ item }) => (
-          <GroupementCard
+          <EventCard
             groupId={groupId}
-            groupement={item}
+            event={item}
             isAdmin={isAdmin}
-            onPress={() => navigation.navigate('Groupement', { groupId, groupementId: item.id })}
+            onPress={() => navigation.navigate('Event', { groupId, eventId: item.id })}
             onDelete={() => {
               Alert.alert('Supprimer cet événement ?', `"${item.name}" sera définitivement supprimé.`, [
                 { text: 'Annuler', style: 'cancel' },
                 {
                   text: 'Supprimer',
                   style: 'destructive',
-                  onPress: () => deleteGroupement({ groupId, groupementId: item.id }),
+                  onPress: () => deleteEvent({ groupId, eventId: item.id }),
                 },
               ]);
             }}
@@ -168,7 +168,7 @@ export default function GroupScreen({ navigation, route }) {
       {isAdmin && (
         <Pressable
           style={[styles.button, styles.buttonPrimary, { marginTop: spacing.md }]}
-          onPress={() => navigation.navigate('CreateGroupement', { groupId })}
+          onPress={() => navigation.navigate('CreateEvent', { groupId })}
         >
           <Text style={styles.buttonText}>+ Nouvel événement</Text>
         </Pressable>

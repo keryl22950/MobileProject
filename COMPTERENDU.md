@@ -10,7 +10,7 @@ La navigation comprend 21 écrans. Les services séparent notamment Firebase, le
 
 Stack déclarée : Expo 57, React Native 0.86, React 19, Firebase Auth/Firestore et React Navigation. La version 1.2.0 de `app.config.js` correspond aux nouvelles permissions GPS et à la carte. EAS dispose de profils développement, preview et production et des mises à jour OTA.
 
-Le modèle est `groups → groupements → challenges → periods → progress / activities`, avec cumul par challenge. Les profils contiennent amis, statistiques et historique. Le mot interne `groupement` désigne un événement : le conserver tant qu’une migration explicite n’est pas prévue.
+Le modèle est `groups → events → challenges → periods → progress / activities`, avec cumul par challenge. Le client prend aussi en charge la collection historique `groupements` et les enregistrements d’activité déjà entamés. Les profils contiennent amis, statistiques et historique.
 
 ## Fonctionnalités présentes
 
@@ -73,6 +73,7 @@ La lecture des documents `groups` reste autorisée à tout compte authentifié p
 - [x] Health Connect utilise les distances de la source de la séance, ou la source qui couvre le plus de temps. Les intervalles qui se chevauchent ne sont comptés qu’une fois par source.
 - [x] Distinguer les séances rapprochées d’une même source et ne regrouper entre sources que des séances du même type presque superposées. Conserver un identifiant stable et les autres identifiants connus pour reconnaître les imports des anciennes versions.
 - [x] Parcourir toutes les pages Health Connect pour les séances et les distances. L’écran garde sept jours par défaut et propose de chercher jusqu’à trente jours.
+- [x] Distinguer une période sans séance compatible d’une lecture incomplète dans Health Connect. Si des horodatages invalides bloquent une requête, l’import récupère les séances lisibles.
 - [x] Libérer le GPS et le maintien d’écran à l’arrêt ou quand l’utilisateur quitte l’écran. Une permission ou un abonnement qui se termine après la fermeture est annulé. Une erreur GPS laisse la saisie manuelle disponible.
 - [ ] Créer le build natif 1.2.0 et tester sur téléphone la collecte écran verrouillé, le refus d’autorisation, l’arrêt et la carte. Le suivi facultatif et le tracé sont développés. Sur Android, le fond de carte utilise une clé Google Maps et le tracé reste visible sans clé.
 - [x] Étudier HealthKit pour les séances des testeurs iOS. L’intégration reste à prioriser quand un build iPhone pourra être distribué.
@@ -107,7 +108,7 @@ actuelle reste utilisable en attendant un canal de distribution iPhone.
 
 ### Lot 7 — Ajouts produit et maintenance
 
-À ordonner selon les retours d’usage après stabilisation : invitation directe depuis les amis, notifications de deadline/activité/classement, rappels locaux, badges et séries, annonce du vainqueur en fin de période, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive et harmonisation des noms internes à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
+À ordonner selon les retours d’usage après stabilisation : invitation directe depuis les amis, notifications de deadline/activité/classement, rappels locaux, badges et séries, annonce du vainqueur en fin de période, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
 
 ## Validation et limites
 

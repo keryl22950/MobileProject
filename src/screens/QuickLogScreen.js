@@ -124,7 +124,7 @@ export default function QuickLogScreen({ navigation }) {
                   <View style={[styles.checkbox, selected[key] && styles.checkboxChecked]} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.matchLabel}>
-                      {m.groupName} → {m.groupementName}
+                      {m.groupName} → {m.eventName}
                     </Text>
                     <Text style={styles.matchSub}>{m.challengeLabel}</Text>
                   </View>

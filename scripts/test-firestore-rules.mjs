@@ -60,7 +60,7 @@ try {
   await denied(setDoc(member(outsider), profile('participant')));
   await denied(getDocs(collection(group(outsider), 'members')));
   const score = (client, uid = client.uid) =>
-    doc(group(client), 'groupements', 'event', 'challenges', 'challenge', 'cumulative', uid);
+    doc(group(client), 'events', 'event', 'challenges', 'challenge', 'cumulative', uid);
   await denied(setDoc(score(outsider), { value: 1 }));
 
   const join = writeBatch(participant.db);
@@ -106,6 +106,30 @@ try {
   const newGroupId = await ownerGroups.createGroup({ uid: owner.uid, userName: 'Test', name: 'Indexé' });
   const newGroup = (await getDoc(doc(owner.db, 'groups', newGroupId))).data();
   assert.equal(newGroup.inviteCode.length, 10);
+  const eventDependencies = { 'firebase/firestore': firestoreSdk, './firebase': { db: owner.db } };
+  const ownerEvents = await loadService('events.js', eventDependencies);
+  const { readGroupEvents, legacyEventId } = await loadService('eventStorage.js', eventDependencies);
+  const eventId = await ownerEvents.createEvent({
+    groupId: newGroupId,
+    createdBy: owner.uid,
+    name: 'Course',
+    recurring: false,
+    durationHours: 24,
+  });
+  const current = doc(owner.db, 'groups', newGroupId, 'events', eventId);
+  const legacy = doc(owner.db, 'groups', newGroupId, 'groupements', eventId);
+  assert.equal((await getDoc(current)).data().name, 'Course');
+  await setDoc(legacy, { name: 'Historique' });
+  await ownerEvents.startEvent({ groupId: newGroupId, eventId: legacyEventId(eventId) });
+  assert.equal((await getDoc(current)).data().status, 'pending');
+  assert.equal((await getDoc(legacy)).data().status, 'active');
+  assert.deepEqual(
+    (await readGroupEvents(newGroupId)).map((event) => event.id).sort(),
+    [eventId, legacyEventId(eventId)].sort()
+  );
+  for (const event of [current, legacy]) await denied(getDoc(doc(outsider.db, event.path)));
+  await denied(setDoc(doc(owner.db, 'groups', newGroupId, 'unrelated', 'event', 'challenges', 'challenge'), {}));
+
   const invite = (db) => doc(db, 'groupInvites', newGroup.inviteCode);
   assert.equal((await getDoc(invite(outsider.db))).data().groupId, newGroupId);
   await denied(getDocs(collection(outsider.db, 'groupInvites')));

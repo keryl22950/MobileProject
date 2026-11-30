@@ -1,28 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, SectionList, Pressable } from 'react-native';
 import { colors, spacing } from '../theme';
-import { subscribeToGroupements, getCurrentPeriod } from '../services/groupements';
+import { subscribeToEvents, getCurrentPeriod } from '../services/events';
 
 export default function HistoriqueScreen({ navigation, route }) {
   const { groupId } = route.params;
-  const [groupements, setGroupements] = useState([]);
+  const [events, setEvents] = useState([]);
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
-    const unsubscribe = subscribeToGroupements(groupId, setGroupements);
+    const unsubscribe = subscribeToEvents(groupId, setEvents);
     return unsubscribe;
   }, [groupId]);
 
-  const sections = groupements
+  const sections = events
     .map((g) => {
       const period = getCurrentPeriod(g);
       const entries = [];
       if (g.recurring && period && period.periodIndex > 0) {
         for (let i = 0; i < period.periodIndex; i++) {
-          entries.push({ key: `${g.id}_P${i}`, label: `Période #${i + 1}`, groupementId: g.id, periodKey: `P${i}` });
+          entries.push({ key: `${g.id}_P${i}`, label: `Période #${i + 1}`, eventId: g.id, periodKey: `P${i}` });
         }
       } else if (!g.recurring && period && period.periodEnd.getTime() < now) {
-        entries.push({ key: `${g.id}_P0`, label: 'Terminé', groupementId: g.id, periodKey: 'P0' });
+        entries.push({ key: `${g.id}_P0`, label: 'Terminé', eventId: g.id, periodKey: 'P0' });
       }
       return { title: g.name, data: entries };
     })
@@ -41,9 +41,9 @@ export default function HistoriqueScreen({ navigation, route }) {
             <Pressable
               style={styles.row}
               onPress={() =>
-                navigation.navigate('GroupementHistorique', {
+                navigation.navigate('EventHistory', {
                   groupId,
-                  groupementId: item.groupementId,
+                  eventId: item.eventId,
                   periodKey: item.periodKey,
                   label: item.label,
                 })

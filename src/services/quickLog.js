@@ -1,6 +1,7 @@
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from './firebase';
-import { getCurrentPeriod } from './groupements';
+import { getCurrentPeriod } from './events';
+import { eventRef, readGroupEvents } from './eventStorage';
 
 // Pour une activité de type `presetId` réalisée à la date `at`, renvoie :
 // - matches : les challenges qui peuvent la compter (période en cours de l'événement)
@@ -13,13 +14,10 @@ export async function findChallengesForSession({ uid, presetId, at = new Date() 
 
   for (const groupDoc of groupsSnap.docs) {
     const group = { id: groupDoc.id, ...groupDoc.data() };
-    const groupementsSnap = await getDocs(collection(db, 'groups', group.id, 'groupements'));
-
-    for (const groupementDoc of groupementsSnap.docs) {
-      const groupement = { id: groupementDoc.id, ...groupementDoc.data() };
-      const label = `${group.name} → ${groupement.name}`;
-      const current = getCurrentPeriod(groupement, now);
-      const atPeriod = getCurrentPeriod(groupement, at);
+    for (const event of await readGroupEvents(group.id)) {
+      const label = `${group.name} → ${event.name}`;
+      const current = getCurrentPeriod(event, now);
+      const atPeriod = getCurrentPeriod(event, at);
 
       if (!current) {
         skipped.push({ label, reason: 'événement pas encore démarré' });
@@ -29,7 +27,7 @@ export async function findChallengesForSession({ uid, presetId, at = new Date() 
         skipped.push({ label, reason: "l'événement n'a pas encore commencé" });
         continue;
       }
-      if (!groupement.recurring && current.periodEnd.getTime() <= now.getTime()) {
+      if (!event.recurring && current.periodEnd.getTime() <= now.getTime()) {
         skipped.push({ label, reason: 'événement terminé' });
         continue;
       }
@@ -43,10 +41,7 @@ export async function findChallengesForSession({ uid, presetId, at = new Date() 
       }
 
       const challengesSnap = await getDocs(
-        query(
-          collection(db, 'groups', group.id, 'groupements', groupement.id, 'challenges'),
-          where('presetId', '==', presetId)
-        )
+        query(collection(eventRef(group.id, event.id), 'challenges'), where('presetId', '==', presetId))
       );
       const found = challengesSnap.docs;
 
@@ -60,8 +55,8 @@ export async function findChallengesForSession({ uid, presetId, at = new Date() 
         matches.push({
           groupId: group.id,
           groupName: group.name,
-          groupementId: groupement.id,
-          groupementName: groupement.name,
+          eventId: event.id,
+          eventName: event.name,
           challengeId: challengeDoc.id,
           challengeLabel: challenge.label,
           unit: challenge.unit,

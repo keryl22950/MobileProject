@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { createChallenge } from '../services/challenges';
 
 export default function CreateChallengeScreen({ navigation, route }) {
-  const { groupId, groupementId } = route.params;
+  const { groupId, eventId } = route.params;
   const { uid } = useAuth();
   const [selectedPreset, setSelectedPreset] = useState(CHALLENGE_PRESETS[0]);
   const [target, setTarget] = useState(String(CHALLENGE_PRESETS[0].defaultTarget));
@@ -34,7 +34,7 @@ export default function CreateChallengeScreen({ navigation, route }) {
     try {
       await createChallenge({
         groupId,
-        groupementId,
+        eventId,
         createdBy: uid,
         presetId: selectedPreset.id,
         label: isCustom ? customName.trim() : selectedPreset.label,

@@ -14,11 +14,11 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { colors, spacing } from '../theme';
 import { DURATION_PRESETS, RECURRENCE_PRESETS } from '../data/presets';
 import { useAuth } from '../context/AuthContext';
-import { createGroupement, updateGroupement, subscribeToGroupement } from '../services/groupements';
+import { createEvent, updateEvent, subscribeToEvent } from '../services/events';
 
-export default function CreateGroupementScreen({ navigation, route }) {
-  const { groupId, groupementId } = route.params;
-  const isEditing = !!groupementId;
+export default function CreateEventScreen({ navigation, route }) {
+  const { groupId, eventId } = route.params;
+  const isEditing = !!eventId;
   const { uid } = useAuth();
 
   const [name, setName] = useState('');
@@ -36,7 +36,7 @@ export default function CreateGroupementScreen({ navigation, route }) {
 
   useEffect(() => {
     if (!isEditing) return;
-    const unsubscribe = subscribeToGroupement(groupId, groupementId, (g) => {
+    const unsubscribe = subscribeToEvent(groupId, eventId, (g) => {
       setName(g.name);
       setRecurring(g.recurring);
       setDynamicTarget(!!g.dynamicTarget); // ← ajouté
@@ -59,7 +59,7 @@ export default function CreateGroupementScreen({ navigation, route }) {
       setLoaded(true);
     });
     return unsubscribe;
-  }, [isEditing, groupId, groupementId]);
+  }, [isEditing, groupId, eventId]);
 
   function resolveHours(preset) {
     return preset.hours ?? Number(customHours);
@@ -97,16 +97,16 @@ export default function CreateGroupementScreen({ navigation, route }) {
     setSaving(true);
     try {
       if (isEditing) {
-        await updateGroupement({
+        await updateEvent({
           groupId,
-          groupementId,
+          eventId,
           changes: recurring
             ? { name: name.trim(), recurrenceHours: hours, ...(dynamicTarget ? { adaptStep } : {}) }
             : { name: name.trim(), durationHours: hours },
         });
         navigation.goBack();
       } else {
-        const newId = await createGroupement({
+        const newId = await createEvent({
           groupId,
           createdBy: uid,
           name: name.trim(),
@@ -117,7 +117,7 @@ export default function CreateGroupementScreen({ navigation, route }) {
           dynamicTarget: recurring && dynamicTarget, // ← ajouté
           adaptStep, // ← ajouté
         });
-        navigation.replace('Groupement', { groupId, groupementId: newId });
+        navigation.replace('Event', { groupId, eventId: newId });
       }
     } catch (err) {
       Alert.alert('Erreur', err.message);

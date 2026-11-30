@@ -3,14 +3,14 @@ import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
 import { colors, spacing } from '../theme';
 import { subscribeToChallenges } from '../services/challenges';
 
-export default function GroupementHistoriqueScreen({ navigation, route }) {
-  const { groupId, groupementId, periodKey, label } = route.params;
+export default function EventHistoryScreen({ navigation, route }) {
+  const { groupId, eventId, periodKey, label } = route.params;
   const [challenges, setChallenges] = useState([]);
 
   useEffect(() => {
-    const unsubscribe = subscribeToChallenges(groupId, groupementId, setChallenges);
+    const unsubscribe = subscribeToChallenges(groupId, eventId, setChallenges);
     return unsubscribe;
-  }, [groupId, groupementId]);
+  }, [groupId, eventId]);
 
   return (
     <View style={styles.container}>
@@ -26,7 +26,7 @@ export default function GroupementHistoriqueScreen({ navigation, route }) {
             onPress={() =>
               navigation.navigate('Challenge', {
                 groupId,
-                groupementId,
+                eventId,
                 challengeId: item.id,
                 periodKey,
                 readOnly: true,

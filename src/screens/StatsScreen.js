@@ -4,13 +4,13 @@ import { colors, spacing } from '../theme';
 import { subscribeToChallenges, subscribeToCumulative } from '../services/challenges';
 
 export default function StatsScreen({ route }) {
-  const { groupId, groupementId } = route.params;
+  const { groupId, eventId } = route.params;
   const [challenges, setChallenges] = useState([]);
 
   useEffect(() => {
-    const unsubscribe = subscribeToChallenges(groupId, groupementId, setChallenges);
+    const unsubscribe = subscribeToChallenges(groupId, eventId, setChallenges);
     return unsubscribe;
-  }, [groupId, groupementId]);
+  }, [groupId, eventId]);
 
   return (
     <FlatList
@@ -18,18 +18,15 @@ export default function StatsScreen({ route }) {
       data={challenges}
       keyExtractor={(item) => item.id}
       contentContainerStyle={{ padding: spacing.md, gap: spacing.lg }}
-      ListEmptyComponent={<Text style={styles.empty}>Pas encore de challenge dans ce groupement.</Text>}
-      renderItem={({ item }) => <ChallengeTotals groupId={groupId} groupementId={groupementId} challenge={item} />}
+      ListEmptyComponent={<Text style={styles.empty}>Pas encore de challenge dans cet événement.</Text>}
+      renderItem={({ item }) => <ChallengeTotals groupId={groupId} eventId={eventId} challenge={item} />}
     />
   );
 }
 
-function ChallengeTotals({ groupId, groupementId, challenge }) {
+function ChallengeTotals({ groupId, eventId, challenge }) {
   const [totals, setTotals] = useState([]);
-  useEffect(
-    () => subscribeToCumulative(groupId, groupementId, challenge.id, setTotals),
-    [groupId, groupementId, challenge.id]
-  );
+  useEffect(() => subscribeToCumulative(groupId, eventId, challenge.id, setTotals), [groupId, eventId, challenge.id]);
   return (
     <View>
       <Text style={styles.title}>

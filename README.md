@@ -14,8 +14,10 @@ Groupe (membres, rôles, chat)
      └─ Challenge (objectif précis, hérite de la deadline de l'événement)
 ```
 
-Dans le code, un « événement » s'appelle encore `groupement` (collections Firestore,
-noms de fonctions). Seul l'affichage a été renommé.
+Le backend utilise `events` pour les nouveaux événements une fois les règles Firestore
+déployées. Le client lit et modifie les événements historiques dans `groupements`,
+avec leurs challenges et classements. Tant que les anciennes règles sont en place,
+les nouveaux événements sont aussi enregistrés dans `groupements`.
 
 ## ⚠️ Expo Go ne fonctionne plus
 
@@ -210,7 +212,7 @@ automatiquement : leurs contributions d'origine ne sont pas connues avec certitu
 ```
 groups/{groupId}                  name, inviteCode, ownerId, memberIds
   members/{uid}                   name, role (creator | admin | participant), joinedAt
-  groupements/{id}                name, recurring, recurrenceHours, durationHours, status, startedAt,
+  events/{id}                     name, recurring, recurrenceHours, durationHours, status, startedAt,
                                   dynamicTarget, adaptStep
     challenges/{id}               presetId, label, icon, unit, target
       periods/{P0, P1…}           target (événements dynamiques)

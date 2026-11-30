@@ -79,6 +79,9 @@ test('Les objectifs dynamiques montent, baissent et respectent le minimum', asyn
       getDocs: fail,
       setDoc: fail,
       serverTimestamp: fail,
+      onSnapshot: fail,
+      orderBy: fail,
+      query: fail,
     },
     './firebase': { db: {} },
   });
@@ -86,18 +89,19 @@ test('Les objectifs dynamiques montent, baissent et respectent le minimum', asyn
   assert.equal(api.computeNextTarget(20, 19, 10), 18);
   assert.equal(api.computeNextTarget(1.1, 0, 30), 1);
   assert.equal(
-    await api.getEffectiveTarget({ groupement: { dynamicTarget: true }, challenge: { target: 15 }, periodKey: 'PNaN' }),
+    await api.getEffectiveTarget({ event: { dynamicTarget: true }, challenge: { target: 15 }, periodKey: 'PNaN' }),
     15
   );
 });
 
 test('Une période invalide ne produit pas de classement et le dernier instant d’une période reste cohérent', async () => {
   const fail = () => assert.fail('Aucune lecture attendue');
-  const api = await loadService('groupements.js', {
+  const api = await loadService('events.js', {
     'firebase/firestore': {
       collection: fail,
       doc: fail,
       addDoc: fail,
+      getDocs: fail,
       updateDoc: fail,
       deleteDoc: fail,
       onSnapshot: fail,
@@ -130,8 +134,8 @@ test('QuickLog ne lit que les challenges de l’activité choisie', async () => 
   const now = new Date();
   const fixtures = {
     groups: [{ id: 'group', name: 'Amis', memberIds: ['user'] }],
-    'groups/group/groupements': [{ id: 'event', name: 'Événement' }],
-    'groups/group/groupements/event/challenges': [
+    'groups/group/events': [{ id: 'event', name: 'Événement' }],
+    'groups/group/events/event/challenges': [
       { id: 'run', presetId: 'running', label: 'Course', unit: 'km' },
       { id: 'bike', presetId: 'cycling' },
       { id: 'swim', presetId: 'swimming' },
@@ -139,13 +143,17 @@ test('QuickLog ne lit que les challenges de l’activité choisie', async () => 
     ],
   };
   let challengeReads = 0;
+  const ref = (parent, ...parts) => ({ path: [parent.path, ...parts].filter(Boolean).join('/') });
   const service = await loadService('quickLog.js', {
     'firebase/firestore': {
-      collection: (_, ...parts) => ({ path: parts.join('/') }),
+      collection: ref,
+      doc: ref,
+      onSnapshot: () => {},
+      orderBy: () => {},
       where: (field, operator, value) => ({ field, operator, value }),
       query: (collection, filter) => ({ ...collection, filter }),
       getDocs: async ({ path, filter }) => {
-        const rows = fixtures[path].filter(
+        const rows = (fixtures[path] ?? []).filter(
           (row) =>
             !filter ||
             (filter.operator === 'array-contains'
@@ -157,7 +165,7 @@ test('QuickLog ne lit que les challenges de l’activité choisie', async () => 
       },
     },
     './firebase': { db: {} },
-    './groupements': { getCurrentPeriod: () => ({ periodKey: 'P0', periodEnd: new Date(now.getTime() + 60000) }) },
+    './events': { getCurrentPeriod: () => ({ periodKey: 'P0', periodEnd: new Date(now.getTime() + 60000) }) },
   });
   const matches = await service.findActiveChallengesForPreset({ uid: 'user', presetId: 'running', at: now });
   assert.deepEqual(

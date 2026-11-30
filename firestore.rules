@@ -117,33 +117,37 @@ service cloud.firestore {
                 allow delete: if isSignedIn() && request.auth.uid == memberId;
             }
 
-            match /groupements/{groupementId} {
-                allow read: if isGroupMember(groupId);
-                allow create, update, delete: if isGroupAdmin(groupId);
+            match /{eventCollection}/{eventId} {
+                function isEventCollection() {
+                    return eventCollection in ['events', 'groupements'];
+                }
+
+                allow read: if isEventCollection() && isGroupMember(groupId);
+                allow create, update, delete: if isEventCollection() && isGroupAdmin(groupId);
 
                 match /challenges/{challengeId} {
-                    allow read: if isGroupMember(groupId);
-                    allow create, update, delete: if isGroupAdmin(groupId);
+                    allow read: if isEventCollection() && isGroupMember(groupId);
+                    allow create, update, delete: if isEventCollection() && isGroupAdmin(groupId);
 
                     // Objectif d'une période (événements dynamiques) : création seule, une fois.
                     match /periods/{periodId} {
-                        allow read: if isGroupMember(groupId);
-                        allow create: if isGroupMember(groupId) && request.resource.data.target is number;
+                        allow read: if isEventCollection() && isGroupMember(groupId);
+                        allow create: if isEventCollection() && isGroupMember(groupId) && request.resource.data.target is number;
                     }
 
                     match /periods/{periodId}/progress/{uid} {
-                        allow read: if isGroupMember(groupId);
-                        allow write: if isGroupMember(groupId) && request.auth.uid == uid;
+                        allow read: if isEventCollection() && isGroupMember(groupId);
+                        allow write: if isEventCollection() && isGroupMember(groupId) && request.auth.uid == uid;
                     }
 
                     match /periods/{periodId}/activities/{activityId} {
-                        allow read: if isGroupMember(groupId);
-                        allow create: if isGroupMember(groupId) && request.resource.data.userId == request.auth.uid;
+                        allow read: if isEventCollection() && isGroupMember(groupId);
+                        allow create: if isEventCollection() && isGroupMember(groupId) && request.resource.data.userId == request.auth.uid;
                     }
 
                     match /cumulative/{uid} {
-                        allow read: if isGroupMember(groupId);
-                        allow write: if isGroupMember(groupId) && request.auth.uid == uid;
+                        allow read: if isEventCollection() && isGroupMember(groupId);
+                        allow write: if isEventCollection() && isGroupMember(groupId) && request.auth.uid == uid;
                     }
                 }
             }

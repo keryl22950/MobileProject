@@ -73,8 +73,7 @@ export default function ImportHealthConnectScreen() {
       const parts = [];
       if (matches.length > 0) {
         parts.push(
-          'Comptera pour :\n' +
-            matches.map((m) => `• ${m.groupName} → ${m.groupementName} (${m.challengeLabel})`).join('\n')
+          'Comptera pour :\n' + matches.map((m) => `• ${m.groupName} → ${m.eventName} (${m.challengeLabel})`).join('\n')
         );
       }
       if (skipped.length > 0) {

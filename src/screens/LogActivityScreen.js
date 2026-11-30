@@ -9,7 +9,7 @@ import { createActivityId } from '../services/activities';
 import { savePendingActivity } from '../services/pendingActivities';
 
 export default function LogActivityScreen({ route, navigation }) {
-  const { groupId, groupementId, challengeId, periodKey } = route.params;
+  const { groupId, eventId, challengeId, periodKey } = route.params;
   const { uid, displayName } = useAuth();
   const [manualValue, setManualValue] = useState('');
   const { isTracking, starting, trackedDistance, routePoints, startTracking, stopTracking } = useForegroundGps();
@@ -33,7 +33,7 @@ export default function LogActivityScreen({ route, navigation }) {
         userName: displayName,
         activityId: submission.current,
         value,
-        targets: [{ groupId, groupementId, challengeId, periodKey }],
+        targets: [{ groupId, eventId, challengeId, periodKey }],
       });
       navigation.goBack();
     } catch (err) {

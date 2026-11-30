@@ -10,7 +10,8 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { getCurrentPeriod } from './groupements';
+import { getCurrentPeriod } from './events';
+import { eventRef, isLegacyEventId, legacyEventId, originalEventId } from './eventStorage';
 
 const GROUP_LIMIT = 8;
 const TARGET_LIMIT = 100;
@@ -35,9 +36,9 @@ function dateOfActivity(date, now) {
 }
 
 async function loadTarget(read, target) {
-  const eventRef = doc(db, 'groups', target.groupId, 'groupements', target.groupementId);
-  const challengeRef = doc(eventRef, 'challenges', target.challengeId);
-  const [event, challenge] = await Promise.all([read(eventRef), read(challengeRef)]);
+  const ref = eventRef(target.groupId, target.eventId);
+  const challengeRef = doc(ref, 'challenges', target.challengeId);
+  const [event, challenge] = await Promise.all([read(ref), read(challengeRef)]);
   if (!event.exists() || !challenge.exists()) {
     throw new Error('Un événement ou challenge a été supprimé. Actualise la sélection.');
   }
@@ -79,7 +80,8 @@ function writeProfile(transaction, ref, request, metadata, date) {
     targets,
     createdAt: date,
     groupId: first.groupId || null,
-    groupementId: first.groupementId || null,
+    eventId: first.eventId || null,
+    ...(first.groupementId ? { groupementId: first.groupementId } : {}),
     challengeId: first.challengeId || null,
   };
   if (externalId)
@@ -186,6 +188,17 @@ function nextBatch(targets, start) {
   return targets.slice(start, end);
 }
 
+function normalizeActivityTarget({ groupId, eventId, groupementId, challengeId, periodKey }) {
+  const id = eventId ?? legacyEventId(groupementId);
+  return {
+    groupId,
+    eventId: id,
+    ...(isLegacyEventId(id) ? { groupementId: originalEventId(id) } : {}),
+    challengeId,
+    periodKey,
+  };
+}
+
 export async function saveActivity(args) {
   const { uid, activityId, value, externalId } = args;
   if (!uid || !activityId || activityId.includes('/')) throw new Error('Identifiant d’activité invalide.');
@@ -194,10 +207,9 @@ export async function saveActivity(args) {
 
   const targets = [
     ...new Map(
-      (args.targets || []).map(({ groupId, groupementId, challengeId, periodKey }) => [
-        [groupId, groupementId, challengeId].join('/'),
-        { groupId, groupementId, challengeId, periodKey },
-      ])
+      (args.targets || [])
+        .map(normalizeActivityTarget)
+        .map((target) => [[target.groupId, target.eventId, target.challengeId].join('/'), target])
     ).values(),
   ];
   const externalIds = [...new Set(args.externalIds || [])].filter(
@@ -221,7 +233,9 @@ async function finishActivity(ref, request) {
         if (checkpoint === -1 && (await aliasAlreadyImported(transaction, request))) return 'already-saved';
 
         const pending = snapshot.data();
-        const currentRequest = pending?.request ?? request;
+        const currentRequest = pending
+          ? { ...pending.request, targets: pending.request.targets.map(normalizeActivityTarget) }
+          : request;
         const targets = pending ? nextBatch(currentRequest.targets, checkpoint) : currentRequest.targets;
         const loaded = [];
         for (const target of targets) loaded.push(await loadTarget((targetRef) => transaction.get(targetRef), target));

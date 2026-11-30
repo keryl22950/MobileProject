@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { subscribeToChallenges, subscribeToProgress } from '../services/challenges';
-import { getCurrentPeriod } from '../services/groupements';
+import { getCurrentPeriod } from '../services/events';
 import { getEffectiveTarget } from '../services/dynamicTargets';
 
-export function useGroupementFill(groupId, groupementId, groupement) {
+export function useEventFill(groupId, eventId, event) {
   const [challenges, setChallenges] = useState([]);
   const [fills, setFills] = useState({});
 
-  useEffect(() => subscribeToChallenges(groupId, groupementId, setChallenges), [groupId, groupementId]);
+  useEffect(() => subscribeToChallenges(groupId, eventId, setChallenges), [groupId, eventId]);
 
   useEffect(() => {
-    if (!groupement) return;
-    const period = getCurrentPeriod(groupement);
+    if (!event) return;
+    const period = getCurrentPeriod(event);
     if (!period || period.notStarted) return;
 
     let cancelled = false;
@@ -22,8 +22,8 @@ export function useGroupementFill(groupId, groupementId, groupement) {
       try {
         target = await getEffectiveTarget({
           groupId,
-          groupementId,
-          groupement,
+          eventId,
+          event,
           challenge: c,
           periodKey: period.periodKey,
         });
@@ -32,7 +32,7 @@ export function useGroupementFill(groupId, groupementId, groupement) {
       }
       if (cancelled) return;
 
-      const unsub = subscribeToProgress(groupId, groupementId, c.id, period.periodKey, (rows) => {
+      const unsub = subscribeToProgress(groupId, eventId, c.id, period.periodKey, (rows) => {
         const sum = rows.reduce((acc, r) => acc + (r.value || 0), 0);
         const pct = target ? Math.min(100, Math.round((sum / target) * 100)) : 0;
         setFills((prev) => ({ ...prev, [c.id]: { pct, sum, target, unit: c.unit } }));
@@ -45,7 +45,7 @@ export function useGroupementFill(groupId, groupementId, groupement) {
       cancelled = true;
       unsubs.forEach((u) => u());
     };
-  }, [challenges, groupement, groupId, groupementId]);
+  }, [challenges, event, groupId, eventId]);
 
   const overallPct = challenges.length
     ? Math.round(challenges.reduce((acc, c) => acc + (fills[c.id]?.pct || 0), 0) / challenges.length)

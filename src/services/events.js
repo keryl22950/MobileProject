@@ -1,18 +1,17 @@
-import {
-  collection,
-  doc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from './firebase';
+import { addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { subscriptionErrors } from './subscriptionErrors';
+import {
+  EVENTS,
+  LEGACY_EVENTS,
+  eventRef,
+  eventsCollection,
+  isLegacyEventId,
+  legacyEventId,
+  readEvent,
+  subscribeToGroupEvents,
+} from './eventStorage';
 
-export async function createGroupement({
+export async function createEvent({
   groupId,
   createdBy,
   name,
@@ -42,39 +41,39 @@ export async function createGroupement({
     base.startedAt = null;
   }
 
-  const ref = await addDoc(collection(db, 'groups', groupId, 'groupements'), base);
-  return ref.id;
+  try {
+    return (await addDoc(eventsCollection(groupId), base)).id;
+  } catch (error) {
+    // Les règles déployées avant la migration ne connaissent pas encore events.
+    if (error.code !== 'permission-denied') throw error;
+    return legacyEventId((await addDoc(eventsCollection(groupId, LEGACY_EVENTS), base)).id);
+  }
 }
 
-export async function startGroupement({ groupId, groupementId }) {
-  await updateDoc(doc(db, 'groups', groupId, 'groupements', groupementId), {
+export async function startEvent({ groupId, eventId }) {
+  await updateDoc(eventRef(groupId, eventId), {
     status: 'active',
     startedAt: serverTimestamp(),
   });
 }
 
-export async function updateGroupement({ groupId, groupementId, changes }) {
-  await updateDoc(doc(db, 'groups', groupId, 'groupements', groupementId), changes);
+export async function updateEvent({ groupId, eventId, changes }) {
+  await updateDoc(eventRef(groupId, eventId), changes);
 }
 
-export async function deleteGroupement({ groupId, groupementId }) {
-  await deleteDoc(doc(db, 'groups', groupId, 'groupements', groupementId));
+export async function deleteEvent({ groupId, eventId }) {
+  await deleteDoc(eventRef(groupId, eventId));
 }
 
-export function subscribeToGroupements(groupId, callback, onError) {
-  const q = query(collection(db, 'groups', groupId, 'groupements'), orderBy('createdAt', 'desc'));
+export function subscribeToEvents(groupId, callback, onError) {
+  return subscribeToGroupEvents(groupId, callback, onError);
+}
+
+export function subscribeToEvent(groupId, eventId, callback, onError) {
   return onSnapshot(
-    q,
-    (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-    subscriptionErrors('événements', onError)
-  );
-}
-
-export function subscribeToGroupement(groupId, groupementId, callback, onError) {
-  return onSnapshot(
-    doc(db, 'groups', groupId, 'groupements', groupementId),
+    eventRef(groupId, eventId),
     (snap) => {
-      if (snap.exists()) callback({ id: snap.id, ...snap.data() });
+      if (snap.exists()) callback(readEvent(snap, isLegacyEventId(eventId) ? LEGACY_EVENTS : EVENTS));
     },
     subscriptionErrors('événement', onError)
   );
@@ -83,10 +82,10 @@ export function subscribeToGroupement(groupId, groupementId, callback, onError) 
 // Calcule la période actuelle. Cas particuliers :
 // - non récurrent pas encore démarré → null
 // - récurrent dont la date de départ est dans le futur → { notStarted: true, periodEnd: <date de départ> }
-export function getCurrentPeriod(groupement, at = new Date()) {
-  if (!groupement || !groupement.startedAt) return null;
-  const startedAt = groupement.startedAt.toDate ? groupement.startedAt.toDate() : new Date(groupement.startedAt);
-  const periodLengthHours = groupement.recurring ? groupement.recurrenceHours : groupement.durationHours;
+export function getCurrentPeriod(event, at = new Date()) {
+  if (!event || !event.startedAt) return null;
+  const startedAt = event.startedAt.toDate ? event.startedAt.toDate() : new Date(event.startedAt);
+  const periodLengthHours = event.recurring ? event.recurrenceHours : event.durationHours;
   const periodLengthMs = periodLengthHours * 60 * 60 * 1000;
   const atMs = at.getTime();
   if (
@@ -102,7 +101,7 @@ export function getCurrentPeriod(groupement, at = new Date()) {
     return { periodKey: null, periodIndex: -1, periodStart: null, periodEnd: startedAt, notStarted: true };
   }
 
-  if (!groupement.recurring) {
+  if (!event.recurring) {
     return {
       periodKey: 'P0',
       periodIndex: 0,

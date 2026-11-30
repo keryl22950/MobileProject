@@ -3,30 +3,30 @@ import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert }
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToMembers } from '../services/groups';
-import { subscribeToGroupement, startGroupement, getCurrentPeriod } from '../services/groupements';
+import { subscribeToEvent, startEvent, getCurrentPeriod } from '../services/events';
 import { deleteChallenge } from '../services/challenges';
-import { useGroupementFill } from '../hooks/useGroupementFill';
+import { useEventFill } from '../hooks/useEventFill';
 import Countdown from '../components/Countdown';
 import Screen from '../components/Screen';
 
-export default function GroupementScreen({ navigation, route }) {
-  const { groupId, groupementId } = route.params;
+export default function EventScreen({ navigation, route }) {
+  const { groupId, eventId } = route.params;
   const { uid } = useAuth();
-  const [groupement, setGroupement] = useState(null);
+  const [event, setEvent] = useState(null);
   const [members, setMembers] = useState([]);
   const [starting, setStarting] = useState(false);
-  const { challenges, fills, overallPct } = useGroupementFill(groupId, groupementId, groupement);
+  const { challenges, fills, overallPct } = useEventFill(groupId, eventId, event);
 
   useEffect(() => {
-    const u1 = subscribeToGroupement(groupId, groupementId, setGroupement);
+    const u1 = subscribeToEvent(groupId, eventId, setEvent);
     const u2 = subscribeToMembers(groupId, setMembers);
     return () => {
       u1();
       u2();
     };
-  }, [groupId, groupementId]);
+  }, [groupId, eventId]);
 
-  if (!groupement) {
+  if (!event) {
     return (
       <View style={[styles.container, { justifyContent: 'center' }]}>
         <ActivityIndicator color={colors.primary} size="large" />
@@ -36,14 +36,14 @@ export default function GroupementScreen({ navigation, route }) {
 
   const me = members.find((m) => m.id === uid);
   const isAdmin = me?.role === 'creator' || me?.role === 'admin';
-  const period = getCurrentPeriod(groupement);
-  const isPending = groupement.status === 'pending';
+  const period = getCurrentPeriod(event);
+  const isPending = event.status === 'pending';
   const started = period && !period.notStarted;
 
   async function handleStart() {
     setStarting(true);
     try {
-      await startGroupement({ groupId, groupementId });
+      await startEvent({ groupId, eventId });
     } catch (err) {
       Alert.alert('Erreur', err.message);
     } finally {
@@ -61,15 +61,15 @@ export default function GroupementScreen({ navigation, route }) {
       period.periodEnd.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     countdownTarget = period.periodEnd;
   } else if (period) {
-    countdownLabel = groupement.recurring ? `Période #${period.periodIndex + 1} — temps restant` : 'Temps restant';
+    countdownLabel = event.recurring ? `Période #${period.periodIndex + 1} — temps restant` : 'Temps restant';
     countdownTarget = period.periodEnd;
   }
 
   return (
     <Screen style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>{groupement.name}</Text>
-        <Text style={styles.subtitle}>{groupement.recurring ? 'Récurrent' : 'Ponctuel'}</Text>
+        <Text style={styles.title}>{event.name}</Text>
+        <Text style={styles.subtitle}>{event.recurring ? 'Récurrent' : 'Ponctuel'}</Text>
         {isPending && <Text style={styles.pending}>En attente de démarrage</Text>}
       </View>
 
@@ -98,14 +98,14 @@ export default function GroupementScreen({ navigation, route }) {
       <View style={styles.actionsRow}>
         <Pressable
           style={[styles.button, styles.buttonSecondary, { flex: 1 }]}
-          onPress={() => navigation.navigate('Stats', { groupId, groupementId })}
+          onPress={() => navigation.navigate('Stats', { groupId, eventId })}
         >
           <Text style={styles.buttonText}>📊 Stats cumulées</Text>
         </Pressable>
         {isAdmin && (
           <Pressable
             style={[styles.button, styles.buttonSecondary, { flex: 1 }]}
-            onPress={() => navigation.navigate('CreateGroupement', { groupId, groupementId })}
+            onPress={() => navigation.navigate('CreateEvent', { groupId, eventId })}
           >
             <Text style={styles.buttonText}>✏️ Modifier</Text>
           </Pressable>
@@ -127,7 +127,7 @@ export default function GroupementScreen({ navigation, route }) {
               onPress={() =>
                 navigation.navigate('Challenge', {
                   groupId,
-                  groupementId,
+                  eventId,
                   challengeId: item.id,
                   periodKey: started ? period.periodKey : undefined,
                   periodEnd: started ? period.periodEnd?.toISOString() : undefined,
@@ -143,7 +143,7 @@ export default function GroupementScreen({ navigation, route }) {
                           style: 'destructive',
                           onPress: async () => {
                             try {
-                              await deleteChallenge({ groupId, groupementId, challengeId: item.id });
+                              await deleteChallenge({ groupId, eventId, challengeId: item.id });
                             } catch (err) {
                               Alert.alert('Erreur', err.message);
                             }
@@ -176,7 +176,7 @@ export default function GroupementScreen({ navigation, route }) {
       {isAdmin && (
         <Pressable
           style={[styles.button, styles.buttonPrimary, { marginTop: spacing.md }]}
-          onPress={() => navigation.navigate('CreateChallenge', { groupId, groupementId })}
+          onPress={() => navigation.navigate('CreateChallenge', { groupId, eventId })}
         >
           <Text style={styles.buttonText}>+ Nouveau challenge</Text>
         </Pressable>
