@@ -144,40 +144,78 @@ async function readAllRecords(type, filter) {
   return records;
 }
 
+function dateFilter(start, end) {
+  return {
+    timeRangeFilter: {
+      operator: 'between',
+      startTime: new Date(start).toISOString(),
+      endTime: new Date(end).toISOString(),
+    },
+  };
+}
+
+async function readExerciseRanges(start, end) {
+  const pending = [[start, end]];
+  const records = [];
+  let splits = 0;
+  let incomplete = false;
+  while (pending.length) {
+    const [from, to] = pending.pop();
+    try {
+      records.push(...(await readAllRecords('ExerciseSession', dateFilter(from, to))));
+    } catch (error) {
+      // AndroidX peut rejeter toute une plage à cause d’un relevé de durée nulle.
+      if (!/startTime must be before endTime/i.test(error?.message ?? '')) throw error;
+      if (to - from <= 60_000 || splits >= 24) {
+        incomplete = true;
+      } else {
+        const midpoint = from + Math.floor((to - from) / 2);
+        pending.push([from, midpoint], [midpoint, to]);
+        splits++;
+      }
+    }
+  }
+  return { records, incomplete };
+}
+
 // Séances des `days` derniers jours, tous appareils confondus, dédoublonnées.
 export async function readRecentSessions({ days = 7, hasDistance = false } = {}) {
-  const now = new Date();
-  const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-  const filter = {
-    timeRangeFilter: { operator: 'between', startTime: since.toISOString(), endTime: now.toISOString() },
-  };
+  if (!Number.isInteger(days) || days < 1 || days > 30) throw new Error('Choisis une période de 1 à 30 jours.');
+  const now = Date.now();
+  const since = now - days * 24 * 60 * 60 * 1000;
+  const { records: exercises, incomplete } = await readExerciseRanges(since, now);
+  let distances = [];
+  let distancesUnavailable = false;
+  const importable = exercises.filter(
+    (entry) => TYPE_TO_PRESET[entry.exerciseType] && Date.parse(entry.endTime) > Date.parse(entry.startTime)
+  );
+  if (hasDistance && importable.length > 0) {
+    try {
+      distances = await readAllRecords('Distance', dateFilter(since, now));
+    } catch {
+      // Une distance partielle serait trompeuse. Les séances restent disponibles
+      // et l’utilisateur peut confirmer lui-même le nombre de kilomètres.
+      distancesUnavailable = true;
+    }
+  }
 
-  const [exercises, distances] = await Promise.all([
-    readAllRecords('ExerciseSession', filter),
-    hasDistance ? readAllRecords('Distance', filter) : [],
-  ]);
+  const sessions = importable.map((s) => {
+    const presetId = TYPE_TO_PRESET[s.exerciseType];
 
-  const sessions = exercises
-    .map((s) => {
-      const presetId = TYPE_TO_PRESET[s.exerciseType];
-      if (!presetId) return null;
-
-      const start = new Date(s.startTime);
-      const end = new Date(s.endTime);
-      if (!(end > start)) return null;
-      const origin = s.metadata?.dataOrigin;
-      return {
-        id: s.metadata?.id || s.startTime,
-        presetId,
-        origin,
-        startTime: start,
-        endTime: end,
-        durationMin: Math.round((end - start) / 60000),
-        distanceKm: sessionDistance(start, end, origin, distances),
-        sourceLabel: SOURCE_LABELS[origin] || 'Autre application',
-      };
-    })
-    .filter(Boolean);
+    const start = new Date(s.startTime);
+    const end = new Date(s.endTime);
+    const origin = s.metadata?.dataOrigin;
+    return {
+      id: s.metadata?.id || s.startTime,
+      presetId,
+      origin,
+      startTime: start,
+      endTime: end,
+      durationMin: Math.round((end - start) / 60000),
+      distanceKm: sessionDistance(start, end, origin, distances),
+      sourceLabel: SOURCE_LABELS[origin] || 'Autre application',
+    };
+  });
 
   // L’identifiant ne change pas selon la permission Distance ou l’ordre des pages.
   sessions.sort((a, b) => a.startTime - b.startTime || a.id.localeCompare(b.id));
@@ -187,7 +225,7 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
     if (cluster) cluster.push(session);
     else clusters.push([session]);
   }
-  return clusters.reverse().map((entries) => {
+  const unique = clusters.reverse().map((entries) => {
     const [first] = entries;
     const representative = entries.find((entry) => entry.distanceKm !== null) || first;
     const { presetId, sourceLabel, distanceKm, durationMin } = representative;
@@ -201,4 +239,5 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
       durationMin,
     };
   });
+  return { sessions: unique, incomplete, distancesUnavailable };
 }

@@ -379,7 +379,7 @@ async function healthService(hasDistance, readPage) {
 test('Sans permission Distance, les séances restent disponibles pour saisie manuelle', async () => {
   const { api, calls } = await healthService(false);
   const ready = await api.ensureHealthConnectReady();
-  const sessions = await api.readRecentSessions(ready);
+  const { sessions } = await api.readRecentSessions(ready);
   assert.equal(sessions.length, 1);
   assert.equal(sessions[0].distanceKm, null);
   assert.deepEqual(calls, ['ExerciseSession']);
@@ -387,7 +387,7 @@ test('Sans permission Distance, les séances restent disponibles pour saisie man
 
 test('Avec permission Distance, la distance est chargée en kilomètres', async () => {
   const { api, calls } = await healthService(true);
-  const sessions = await api.readRecentSessions(await api.ensureHealthConnectReady());
+  const { sessions } = await api.readRecentSessions(await api.ensureHealthConnectReady());
   assert.equal(sessions[0].distanceKm, 5);
   assert.deepEqual(calls, ['ExerciseSession', 'Distance']);
 });
@@ -408,7 +408,7 @@ test('Une séance utilise une seule source de distance et ignore ses relevés qu
         ? [session]
         : [distance('watch', 5000), distance('watch', 2500, '2026-11-24T08:15:00Z'), distance('phone', 7000)],
   }));
-  assert.equal((await api.readRecentSessions({ hasDistance: true }))[0].distanceKm, 5);
+  assert.equal((await api.readRecentSessions({ hasDistance: true })).sessions[0].distanceKm, 5);
   session.metadata.dataOrigin = 'unknown';
   const fallback = await healthService(true, (type) => ({
     records:
@@ -416,7 +416,7 @@ test('Une séance utilise une seule source de distance et ignore ses relevés qu
         ? [session]
         : [distance('watch', 2500, '2026-11-24T08:15:00Z'), distance('phone', 7000)],
   }));
-  assert.equal((await fallback.api.readRecentSessions({ hasDistance: true }))[0].distanceKm, 7);
+  assert.equal((await fallback.api.readRecentSessions({ hasDistance: true })).sessions[0].distanceKm, 7);
 });
 
 test('Deux sources quasi identiques partagent les alias, deux séances rapprochées restent distinctes', async () => {
@@ -432,7 +432,7 @@ test('Deux sources quasi identiques partagent les alias, deux séances rapproch�
     session('watch-second', 'watch', '08:00', '16:00'),
   ];
   const { api } = await healthService(false, () => ({ records: [...records].reverse() }));
-  const result = await api.readRecentSessions();
+  const { sessions: result } = await api.readRecentSessions();
   assert.deepEqual(
     result.map(({ id, recordIds }) => ({ id, recordIds })),
     [
@@ -458,7 +458,7 @@ test('Les pages Health Connect de séances et de distances sont suivies séparé
       ],
     };
   });
-  const sessions = await api.readRecentSessions({ days: 30, hasDistance: true });
+  const { sessions } = await api.readRecentSessions({ days: 30, hasDistance: true });
   assert.deepEqual(
     sessions.map(({ id, distanceKm }) => ({ id, distanceKm })),
     [{ id: 'second-page', distanceKm: 4 }]
@@ -466,6 +466,65 @@ test('Les pages Health Connect de séances et de distances sont suivies séparé
   assert.equal(calls.length, 4);
   const looping = await healthService(false, () => ({ pageToken: 'same' }));
   await assert.rejects(looping.api.readRecentSessions(), /même page/);
+});
+
+test('Un historique vide est valide et ne déclenche aucune lecture de distance', async () => {
+  const { api, calls } = await healthService(true, () => ({ records: [] }));
+  assert.deepEqual(await api.readRecentSessions({ hasDistance: true }), {
+    sessions: [],
+    incomplete: false,
+    distancesUnavailable: false,
+  });
+  assert.deepEqual(calls, ['ExerciseSession']);
+});
+
+test('Un relevé aux horaires invalides ne masque pas les séances valides', async () => {
+  const day = 86_400_000;
+  const now = Date.now();
+  const corrupt = now - day;
+  const exercise = {
+    exerciseType: 1,
+    startTime: new Date(now - 5 * day).toISOString(),
+    endTime: new Date(now - 5 * day + 1000).toISOString(),
+    metadata: { id: 'run' },
+  };
+  const { api, calls } = await healthService(false, (_, { timeRangeFilter }) => {
+    const start = Date.parse(timeRangeFilter.startTime);
+    const end = Date.parse(timeRangeFilter.endTime);
+    assert.ok(start < end);
+    if (start <= corrupt && corrupt < end)
+      throw new Error('java.lang.IllegalArgumentException: startTime must be before endTime.');
+    return {
+      records: start <= Date.parse(exercise.startTime) && Date.parse(exercise.startTime) < end ? [exercise] : [],
+    };
+  });
+  const result = await api.readRecentSessions();
+  assert.deepEqual(
+    result.sessions.map(({ id }) => id),
+    ['run']
+  );
+  assert.equal(result.incomplete, true);
+  assert.ok(calls.length < 50);
+});
+
+test('Une erreur de distance laisse la saisie manuelle disponible sans masquer une erreur de séances', async () => {
+  const exercise = {
+    exerciseType: 1,
+    startTime: '2026-11-24T08:00:00Z',
+    endTime: '2026-11-24T08:30:00Z',
+    metadata: { id: 'run' },
+  };
+  const { api } = await healthService(true, (type) => {
+    if (type === 'Distance') throw new Error('startTime must be before endTime.');
+    return { records: [exercise] };
+  });
+  const result = await api.readRecentSessions({ hasDistance: true });
+  assert.equal(result.distancesUnavailable, true);
+  assert.equal(result.sessions[0].distanceKm, null);
+  const failed = await healthService(false, () => {
+    throw new Error('Permission refusée');
+  });
+  await assert.rejects(failed.api.readRecentSessions(), /Permission refusée/);
 });
 
 test('Après les 200 derniers messages, le chat retrouve les précédents sans doublon', async () => {

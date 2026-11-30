@@ -9,11 +9,22 @@ import { getImportedExternalIds } from '../services/users';
 import { CHALLENGE_PRESETS } from '../data/presets';
 import Screen from '../components/Screen';
 
+async function loadImportHistory(uid, options) {
+  const history = await readRecentSessions(options);
+  if (history.sessions.length === 0) return { ...history, empty: true };
+  const imported = await getImportedExternalIds(uid);
+  return {
+    ...history,
+    empty: false,
+    sessions: history.sessions.filter((session) => !session.recordIds.some((id) => imported.has(`hc_${id}`))),
+  };
+}
+
 export default function ImportHealthConnectScreen() {
   const { uid, displayName } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [sessions, setSessions] = useState([]);
+  const [history, setHistory] = useState(null);
   const [importingId, setImportingId] = useState(null);
   const [manual, setManual] = useState({});
   const [hasDistance, setHasDistance] = useState(true);
@@ -26,11 +37,7 @@ export default function ImportHealthConnectScreen() {
       try {
         const ready = await ensureHealthConnectReady();
         setHasDistance(ready.hasDistance);
-        const [recent, imported] = await Promise.all([
-          readRecentSessions({ hasDistance: ready.hasDistance }),
-          getImportedExternalIds(uid),
-        ]);
-        setSessions(recent.filter((s) => !s.recordIds.some((id) => imported.has(`hc_${id}`))));
+        setHistory(await loadImportHistory(uid, ready));
       } catch (err) {
         setError(err.message);
       } finally {
@@ -43,11 +50,7 @@ export default function ImportHealthConnectScreen() {
     if (expanding || importingId) return;
     setExpanding(true);
     try {
-      const [recent, imported] = await Promise.all([
-        readRecentSessions({ days: 30, hasDistance }),
-        getImportedExternalIds(uid),
-      ]);
-      setSessions(recent.filter((s) => !s.recordIds.some((id) => imported.has(`hc_${id}`))));
+      setHistory(await loadImportHistory(uid, { days: 30, hasDistance }));
       setDays(30);
     } catch (err) {
       Alert.alert('Impossible de charger les séances', err.message);
@@ -115,7 +118,10 @@ export default function ImportHealthConnectScreen() {
         source: session.sourceLabel,
         durationMin: session.durationMin,
       });
-      setSessions((prev) => prev.filter((s) => s.id !== session.id));
+      setHistory((previous) => ({
+        ...previous,
+        sessions: previous.sessions.filter((item) => item.id !== session.id),
+      }));
     } catch (err) {
       Alert.alert('Erreur', err.message);
     } finally {
@@ -140,6 +146,11 @@ export default function ImportHealthConnectScreen() {
     );
   }
 
+  const emptyMessage = history.incomplete
+    ? 'Aucune nouvelle séance lisible sur cette période.'
+    : history.empty
+      ? `Aucune séance compatible trouvée dans Health Connect sur les ${days} derniers jours.`
+      : 'Toutes les séances trouvées ont déjà été importées.';
   return (
     <Screen style={styles.container}>
       <Text style={styles.title}>Séances des {days} derniers jours</Text>
@@ -160,11 +171,22 @@ export default function ImportHealthConnectScreen() {
           main. Tu peux l'autoriser dans l'appli Android « Health Connect » (autorisations des applis, ChallengeApp).
         </Text>
       )}
+      {history.incomplete && (
+        <Text style={styles.warning}>
+          Certaines données Health Connect contiennent des horaires invalides. Mets Health Connect à jour ou vérifie les
+          séances dans l’application de ta montre. Tu peux aussi enregistrer l’activité manuellement.
+        </Text>
+      )}
+      {history.distancesUnavailable && (
+        <Text style={styles.warning}>
+          Health Connect n’a pas pu lire les distances. Tu peux les saisir manuellement.
+        </Text>
+      )}
       <FlatList
-        data={sessions}
+        data={history.sessions}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ gap: spacing.sm }}
-        ListEmptyComponent={<Text style={styles.empty}>Aucune nouvelle séance à importer.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{emptyMessage}</Text>}
         renderItem={({ item }) => {
           const preset = CHALLENGE_PRESETS.find((p) => p.id === item.presetId);
           if (!preset) return null;
