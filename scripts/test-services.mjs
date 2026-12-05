@@ -130,6 +130,25 @@ test('Le calcul GPS garde zéro, la distance entre deux longitudes et les antipo
   );
 });
 
+test('Le classement attribue le même rang aux scores affichés ex æquo et écarte les données invalides', async () => {
+  const { rankProgress } = await loadService('../utils/challengeRanking.js', {});
+  const rows = [
+    { id: 'a', value: 0.1 + 0.2 },
+    { id: 'b', value: 0.3 },
+    { id: 'c', value: 0.29 },
+    { id: 'bad', value: '800' },
+  ];
+  assert.deepEqual(
+    rankProgress(rows).map(({ id, rank, score }) => [id, rank, score]),
+    [
+      ['a', 1, 0.3],
+      ['b', 1, 0.3],
+      ['c', 3, 0.29],
+    ]
+  );
+  assert.deepEqual(rankProgress([]), []);
+});
+
 test('QuickLog ne lit que les challenges de l’activité choisie', async () => {
   const now = new Date();
   const fixtures = {

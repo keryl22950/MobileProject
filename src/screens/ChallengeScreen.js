@@ -6,17 +6,19 @@ import { subscribeToChallenge, subscribeToProgress, getChallengeActivityFeed } f
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import FeedMore from '../components/FeedMore';
 import { subscribeToMembers } from '../services/groups';
-import { subscribeToEvent } from '../services/events';
+import { getCurrentPeriod, subscribeToEvent } from '../services/events';
 import { getEffectiveTarget } from '../services/dynamicTargets';
 import Screen from '../components/Screen';
+import { rankProgress } from '../utils/challengeRanking';
 
-function formatTimeLeft(periodEnd) {
-  if (!periodEnd) return '';
-  const diffMs = periodEnd.getTime() - Date.now();
+function formatTimeLeft(deadline, now) {
+  if (!Number.isFinite(deadline)) return '';
+  const diffMs = deadline - now;
   if (diffMs <= 0) return 'Terminé';
   const hours = Math.floor(diffMs / (1000 * 60 * 60));
   const days = Math.floor(hours / 24);
   if (days > 0) return `${days}j ${hours % 24}h restantes`;
+  if (hours === 0) return `${Math.ceil(diffMs / 60000)} min restantes`;
   return `${hours}h restantes`;
 }
 
@@ -44,6 +46,21 @@ export default function ChallengeScreen({ navigation, route }) {
   const [members, setMembers] = useState([]);
   const [event, setEvent] = useState(null);
   const [target, setTarget] = useState(null);
+  const [now, setNow] = useState(Date.now);
+  const currentPeriod = getCurrentPeriod(event, new Date(now));
+  const deadline =
+    currentPeriod && periodKey && currentPeriod.periodKey === periodKey
+      ? currentPeriod.periodEnd.getTime()
+      : Date.parse(periodEnd);
+  const finished =
+    !!periodKey && (readOnly || currentPeriod?.periodIndex > Number(periodKey.slice(1)) || deadline <= now);
+
+  useEffect(() => {
+    if (!periodKey || finished || !Number.isFinite(deadline)) return;
+    const wait = Math.max(0, Math.min(60_000, deadline - Date.now()));
+    const timer = setTimeout(() => setNow(Date.now()), wait);
+    return () => clearTimeout(timer);
+  }, [deadline, finished, now, periodKey]);
 
   useEffect(() => {
     const u1 = subscribeToChallenge(groupId, eventId, challengeId, setChallenge);
@@ -89,12 +106,12 @@ export default function ChallengeScreen({ navigation, route }) {
 
   const me = members.find((m) => m.id === uid);
   const isAdmin = me?.role === 'creator' || me?.role === 'admin';
-  const end = periodEnd ? new Date(periodEnd) : null;
   const effectiveTarget = target ?? challenge.target;
-  const total = progress.reduce((acc, r) => acc + (r.value || 0), 0);
+  const sorted = rankProgress(progress);
+  const total = sorted.reduce((acc, row) => acc + row.value, 0);
   const pct = effectiveTarget ? Math.min(100, Math.round((total / effectiveTarget) * 100)) : 0;
   const remaining = Math.max(0, effectiveTarget - total);
-  const sorted = [...progress].sort((a, b) => (b.value || 0) - (a.value || 0));
+  const winners = finished ? sorted.filter((row) => row.rank === 1 && row.score > 0) : [];
 
   return (
     <Screen style={styles.container}>
@@ -102,7 +119,7 @@ export default function ChallengeScreen({ navigation, route }) {
         <Text style={styles.challengeTitle}>
           {challenge.icon} {challenge.label}
         </Text>
-        {!readOnly && periodKey && <Text style={styles.timeLeft}>⏳ {formatTimeLeft(end)}</Text>}
+        {!finished && periodKey && <Text style={styles.timeLeft}>⏳ {formatTimeLeft(deadline, now)}</Text>}
         {event?.dynamicTarget && <Text style={styles.timeLeft}>🎯 Objectif dynamique</Text>}
       </View>
 
@@ -128,27 +145,37 @@ export default function ChallengeScreen({ navigation, route }) {
         </View>
       )}
 
-      {!periodKey && !readOnly ? (
+      {winners.length > 0 && (
+        <View style={styles.resultCard}>
+          <Text style={styles.resultTitle}>{winners.length === 1 ? '🏆 Première place' : '🏆 Ex æquo en tête'}</Text>
+          <Text style={styles.resultText}>
+            {winners.map((winner) => winner.name).join(', ')} · {winners[0].score.toLocaleString('fr-FR')}{' '}
+            {challenge.unit}
+          </Text>
+        </View>
+      )}
+
+      {!periodKey ? (
         <Text style={styles.empty}>Cet événement n'a pas encore démarré — reviens une fois qu'il aura débuté !</Text>
       ) : (
         <>
-          <Text style={styles.sectionTitle}>Contributions{readOnly ? ' (historique)' : ''}</Text>
+          <Text style={styles.sectionTitle}>Contributions{finished ? ' (historique)' : ''}</Text>
           <FlatList
             data={sorted}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ gap: spacing.sm }}
             ListEmptyComponent={<Text style={styles.empty}>Personne n'a encore enregistré d'activité.</Text>}
-            renderItem={({ item, index }) => {
+            renderItem={({ item }) => {
               const isMe = item.id === uid;
               return (
                 <View style={[styles.memberRow, isMe && styles.memberRowMe]}>
-                  <Text style={styles.rank}>#{index + 1}</Text>
+                  <Text style={styles.rank}>#{item.rank}</Text>
                   <Text style={styles.memberName}>
                     {item.name}
                     {isMe ? ' (toi)' : ''}
                   </Text>
                   <Text style={styles.memberValue}>
-                    {(item.value || 0).toFixed(1)} {challenge.unit}
+                    {item.score.toLocaleString('fr-FR')} {challenge.unit}
                   </Text>
                 </View>
               );
@@ -174,7 +201,7 @@ export default function ChallengeScreen({ navigation, route }) {
             )}
           />
 
-          {!readOnly && (
+          {!finished && (
             <Pressable
               style={styles.button}
               onPress={() => navigation.navigate('LogActivity', { groupId, eventId, challengeId, periodKey })}
@@ -193,6 +220,16 @@ const styles = StyleSheet.create({
   header: { marginBottom: spacing.sm },
   challengeTitle: { color: colors.text, fontSize: 18, fontWeight: '700' },
   timeLeft: { color: colors.primary, fontSize: 13, fontWeight: '600', marginTop: 4 },
+  resultCard: {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  resultTitle: { color: colors.primary, fontWeight: '700' },
+  resultText: { color: colors.text, marginTop: spacing.sm },
   adminRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   smallButton: {
     flex: 1,

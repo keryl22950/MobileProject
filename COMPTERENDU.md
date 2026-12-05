@@ -113,8 +113,9 @@ actuelle reste utilisable en attendant un canal de distribution iPhone.
 ### Lot 7 — Ajouts produit et maintenance
 
 - [x] Depuis le profil d’un ami, envoyer une invitation à un groupe. Le destinataire peut la consulter, la refuser ou rejoindre le groupe depuis l’accueil, y compris en mode privé.
+- [x] Afficher la première place ou les ex æquo sur le challenge lorsque sa période se termine et dans l’historique.
 
-À ordonner selon les retours d’usage après stabilisation : notifications de deadline/activité/classement, rappels locaux, badges et séries, annonce du vainqueur en fin de période, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
+À ordonner selon les retours d’usage après stabilisation : notifications de deadline/activité/classement, rappels locaux, badges et séries, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
 
 ## Validation et limites
 
