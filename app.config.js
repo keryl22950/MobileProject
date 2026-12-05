@@ -2,10 +2,10 @@ const IS_DEV = process.env.APP_VARIANT === 'development';
 
 module.exports = {
     expo: {
-        name: IS_DEV ? 'Peakly (Dev)' : 'Peakly',
+        name: IS_DEV ? 'CoPeak (Dev)' : 'CoPeak',
         slug: 'challenge-app',
         scheme: 'challengeapp',
-        version: '1.3.2',
+        version: '1.3.3',
         icon: './assets/icon.png',
         orientation: 'portrait',
         splash: { backgroundColor: '#101827' },
@@ -26,7 +26,7 @@ module.exports = {
         },
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
-            versionCode: 4,
+            versionCode: 5,
             permissions: [
                 'ACCESS_FINE_LOCATION',
                 'ACCESS_COARSE_LOCATION',

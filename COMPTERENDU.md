@@ -1,10 +1,10 @@
-﻿# Compte rendu et feuille de route — Peakly
+﻿# Compte rendu et feuille de route — CoPeak
 
 > Référence consolidée le 24 novembre 2026, à partir de `COMPTERENDU.md` (revue du 23 novembre, base `4efc9a4`, complétée après déploiement) et de `compte-rendu-projet.md` (revue du 12 octobre, base `c1868f2`). Code relu à partir de `38a9c48`. Les constats anciens corrigés sont distingués des travaux restants. Le fichier du 15 octobre affiché dans un onglet de l’éditeur n’est pas présent sur disque.
 
 ## Application et architecture
 
-Peakly permet à des proches de se challenger dans des groupes : événements ponctuels ou récurrents, objectifs chiffrés et dynamiques, classements en temps réel et discussion. Une activité peut être saisie dans un challenge, enregistrée via QuickLog et le GPS au premier plan, ou importée depuis Health Connect sur Android.
+CoPeak permet à des proches de se challenger dans des groupes : événements ponctuels ou récurrents, objectifs chiffrés et dynamiques, classements en temps réel et discussion. Une activité peut être saisie dans un challenge, enregistrée via QuickLog et le GPS au premier plan, ou importée depuis Health Connect sur Android.
 
 La navigation comprend 21 écrans. Les services séparent notamment Firebase, les groupes, les événements, les challenges, les activités, les comptes, la pagination et les intégrations natives. Le contexte d’authentification gère l’UID et le pseudo. Les calculs GPS sont dans `src/utils/geo.js`.
 

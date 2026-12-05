@@ -247,7 +247,7 @@ export default function ImportHealthConnectScreen() {
             {hasExercise && !hasDistance && (
               <Text style={styles.warning}>
                 L’accès aux relevés de distance est désactivé. Tu peux l’autoriser dans les réglages Health Connect
-                de Peakly ou compléter les distances manquantes à la main.
+                de CoPeak ou compléter les distances manquantes à la main.
               </Text>
             )}
             {history.incomplete && (

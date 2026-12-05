@@ -35,7 +35,7 @@ const screenOptions = {
 export default function AppNavigator() {
   return (
     <Stack.Navigator initialRouteName="Home" screenOptions={screenOptions}>
-      <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Peakly' }} />
+      <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'CoPeak' }} />
       <Stack.Screen name="CreateGroup" component={CreateGroupScreen} options={{ title: 'Créer un groupe' }} />
       <Stack.Screen name="JoinGroup" component={JoinGroupScreen} options={{ title: 'Rejoindre un groupe' }} />
       <Stack.Screen name="Group" component={GroupScreen} options={{ title: 'Groupe' }} />

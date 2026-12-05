@@ -34,7 +34,8 @@ export default function NamePromptScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Text style={styles.emoji}>👋</Text>
+      <Text style={styles.brand}>CoPeak</Text>
+      <Text style={styles.tagline} accessibilityLanguage="en">together we rise</Text>
       <Text style={styles.title}>Comment tu t'appelles ?</Text>
       <Text style={styles.subtitle}>C'est ce nom qui sera affiché aux autres membres de tes groupes.</Text>
       <TextInput
@@ -63,7 +64,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  emoji: { fontSize: 48, textAlign: 'center', marginBottom: spacing.sm },
+  brand: { color: colors.text, fontSize: 38, fontWeight: '800', textAlign: 'center' },
+  tagline: { color: colors.primary, fontSize: 15, fontWeight: '600', textAlign: 'center', marginBottom: spacing.lg },
   title: { color: colors.text, fontSize: 22, fontWeight: '700', textAlign: 'center' },
   subtitle: { color: colors.muted, fontSize: 13, textAlign: 'center', marginBottom: spacing.md },
   input: {
