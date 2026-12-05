@@ -4,6 +4,7 @@ import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToMyGroups, leaveGroup } from '../services/groups';
 import Screen from '../components/Screen';
+import AppUpdateBanner from '../components/AppUpdateBanner';
 
 export default function HomeScreen({ navigation }) {
   const { uid } = useAuth();
@@ -58,6 +59,8 @@ export default function HomeScreen({ navigation }) {
           <Text style={styles.buttonText}>⌚ Importer depuis ma montre</Text>
         </Pressable>
       )}
+
+      {uid && <AppUpdateBanner />}
 
       <FlatList
         data={groups}
