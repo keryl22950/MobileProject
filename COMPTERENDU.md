@@ -169,3 +169,9 @@ Le bandeau « Installation requise » a été publié pour les runtimes Android 
 ### Ascent 1.3.2 — 5 décembre 2026
 
 Le nom Ascent évoque l’ascension vers un sommet commun. L’APK Android preview 1.3.2 affiche « Ascent » sous l’icône et dans l’application. Le manifeste et la signature ont été vérifiés. Firestore annonce cet APK aux anciennes versions preview compatibles avec le bandeau. [Build Android 1.3.2](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/6da46eac-02ec-48bb-94c5-1cf583c71cfe)
+
+### CoPeak 1.3.3 — 5 décembre 2026
+
+CoPeak affiche le slogan « together we rise » à l’écran de bienvenue. La page d’un événement affiche une montagne pour la progression globale et le temps restant en haut de la carte. Chaque objectif pèse autant dans la moyenne. Le marqueur atteint le sommet quand tous les objectifs sont atteints et repart du pied de la montagne à la période suivante.
+
+Les 53 tests locaux, les 20 tests Firebase sur émulateur et les exports Android et iOS passent. L’APK Android preview 1.3.3 porte le code de version 5 et la signature des versions précédentes. Firestore annonce l’APK aux anciennes versions preview. [Build Android 1.3.3](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/2e90d84a-3ca8-4b51-a499-dd540918f21e)
