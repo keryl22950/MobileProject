@@ -1,11 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
 import { getMountainTrail } from '../utils/mountainTrail';
 import { createMountainTerrain } from '../utils/mountainTerrain';
 import Countdown from './Countdown';
-
-const artwork = require('../../assets/event-mountain.png');
 
 function TrailSection({ section, length, color, thickness }) {
   if (length <= 0) return null;
@@ -62,13 +60,10 @@ export default function MountainProgress({
   periodIndex,
 }) {
   const [size, setSize] = useState(null);
-  const terrain = useMemo(
-    () => (terrainSeed ? createMountainTerrain(terrainSeed, periodIndex) : null),
-    [terrainSeed, periodIndex]
-  );
+  const terrain = useMemo(() => createMountainTerrain(terrainSeed, periodIndex), [terrainSeed, periodIndex]);
   const reached = goalCount > 0 && reachedCount === goalCount;
   const accent = reached ? colors.success : colors.primary;
-  const trail = size ? getMountainTrail(size.width, size.height, percent, terrain?.waypoints) : null;
+  const trail = size ? getMountainTrail(size.width, size.height, percent, terrain.waypoints) : null;
 
   function measure({
     nativeEvent: {
@@ -93,17 +88,22 @@ export default function MountainProgress({
         <Countdown target={deadline} label={countdownLabel} compact warnOnDeadline />
       </View>
 
+      <View style={styles.footer}>
+        <Text style={[styles.footerText, reached && styles.reached]}>
+          {reached ? 'Sommet atteint' : 'Sommet à 100 %'}
+        </Text>
+        <Text style={styles.footerText}>
+          {reachedCount}/{goalCount} {goalCount === 1 ? 'objectif atteint' : 'objectifs atteints'}
+        </Text>
+      </View>
+
       <View
         style={styles.scene}
         onLayout={measure}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {terrain ? (
-          size && <MountainRelief faces={terrain.faces} width={size.width} height={size.height} />
-        ) : (
-          <Image source={artwork} style={styles.artwork} resizeMode="stretch" />
-        )}
+        {size && <MountainRelief faces={terrain.faces} width={size.width} height={size.height} />}
         {trail && (
           <>
             {trail.sections.map((section, index) => (
@@ -122,15 +122,6 @@ export default function MountainProgress({
           </>
         )}
       </View>
-
-      <View style={styles.footer}>
-        <Text style={[styles.footerText, reached && styles.reached]}>
-          {reached ? 'Sommet atteint' : 'Sommet à 100 %'}
-        </Text>
-        <Text style={styles.footerText}>
-          {reachedCount}/{goalCount} {goalCount === 1 ? 'objectif atteint' : 'objectifs atteints'}
-        </Text>
-      </View>
     </View>
   );
 }
@@ -141,8 +132,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 16,
-    padding: spacing.md,
-    gap: spacing.sm,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
@@ -151,6 +141,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     columnGap: spacing.md,
     rowGap: spacing.sm,
+    padding: spacing.md,
+    paddingBottom: spacing.sm,
   },
   label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   percent: { fontSize: 32, fontWeight: '800', fontVariant: ['tabular-nums'] },
@@ -158,11 +150,9 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 1152 / 660,
     maxHeight: 244,
-    borderRadius: 10,
     overflow: 'hidden',
     backgroundColor: colors.background,
   },
-  artwork: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   face: {
     position: 'absolute',
     width: 0,
@@ -180,6 +170,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
   },
   footerText: { color: colors.muted, fontSize: 12 },
   reached: { color: colors.success, fontWeight: '700' },

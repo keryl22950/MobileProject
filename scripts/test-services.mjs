@@ -21,9 +21,11 @@ test('La progression globale moyenne les objectifs dans leurs unités respective
 
 test('Le marqueur gravit tout le sentier et se place au sommet à 100 %', async () => {
   const { getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
-  const start = getMountainTrail(300, 180, 0);
-  const near = getMountainTrail(300, 180, 97);
-  const end = getMountainTrail(300, 180, 100);
+  const { createMountainTerrain } = await loadService('../utils/mountainTerrain.js', {});
+  const { waypoints } = createMountainTerrain('group/event', 0);
+  const start = getMountainTrail(300, 180, 0, waypoints);
+  const near = getMountainTrail(300, 180, 97, waypoints);
+  const end = getMountainTrail(300, 180, 100, waypoints);
 
   assert.ok(start.sections.every(({ traveled }) => traveled === 0));
   assert.deepEqual(start.marker, start.sections[0].start);
@@ -47,16 +49,25 @@ test('Le sentier arrondit les lacets sans déplacer le départ ni le sommet', as
   assert.deepEqual(end.marker, { x: 50, y: 30 });
 });
 
-test('Le relief récurrent est stable par période et son sentier reste sur la montagne', async () => {
+test('Chaque événement a son relief, qui change à la période suivante et rejoint le bas de la carte', async () => {
   const { createMountainTerrain } = await loadService('../utils/mountainTerrain.js', {});
-  const first = createMountainTerrain('group/event/2026-12-05', 0);
-  const second = createMountainTerrain('group/event/2026-12-12', 1);
-  assert.deepEqual(first, createMountainTerrain('group/event/2026-12-05', 0));
-  assert.notDeepEqual(first, createMountainTerrain('group/other-event/2026-12-05', 0));
-  assert.ok(first.waypoints.at(-1)[0] - second.waypoints.at(-1)[0] >= 0.09);
+  const first = createMountainTerrain('group/event', 0);
+  const second = createMountainTerrain('group/event', 1);
+  const otherEvent = createMountainTerrain('group/other-event', 0);
+  assert.deepEqual(first, createMountainTerrain('group/event', 0));
+  assert.notDeepEqual(first.faces, otherEvent.faces);
+  assert.ok(Math.abs(first.waypoints.at(-1)[0] - second.waypoints.at(-1)[0]) >= 0.12);
 
-  for (const terrain of [first, second]) {
+  for (const terrain of [first, second, otherEvent]) {
     const peak = terrain.faces[3];
+    assert.equal(peak.baseY, 1);
+    const feet = terrain.faces.filter(({ baseY }) => baseY === 1).sort((a, b) => a.left - b.left);
+    let covered = 0;
+    for (const { left, right } of feet) {
+      assert.ok(left <= covered);
+      covered = Math.max(right, covered);
+    }
+    assert.equal(covered, 1);
     assert.deepEqual(terrain.waypoints.at(-1), [peak.x, peak.y]);
     assert.ok(terrain.faces.every(({ x, left, right }) => left <= x && x <= right));
     for (const [index, [x, y]] of terrain.waypoints.entries()) {

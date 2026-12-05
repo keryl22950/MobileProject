@@ -1,15 +1,3 @@
-// Coordinates in the artwork's frame, from the foothill to the summit.
-const fixedTrail = [
-  [0.112, 0.875],
-  [0.268, 0.771],
-  [0.213, 0.659],
-  [0.449, 0.585],
-  [0.382, 0.503],
-  [0.6, 0.383],
-  [0.555, 0.327],
-  [0.666, 0.172],
-];
-
 function interpolate(start, end, fraction) {
   return { x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction };
 }
@@ -37,7 +25,7 @@ function roundCorners(points) {
   return rounded;
 }
 
-export function getMountainTrail(width, height, percent, waypoints = fixedTrail) {
+export function getMountainTrail(width, height, percent, waypoints) {
   const progress = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0;
   const points = roundCorners(waypoints.map(([x, y]) => ({ x: x * width, y: y * height })));
   const segments = points.slice(1).map((end, index) => {
