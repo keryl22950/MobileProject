@@ -114,8 +114,9 @@ actuelle reste utilisable en attendant un canal de distribution iPhone.
 
 - [x] Depuis le profil d’un ami, envoyer une invitation à un groupe. Le destinataire peut la consulter, la refuser ou rejoindre le groupe depuis l’accueil, y compris en mode privé.
 - [x] Afficher la première place ou les ex æquo sur le challenge lorsque sa période se termine et dans l’historique.
+- [x] Récompenser la première activité et les premiers paliers en course, vélo, natation et pompes. Le profil affiche aussi la série de jours consécutifs en cours à partir de l’historique.
 
-À ordonner selon les retours d’usage après stabilisation : notifications de deadline/activité/classement, rappels locaux, badges et séries, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
+À ordonner selon les retours d’usage après stabilisation : notifications de deadline/activité/classement, rappels locaux, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
 
 ## Validation et limites
 
@@ -126,7 +127,8 @@ actuelle reste utilisable en attendant un canal de distribution iPhone.
 - [x] Règles locales : lecture d’une annonce par utilisateur connecté, écritures client interdites. Documentation de publication dans le README.
 - [x] Déployer les règles des annonces et renseigner le lien EAS de l’APK 1.2.0 dans `appReleases/preview_android`. Le lien de téléchargement et le document actif ont été vérifiés.
 - [ ] Renseigner un lien iPhone lorsqu’un build signé sera disponible.
-- [ ] Recette sur build preview Android/iOS : téléchargement, redémarrage, hors ligne, annonce native et ouverture du lien. Diffuser d’abord ce bandeau aux anciens runtimes compatibles.
+- [x] Publier le bandeau Android sur le runtime preview 1.1.0, depuis `maintenance/preview-1.1.0`, pour annoncer l’APK 1.2.0.
+- [ ] Recette sur build preview Android/iOS : téléchargement, redémarrage, hors ligne, annonce native et ouverture du lien.
 
 Validation du 26 novembre : lint et 21 tests locaux réussis ; les tests de règles sur émulateur incluent les permissions des annonces. Aucune publication OTA ni déploiement des règles effectué.
 

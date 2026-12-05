@@ -149,6 +149,34 @@ test('Le classement attribue le même rang aux scores affichés ex æquo et éca
   assert.deepEqual(rankProgress([]), []);
 });
 
+test('Les séries comptent les jours locaux consécutifs et signalent une limite de pagination', async () => {
+  const { getActivityStreak } = await loadService('../utils/profileAchievements.js', {});
+  const today = new Date(2026, 11, 5, 12);
+  const date = (d, hour = 22) => ({ createdAt: new Date(2026, 11, d, hour) });
+  assert.deepEqual(getActivityStreak([date(4), date(4, 1), date(3), date(1)], true, today), {
+    count: 2,
+    incomplete: false,
+  });
+  assert.deepEqual(getActivityStreak([date(4), date(3)], true, today), { count: 2, incomplete: true });
+  assert.deepEqual(getActivityStreak([date(5, 11), date(3)], false, today), { count: 1, incomplete: false });
+  assert.deepEqual(getActivityStreak([date(2)], false, today), { count: 0, incomplete: false });
+});
+
+test('Les badges utilisent les vrais totaux et ignorent les seuils dans une autre unité', async () => {
+  const { getProfileBadges } = await loadService('../utils/profileAchievements.js', {});
+  const stats = [
+    { id: 'running', unit: 'km', total: 10 },
+    { id: 'cycling', unit: 'm', total: 50 },
+    { id: 'swimming', unit: 'km', total: 0.9 },
+    { id: 'pushups', unit: 'reps', total: 100 },
+  ];
+  assert.deepEqual(
+    getProfileBadges(stats, 1).map(({ id }) => id),
+    ['first', 'running', 'pushups']
+  );
+  assert.deepEqual(getProfileBadges([], 0), []);
+});
+
 test('QuickLog ne lit que les challenges de l’activité choisie', async () => {
   const now = new Date();
   const fixtures = {

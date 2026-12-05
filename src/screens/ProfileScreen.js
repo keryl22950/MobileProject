@@ -6,11 +6,14 @@ import Screen from '../components/Screen';
 import { subscribeToUserStats, getUserActivityFeed } from '../services/users';
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import FeedMore from '../components/FeedMore';
+import { getActivityStreak, getProfileBadges } from '../utils/profileAchievements';
 
 export default function ProfileScreen({ navigation }) {
   const { displayName, uid } = useAuth();
   const [stats, setStats] = useState([]);
   const feed = usePagedFeed(useMemo(() => getUserActivityFeed(uid), [uid]));
+  const streak = getActivityStreak(feed.items, feed.hasMore);
+  const badges = getProfileBadges(stats, feed.items.length);
 
   useEffect(() => {
     const unsubscribe = subscribeToUserStats(uid, setStats);
@@ -38,6 +41,30 @@ export default function ProfileScreen({ navigation }) {
               <Text style={styles.buttonText}>Mon compte</Text>
             </Pressable>
 
+            {streak.count > 0 && (
+              <View style={[styles.row, styles.streak]}>
+                <Text style={styles.icon}>🔥</Text>
+                <Text style={styles.label}>Série d’activité</Text>
+                <Text style={styles.value}>
+                  {streak.incomplete ? 'Au moins ' : ''}
+                  {streak.count} {streak.count === 1 ? 'jour' : 'jours'}
+                </Text>
+              </View>
+            )}
+            {badges.length > 0 && (
+              <>
+                <Text style={styles.sectionTitle}>Badges</Text>
+                <View style={styles.badges}>
+                  {badges.map((badge) => (
+                    <View key={badge.id} style={styles.badge}>
+                      <Text style={styles.badgeText}>
+                        {badge.icon} {badge.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            )}
             <Text style={styles.sectionTitle}>Accomplissements cumulés</Text>
             {stats.length === 0 ? (
               <Text style={styles.empty}>Aucune activité enregistrée encore.</Text>
@@ -109,6 +136,17 @@ const styles = StyleSheet.create({
   icon: { fontSize: 24 },
   label: { color: colors.text, flex: 1, fontWeight: '600' },
   value: { color: colors.primary, fontWeight: '700' },
+  streak: { marginBottom: spacing.md },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  badge: {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  badgeText: { color: colors.text, fontWeight: '600' },
   buttonText: { color: colors.primaryText, fontWeight: '600', fontSize: 14 },
   historyRow: {
     flexDirection: 'row',
