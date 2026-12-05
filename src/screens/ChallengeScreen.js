@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from 'react-native';
-import { colors, spacing } from '../theme';
+import { colors, deadlineWarningMs, spacing } from '../theme';
+import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToChallenge, subscribeToProgress, getChallengeActivityFeed } from '../services/challenges';
 import { usePagedFeed } from '../hooks/usePagedFeed';
@@ -111,6 +112,7 @@ export default function ChallengeScreen({ navigation, route }) {
   const total = sorted.reduce((acc, row) => acc + row.value, 0);
   const pct = effectiveTarget ? Math.min(100, Math.round((total / effectiveTarget) * 100)) : 0;
   const remaining = Math.max(0, effectiveTarget - total);
+  const goalReached = effectiveTarget > 0 && total >= effectiveTarget;
   const winners = finished ? sorted.filter((row) => row.rank === 1 && row.score > 0) : [];
 
   return (
@@ -119,7 +121,11 @@ export default function ChallengeScreen({ navigation, route }) {
         <Text style={styles.challengeTitle}>
           {challenge.icon} {challenge.label}
         </Text>
-        {!finished && periodKey && <Text style={styles.timeLeft}>⏳ {formatTimeLeft(deadline, now)}</Text>}
+        {!finished && periodKey && (
+          <Text style={[styles.timeLeft, deadline - now <= deadlineWarningMs && styles.deadlineWarning]}>
+            ⏳ {formatTimeLeft(deadline, now)}
+          </Text>
+        )}
         {event?.dynamicTarget && <Text style={styles.timeLeft}>🎯 Objectif dynamique</Text>}
       </View>
 
@@ -137,7 +143,12 @@ export default function ChallengeScreen({ navigation, route }) {
       {periodKey && (
         <View style={styles.totalCard}>
           <View style={styles.totalBarBg}>
-            <View style={[styles.totalBarFill, { width: `${pct}%` }]} />
+            <View
+              style={[
+                styles.totalBarFill,
+                { width: `${pct}%`, backgroundColor: goalReached ? colors.success : colors.primary },
+              ]}
+            />
           </View>
           <Text style={styles.totalText}>
             {total.toFixed(1)} / {effectiveTarget} {challenge.unit} — reste {remaining.toFixed(1)} {challenge.unit}
@@ -202,12 +213,12 @@ export default function ChallengeScreen({ navigation, route }) {
           />
 
           {!finished && (
-            <Pressable
+            <PrimaryButton
               style={styles.button}
               onPress={() => navigation.navigate('LogActivity', { groupId, eventId, challengeId, periodKey })}
             >
-              <Text style={styles.buttonText}>+ Enregistrer une activité</Text>
-            </Pressable>
+              <Text style={[styles.buttonText, styles.primaryLabel]}>+ Enregistrer une activité</Text>
+            </PrimaryButton>
           )}
         </>
       )}
@@ -220,6 +231,7 @@ const styles = StyleSheet.create({
   header: { marginBottom: spacing.sm },
   challengeTitle: { color: colors.text, fontSize: 18, fontWeight: '700' },
   timeLeft: { color: colors.primary, fontSize: 13, fontWeight: '600', marginTop: 4 },
+  deadlineWarning: { color: colors.warning },
   resultCard: {
     backgroundColor: colors.card,
     borderRadius: 12,
@@ -255,7 +267,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: spacing.sm,
   },
-  totalBarFill: { height: 10, backgroundColor: colors.success, borderRadius: 5 },
+  totalBarFill: { height: 10, borderRadius: 5 },
   totalText: { color: colors.text, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   sectionTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm, textTransform: 'uppercase' },
   empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg },
@@ -287,11 +299,11 @@ const styles = StyleSheet.create({
   activityDate: { color: colors.muted, fontSize: 11, marginTop: 2 },
   activityValue: { color: colors.primary, fontWeight: '700' },
   button: {
-    backgroundColor: colors.primary,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: spacing.md,
   },
-  buttonText: { color: colors.primaryText, fontWeight: '600', fontSize: 14 },
+  buttonText: { color: colors.text, fontWeight: '600', fontSize: 14 },
+  primaryLabel: { color: colors.onPrimary },
 });

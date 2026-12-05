@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert, Switch } from 'react-native';
-import { colors, spacing } from '../theme';
+import { colors, spacing, switchTrackColors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { ensureHealthConnectReady, readRecentSessions, requestStepsPermission } from '../services/healthConnect';
 import {
@@ -195,7 +195,13 @@ export default function ImportHealthConnectScreen() {
                 )}
               </View>
               {(hasSteps || stepsEnabled) && (
-                <Switch accessibilityLabel="Synchroniser les pas" value={stepsEnabled} onValueChange={toggleSteps} />
+                <Switch
+                  accessibilityLabel="Synchroniser les pas"
+                  value={stepsEnabled}
+                  onValueChange={toggleSteps}
+                  trackColor={switchTrackColors}
+                  ios_backgroundColor={colors.border}
+                />
               )}
             </View>
             <Text style={styles.title}>Séances des {days} derniers jours</Text>
@@ -215,6 +221,8 @@ export default function ImportHealthConnectScreen() {
                   accessibilityLabel="Synchronisation automatique"
                   value={autoEnabled}
                   onValueChange={toggleSync}
+                  trackColor={switchTrackColors}
+                  ios_backgroundColor={colors.border}
                 />
               </View>
             )}

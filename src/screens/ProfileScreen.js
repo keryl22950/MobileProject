@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   badgeText: { color: colors.text, fontWeight: '600' },
-  buttonText: { color: colors.primaryText, fontWeight: '600', fontSize: 14 },
+  buttonText: { color: colors.text, fontWeight: '600', fontSize: 14 },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',

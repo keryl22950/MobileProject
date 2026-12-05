@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.sm,
   },
-  selected: { borderColor: colors.primary, backgroundColor: '#1c1f3a' },
+  selected: { borderColor: colors.primary, backgroundColor: `${colors.primary}26` },
   icon: { fontSize: 24 },
   label: { color: colors.text, textAlign: 'center', fontSize: 12 },
 });

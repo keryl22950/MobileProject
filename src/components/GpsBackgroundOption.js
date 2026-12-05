@@ -1,6 +1,6 @@
 import React from 'react';
 import { Switch, Text, View } from 'react-native';
-import { colors, spacing } from '../theme';
+import { colors, spacing, switchTrackColors } from '../theme';
 
 export default function GpsBackgroundOption({ value, onChange, disabled }) {
   return (
@@ -11,6 +11,8 @@ export default function GpsBackgroundOption({ value, onChange, disabled }) {
         value={value}
         onValueChange={onChange}
         disabled={disabled}
+        trackColor={switchTrackColors}
+        ios_backgroundColor={colors.border}
       />
     </View>
   );

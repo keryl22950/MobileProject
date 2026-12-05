@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Text, StyleSheet, TextInput, Pressable, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import AccountScreen from './AccountScreen';
@@ -44,9 +45,9 @@ export default function NamePromptScreen() {
         onChangeText={setName}
         autoFocus
       />
-      <Pressable style={styles.button} disabled={saving} onPress={handleConfirm}>
+      <PrimaryButton style={styles.button} disabled={saving} onPress={handleConfirm}>
         <Text style={styles.buttonText}>C'est parti</Text>
-      </Pressable>
+      </PrimaryButton>
       <Pressable disabled={saving} onPress={() => setRecovering(true)}>
         <Text style={styles.subtitle}>J’ai déjà un compte</Text>
       </Pressable>
@@ -74,12 +75,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  buttonText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
+  button: { borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: spacing.md },
+  buttonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

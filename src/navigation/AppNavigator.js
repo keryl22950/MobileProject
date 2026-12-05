@@ -26,8 +26,8 @@ import { colors } from '../theme';
 const Stack = createNativeStackNavigator();
 
 const screenOptions = {
-  headerStyle: { backgroundColor: colors.header },
-  headerTintColor: colors.primaryText,
+  headerStyle: { backgroundColor: colors.background },
+  headerTintColor: colors.text,
   headerTitleStyle: { fontWeight: '600' },
   contentStyle: { backgroundColor: colors.background },
 };

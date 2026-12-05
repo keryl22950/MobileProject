@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
+import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { joinGroupByCode } from '../services/groups';
@@ -35,9 +36,9 @@ export default function JoinGroupScreen({ navigation, route }) {
       />
       <Text style={styles.hint}>Demande le code (ou le lien) à la personne qui a créé le groupe.</Text>
 
-      <Pressable style={styles.button} onPress={handleJoin} disabled={joining}>
-        {joining ? <ActivityIndicator color={colors.primaryText} /> : <Text style={styles.buttonText}>Rejoindre</Text>}
-      </Pressable>
+      <PrimaryButton style={styles.button} onPress={handleJoin} disabled={joining}>
+        {joining ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.buttonText}>Rejoindre</Text>}
+      </PrimaryButton>
     </View>
   );
 }
@@ -56,12 +57,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   hint: { color: colors.muted, fontSize: 13 },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  buttonText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
+  button: { borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: spacing.md },
+  buttonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

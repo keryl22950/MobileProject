@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
+import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { createGroup, updateGroup, subscribeToGroup } from '../services/groups';
@@ -72,13 +73,13 @@ export default function CreateGroupScreen({ navigation, route }) {
               Tu en seras le créateur (rôle admin).
             </Text>
         )}
-        <Pressable style={styles.button} onPress={handleSave} disabled={saving}>
+        <PrimaryButton style={styles.button} onPress={handleSave} disabled={saving}>
           {saving ? (
-              <ActivityIndicator color={colors.primaryText} />
+              <ActivityIndicator color={colors.onPrimary} />
           ) : (
               <Text style={styles.buttonText}>{isEditing ? 'Enregistrer' : 'Créer le groupe'}</Text>
           )}
-        </Pressable>
+        </PrimaryButton>
       </View>
   );
 }
@@ -96,12 +97,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  buttonText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
+  button: { borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: spacing.md },
+  buttonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

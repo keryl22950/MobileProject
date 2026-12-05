@@ -55,7 +55,9 @@ export default function MembersScreen({ route }) {
                 </Text>
               </View>
               <View style={[styles.badge, item.role === 'creator' && styles.badgeCreator]}>
-                <Text style={styles.badgeText}>{roleLabel(item.role)}</Text>
+                <Text style={[styles.badgeText, item.role === 'creator' && styles.badgeCreatorText]}>
+                  {roleLabel(item.role)}
+                </Text>
               </View>
               {canManage && <Text style={styles.chevron}>›</Text>}
             </Pressable>
@@ -90,6 +92,7 @@ const styles = StyleSheet.create({
   },
   badgeCreator: { backgroundColor: colors.primary },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: '700' },
+  badgeCreatorText: { color: colors.onPrimary },
   chevron: { color: colors.muted, fontSize: 18 },
   hint: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: spacing.md },
 });

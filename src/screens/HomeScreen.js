@@ -8,6 +8,7 @@ import PendingActivities from '../components/PendingActivities';
 import AppUpdateBanner from '../components/AppUpdateBanner';
 import GroupInvitations from '../components/GroupInvitations';
 import RecentActivitySummary from '../components/RecentActivitySummary';
+import PrimaryButton from '../components/PrimaryButton';
 
 export default function HomeScreen({ navigation }) {
   const { uid, displayName } = useAuth();
@@ -61,9 +62,9 @@ export default function HomeScreen({ navigation }) {
         </Pressable>
       </View>
 
-      <Pressable style={styles.quickLogButton} onPress={() => navigation.navigate('QuickLog')}>
-        <Text style={styles.buttonText}>⚡ Enregistrer une activité</Text>
-      </Pressable>
+      <PrimaryButton style={styles.quickLogButton} onPress={() => navigation.navigate('QuickLog')}>
+        <Text style={[styles.buttonText, styles.primaryLabel]}>⚡ Enregistrer une activité</Text>
+      </PrimaryButton>
 
       {Platform.OS === 'android' && (
         <Pressable style={styles.watchButton} onPress={() => navigation.navigate('ImportHealthConnect')}>
@@ -107,9 +108,9 @@ export default function HomeScreen({ navigation }) {
       />
 
       <View style={styles.actions}>
-        <Pressable style={[styles.button, styles.buttonPrimary]} onPress={() => navigation.navigate('CreateGroup')}>
-          <Text style={styles.buttonText}>+ Créer un groupe</Text>
-        </Pressable>
+        <PrimaryButton style={styles.button} onPress={() => navigation.navigate('CreateGroup')}>
+          <Text style={[styles.buttonText, styles.primaryLabel]}>+ Créer un groupe</Text>
+        </PrimaryButton>
         <Pressable style={[styles.button, styles.buttonSecondary]} onPress={() => navigation.navigate('JoinGroup')}>
           <Text style={styles.buttonText}>Rejoindre avec un code</Text>
         </Pressable>
@@ -124,7 +125,6 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 20, fontWeight: '700' },
   profileIcon: { fontSize: 26 },
   quickLogButton: {
-    backgroundColor: colors.success,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -146,9 +146,9 @@ const styles = StyleSheet.create({
   cardSubtitle: { color: colors.muted, fontSize: 13, marginTop: 2 },
   actions: { gap: spacing.sm, marginTop: spacing.md },
   button: { paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
-  buttonPrimary: { backgroundColor: colors.primary },
   buttonSecondary: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  buttonText: { color: colors.primaryText, fontWeight: '600', fontSize: 15 },
+  buttonText: { color: colors.text, fontWeight: '600', fontSize: 15 },
+  primaryLabel: { color: colors.onPrimary },
   watchButton: {
     backgroundColor: colors.card,
     borderWidth: 1,

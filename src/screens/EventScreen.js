@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert } from 'react-native';
 import { colors, spacing } from '../theme';
+import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToMembers } from '../services/groups';
 import { subscribeToEvent, startEvent, getCurrentPeriod } from '../services/events';
@@ -15,7 +16,7 @@ export default function EventScreen({ navigation, route }) {
   const [event, setEvent] = useState(null);
   const [members, setMembers] = useState([]);
   const [starting, setStarting] = useState(false);
-  const { challenges, fills, overallPct } = useEventFill(groupId, eventId, event);
+  const { challenges, fills, overallPct, allGoalsReached } = useEventFill(groupId, eventId, event);
 
   useEffect(() => {
     const u1 = subscribeToEvent(groupId, eventId, setEvent);
@@ -73,25 +74,30 @@ export default function EventScreen({ navigation, route }) {
         {isPending && <Text style={styles.pending}>En attente de démarrage</Text>}
       </View>
 
-      {countdownTarget && <Countdown target={countdownTarget} label={countdownLabel} />}
+      {countdownTarget && <Countdown target={countdownTarget} label={countdownLabel} warnOnDeadline={started} />}
 
       {started && challenges.length > 0 && (
         <View style={styles.overallCard}>
           <View style={styles.overallBarBg}>
-            <View style={[styles.overallBarFill, { width: `${overallPct}%` }]} />
+            <View
+              style={[
+                styles.overallBarFill,
+                { width: `${overallPct}%`, backgroundColor: allGoalsReached ? colors.success : colors.primary },
+              ]}
+            />
           </View>
           <Text style={styles.overallText}>Avancement global : {overallPct}%</Text>
         </View>
       )}
 
       {isPending && isAdmin && (
-        <Pressable style={styles.startButton} onPress={handleStart} disabled={starting}>
+        <PrimaryButton style={styles.startButton} onPress={handleStart} disabled={starting}>
           {starting ? (
-            <ActivityIndicator color={colors.primaryText} />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
-            <Text style={styles.buttonText}>▶ Démarrer l'événement</Text>
+            <Text style={[styles.buttonText, styles.primaryLabel]}>▶ Démarrer l'événement</Text>
           )}
-        </Pressable>
+        </PrimaryButton>
       )}
       {isPending && !isAdmin && <Text style={styles.hint}>En attente qu'un admin démarre cet événement.</Text>}
 
@@ -156,7 +162,12 @@ export default function EventScreen({ navigation, route }) {
             >
               {started && (
                 <View style={styles.challengeCardClip}>
-                  <View style={[styles.challengeFill, { width: `${pct}%` }]} />
+                  <View
+                    style={[
+                      styles.challengeFill,
+                      { width: `${pct}%`, backgroundColor: fill?.reached ? colors.success : colors.primary },
+                    ]}
+                  />
                 </View>
               )}
               <Text style={styles.challengeIcon}>{item.icon}</Text>
@@ -174,12 +185,12 @@ export default function EventScreen({ navigation, route }) {
       />
 
       {isAdmin && (
-        <Pressable
-          style={[styles.button, styles.buttonPrimary, { marginTop: spacing.md }]}
+        <PrimaryButton
+          style={[styles.button, { marginTop: spacing.md }]}
           onPress={() => navigation.navigate('CreateChallenge', { groupId, eventId })}
         >
-          <Text style={styles.buttonText}>+ Nouveau challenge</Text>
-        </Pressable>
+          <Text style={[styles.buttonText, styles.primaryLabel]}>+ Nouveau challenge</Text>
+        </PrimaryButton>
       )}
     </Screen>
   );
@@ -190,10 +201,9 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center' },
   title: { color: colors.text, fontSize: 20, fontWeight: '700' },
   subtitle: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  pending: { color: colors.danger, fontSize: 13, fontWeight: '600', marginTop: 4 },
+  pending: { color: colors.muted, fontSize: 13, fontWeight: '600', marginTop: 4 },
   hint: { color: colors.muted, fontSize: 12, textAlign: 'center', marginBottom: spacing.md },
   startButton: {
-    backgroundColor: colors.success,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -201,7 +211,7 @@ const styles = StyleSheet.create({
   },
   overallCard: { marginBottom: spacing.md },
   overallBarBg: { height: 10, backgroundColor: colors.border, borderRadius: 5, overflow: 'hidden', marginBottom: 6 },
-  overallBarFill: { height: 10, backgroundColor: colors.primary, borderRadius: 5 },
+  overallBarFill: { height: 10, borderRadius: 5 },
   overallText: { color: colors.muted, fontSize: 12, textAlign: 'center' },
   actionsRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   sectionTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm, textTransform: 'uppercase' },
@@ -226,12 +236,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
   },
-  challengeFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(34,197,94,0.18)' },
+  challengeFill: { position: 'absolute', left: 0, top: 0, bottom: 0, opacity: 0.06 },
   challengeIcon: { fontSize: 26 },
   challengeLabel: { color: colors.text, fontSize: 14, fontWeight: '600' },
   challengeSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
   button: { paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
-  buttonPrimary: { backgroundColor: colors.primary },
   buttonSecondary: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  buttonText: { color: colors.primaryText, fontWeight: '600', fontSize: 13 },
+  buttonText: { color: colors.text, fontWeight: '600', fontSize: 13 },
+  primaryLabel: { color: colors.onPrimary },
 });

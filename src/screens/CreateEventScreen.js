@@ -11,7 +11,8 @@ import {
   Switch,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { colors, spacing } from '../theme';
+import PrimaryButton from '../components/PrimaryButton';
+import { colors, spacing, switchTrackColors } from '../theme';
 import { DURATION_PRESETS, RECURRENCE_PRESETS } from '../data/presets';
 import { useAuth } from '../context/AuthContext';
 import { createEvent, updateEvent, subscribeToEvent } from '../services/events';
@@ -164,7 +165,8 @@ export default function CreateEventScreen({ navigation, route }) {
           value={recurring}
           onValueChange={setRecurring}
           disabled={isEditing}
-          trackColor={{ false: colors.border, true: colors.primary }}
+          trackColor={switchTrackColors}
+          ios_backgroundColor={colors.border}
         />
       </View>
       {isEditing && <Text style={styles.hint}>Le type (récurrent ou non) ne peut pas être changé après création.</Text>}
@@ -208,7 +210,8 @@ export default function CreateEventScreen({ navigation, route }) {
               value={dynamicTarget}
               onValueChange={setDynamicTarget}
               disabled={isEditing}
-              trackColor={{ false: colors.border, true: colors.primary }}
+              trackColor={switchTrackColors}
+              ios_backgroundColor={colors.border}
             />
           </View>
           {dynamicTarget && (
@@ -255,13 +258,13 @@ export default function CreateEventScreen({ navigation, route }) {
         </View>
       )}
 
-      <Pressable style={styles.button} onPress={handleSave} disabled={saving}>
+      <PrimaryButton style={styles.button} onPress={handleSave} disabled={saving}>
         {saving ? (
-          <ActivityIndicator color={colors.primaryText} />
+          <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={styles.buttonText}>{isEditing ? 'Enregistrer' : "Créer l'événement"}</Text>
         )}
-      </Pressable>
+      </PrimaryButton>
     </ScrollView>
   );
 }
@@ -290,8 +293,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipSelected: { borderColor: colors.primary, backgroundColor: '#1c1f3a' },
+  chipSelected: { borderColor: colors.primary, backgroundColor: `${colors.primary}26` },
   chipText: { color: colors.text, fontSize: 13 },
-  button: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 16, alignItems: 'center' },
-  buttonText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
+  button: { borderRadius: 12, paddingVertical: 16, alignItems: 'center' },
+  buttonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

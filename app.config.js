@@ -5,10 +5,10 @@ module.exports = {
         name: IS_DEV ? 'ChallengeApp (Dev)' : 'ChallengeApp',
         slug: 'challenge-app',
         scheme: 'challengeapp',
-        version: '1.3.0',
+        version: '1.3.1',
+        icon: './assets/icon.png',
         orientation: 'portrait',
-        userInterfaceStyle: 'automatic',
-        splash: { backgroundColor: '#111827' },
+        splash: { backgroundColor: '#101827' },
         assetBundlePatterns: ['**/*'],
         runtimeVersion: {
             policy: 'appVersion',
@@ -18,6 +18,7 @@ module.exports = {
         },
         ios: {
             supportsTablet: true,
+            userInterfaceStyle: 'dark',
             bundleIdentifier: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
             infoPlist: {
                 NSLocationWhenInUseUsageDescription: "L'app utilise ta position pour mesurer la distance parcourue pendant tes activités.",
@@ -25,7 +26,7 @@ module.exports = {
         },
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
-            versionCode: 2,
+            versionCode: 3,
             permissions: [
                 'ACCESS_FINE_LOCATION',
                 'ACCESS_COARSE_LOCATION',

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
+import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
 import { subscribeToUserStats } from '../services/users';
 
@@ -18,13 +19,13 @@ export default function FriendProfileScreen({ navigation, route }) {
         <Text style={styles.avatar}>👤</Text>
         <Text style={styles.name}>{friendName}</Text>
       </View>
-      <Pressable
+      <PrimaryButton
         accessibilityRole="button"
         style={styles.invite}
         onPress={() => navigation.navigate('InviteFriend', { friendUid, friendName })}
       >
         <Text style={styles.inviteText}>Inviter à rejoindre un groupe</Text>
-      </Pressable>
+      </PrimaryButton>
       <Text style={styles.sectionTitle}>Accomplissements</Text>
       {stats.length === 0 ? (
         <Text style={styles.empty}>Aucune activité enregistrée encore.</Text>
@@ -53,14 +54,8 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', marginBottom: spacing.lg },
   avatar: { fontSize: 48 },
   name: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: spacing.sm },
-  invite: {
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    borderRadius: 12,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  inviteText: { color: colors.primaryText, fontWeight: '700' },
+  invite: { alignItems: 'center', borderRadius: 12, padding: spacing.md, marginBottom: spacing.lg },
+  inviteText: { color: colors.onPrimary, fontWeight: '700' },
   sectionTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm, textTransform: 'uppercase' },
   empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg },
   row: {

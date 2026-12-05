@@ -1,16 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TextInput,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { getMessageFeed, sendMessage } from '../services/groups';
@@ -57,7 +48,7 @@ export default function ChatScreen({ route }) {
             <View style={[styles.bubbleRow, isMe && styles.bubbleRowMe]}>
               <View style={[styles.bubble, isMe && styles.bubbleMe]}>
                 {!isMe && <Text style={styles.author}>{item.userName}</Text>}
-                <Text style={styles.text}>{item.text}</Text>
+                <Text style={[styles.text, isMe && styles.textMe]}>{item.text}</Text>
               </View>
             </View>
           );
@@ -72,14 +63,14 @@ export default function ChatScreen({ route }) {
           editable={!sending}
           onChangeText={setText}
         />
-        <Pressable
+        <PrimaryButton
           style={styles.sendButton}
           onPress={handleSend}
           disabled={sending || !text.trim()}
           accessibilityLabel="Envoyer le message"
         >
           <Text style={styles.sendText}>➤</Text>
-        </Pressable>
+        </PrimaryButton>
       </View>
     </KeyboardAvoidingView>
   );
@@ -100,6 +91,7 @@ const styles = StyleSheet.create({
   bubbleMe: { backgroundColor: colors.primary, borderColor: colors.primary },
   author: { color: colors.muted, fontSize: 11, marginBottom: 2, fontWeight: '600' },
   text: { color: colors.text, fontSize: 14 },
+  textMe: { color: colors.onPrimary },
   inputRow: {
     flexDirection: 'row',
     padding: spacing.sm,
@@ -117,13 +109,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  sendButton: {
-    backgroundColor: colors.primary,
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendText: { color: colors.primaryText, fontSize: 16 },
+  sendButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  sendText: { color: colors.onPrimary, fontSize: 16 },
 });

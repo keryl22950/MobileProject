@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, Share, ActivityIndicator, Alert } from 'react-native';
 import { colors, spacing } from '../theme';
+import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToGroup, subscribeToMembers, leaveGroup } from '../services/groups';
 import { subscribeToEvents, getCurrentPeriod, deleteEvent } from '../services/events';
@@ -8,7 +9,7 @@ import { useEventFill } from '../hooks/useEventFill';
 import Screen from '../components/Screen';
 
 function EventCard({ groupId, event, isAdmin, onPress, onDelete }) {
-  const { overallPct } = useEventFill(groupId, event.id, event);
+  const { overallPct, allGoalsReached } = useEventFill(groupId, event.id, event);
   const period = getCurrentPeriod(event);
   const started = period && !period.notStarted;
 
@@ -27,7 +28,12 @@ function EventCard({ groupId, event, isAdmin, onPress, onDelete }) {
     <Pressable style={styles.card} onPress={onPress} onLongPress={isAdmin ? onDelete : undefined}>
       {started && (
         <View style={styles.cardClip}>
-          <View style={[styles.cardFill, { width: `${overallPct}%` }]} />
+          <View
+            style={[
+              styles.cardFill,
+              { width: `${overallPct}%`, backgroundColor: allGoalsReached ? colors.success : colors.primary },
+            ]}
+          />
         </View>
       )}
       <Text style={styles.cardIcon}>{event.recurring ? '🔁' : '📅'}</Text>
@@ -166,12 +172,12 @@ export default function GroupScreen({ navigation, route }) {
       />
 
       {isAdmin && (
-        <Pressable
-          style={[styles.button, styles.buttonPrimary, { marginTop: spacing.md }]}
+        <PrimaryButton
+          style={[styles.button, { marginTop: spacing.md }]}
           onPress={() => navigation.navigate('CreateEvent', { groupId })}
         >
-          <Text style={styles.buttonText}>+ Nouvel événement</Text>
-        </Pressable>
+          <Text style={[styles.buttonText, styles.primaryLabel]}>+ Nouvel événement</Text>
+        </PrimaryButton>
       )}
     </Screen>
   );
@@ -197,12 +203,12 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   cardClip: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 12, overflow: 'hidden' },
-  cardFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(99,102,241,0.18)' },
+  cardFill: { position: 'absolute', left: 0, top: 0, bottom: 0, opacity: 0.06 },
   cardIcon: { fontSize: 26 },
   cardTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
   cardSubtitle: { color: colors.muted, fontSize: 12, marginTop: 2 },
   button: { paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
-  buttonPrimary: { backgroundColor: colors.primary },
   buttonSecondary: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  buttonText: { color: colors.primaryText, fontWeight: '600', fontSize: 13 },
+  buttonText: { color: colors.text, fontWeight: '600', fontSize: 13 },
+  primaryLabel: { color: colors.onPrimary },
 });

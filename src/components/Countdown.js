@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '../theme';
+import { colors, deadlineWarningMs } from '../theme';
 
 function splitDuration(ms) {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -15,7 +15,7 @@ function pad(n) {
   return String(n).padStart(2, '0');
 }
 
-export default function Countdown({ target, label }) {
+export default function Countdown({ target, label, warnOnDeadline = false }) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -26,6 +26,7 @@ export default function Countdown({ target, label }) {
   if (!target) return null;
   const diff = target.getTime() - now;
   const ended = diff <= 0;
+  const warningStyle = warnOnDeadline && diff <= deadlineWarningMs && styles.warning;
   const { days, hours, minutes, seconds } = splitDuration(diff);
 
   return (
@@ -37,22 +38,22 @@ export default function Countdown({ target, label }) {
         <View style={styles.row}>
           {days > 0 && (
             <View style={styles.block}>
-              <Text style={styles.value}>{days}</Text>
+              <Text style={[styles.value, warningStyle]}>{days}</Text>
               <Text style={styles.unit}>j</Text>
             </View>
           )}
           <View style={styles.block}>
-            <Text style={styles.value}>{pad(hours)}</Text>
+            <Text style={[styles.value, warningStyle]}>{pad(hours)}</Text>
             <Text style={styles.unit}>h</Text>
           </View>
-          <Text style={styles.sep}>:</Text>
+          <Text style={[styles.sep, warningStyle]}>:</Text>
           <View style={styles.block}>
-            <Text style={styles.value}>{pad(minutes)}</Text>
+            <Text style={[styles.value, warningStyle]}>{pad(minutes)}</Text>
             <Text style={styles.unit}>m</Text>
           </View>
-          <Text style={styles.sep}>:</Text>
+          <Text style={[styles.sep, warningStyle]}>:</Text>
           <View style={styles.block}>
-            <Text style={styles.value}>{pad(seconds)}</Text>
+            <Text style={[styles.value, warningStyle]}>{pad(seconds)}</Text>
             <Text style={styles.unit}>s</Text>
           </View>
         </View>
@@ -69,5 +70,6 @@ const styles = StyleSheet.create({
   value: { color: colors.text, fontSize: 34, fontWeight: '800' },
   unit: { color: colors.muted, fontSize: 11, marginTop: -4 },
   sep: { color: colors.text, fontSize: 30, fontWeight: '800', marginBottom: 6 },
-  ended: { color: colors.danger, fontSize: 22, fontWeight: '700' },
+  ended: { color: colors.muted, fontSize: 22, fontWeight: '700' },
+  warning: { color: colors.warning },
 });

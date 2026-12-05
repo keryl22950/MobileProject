@@ -9,6 +9,7 @@ import {
   sendAccountVerification,
   signOutOfAccount,
 } from '../services/accounts';
+import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
 
 export default function AccountScreen({ recover = false, onCancel }) {
@@ -37,7 +38,7 @@ export default function AccountScreen({ recover = false, onCancel }) {
       {accountEmail ? (
         <>
           <Text style={styles.text}>Compte associé à {accountEmail}.</Text>
-          <Pressable
+          <PrimaryButton
             accessibilityRole="button"
             disabled={busy}
             style={styles.button}
@@ -49,7 +50,7 @@ export default function AccountScreen({ recover = false, onCancel }) {
             }
           >
             <Text style={styles.buttonText}>Envoyer un e-mail de vérification</Text>
-          </Pressable>
+          </PrimaryButton>
           <Pressable
             accessibilityRole="button"
             disabled={busy}
@@ -94,7 +95,7 @@ export default function AccountScreen({ recover = false, onCancel }) {
             secureTextEntry
             autoComplete={recover ? 'current-password' : 'new-password'}
           />
-          <Pressable
+          <PrimaryButton
             accessibilityRole="button"
             style={styles.button}
             disabled={busy}
@@ -114,7 +115,7 @@ export default function AccountScreen({ recover = false, onCancel }) {
             <Text style={styles.buttonText}>
               {busy ? 'Patiente…' : recover ? 'Se connecter' : 'Associer cette adresse'}
             </Text>
-          </Pressable>
+          </PrimaryButton>
           {recover && (
             <>
               <Pressable
@@ -154,7 +155,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: spacing.md,
   },
-  button: { backgroundColor: colors.primary, padding: spacing.md, borderRadius: 10, alignItems: 'center' },
-  buttonText: { color: colors.primaryText, fontWeight: '700' },
+  button: { padding: spacing.md, borderRadius: 10, alignItems: 'center' },
+  buttonText: { color: colors.onPrimary, fontWeight: '700' },
   link: { color: colors.primary, fontWeight: '700', paddingVertical: spacing.sm },
 });

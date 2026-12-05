@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, ActivityIndicator, Pressable, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import AppNavigator from './src/navigation/AppNavigator';
@@ -15,6 +15,19 @@ const linking = {
       Home: 'home',
       JoinGroup: 'join/:code',
     },
+  },
+};
+
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.card,
+    text: colors.text,
+    border: colors.border,
+    notification: colors.danger,
   },
 };
 
@@ -53,7 +66,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <NavigationContainer linking={linking}>
+        <NavigationContainer linking={linking} theme={navigationTheme}>
           <StatusBar style="light" />
           <Gate />
         </NavigationContainer>

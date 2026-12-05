@@ -1,15 +1,21 @@
+const background = '#101827';
+
 export const colors = {
-  background: '#0b0f19',
-  card: '#161b2e',
-  primary: '#6366f1',
-  primaryText: '#ffffff',
-  text: '#e5e7eb',
-  muted: '#9ca3af',
-  border: '#252b42',
-  success: '#22c55e',
-  danger: '#ef4444',
-  header: '#111827',
+  background,
+  card: '#22314A',
+  primary: '#749CFF',
+  text: '#EDF3FF',
+  muted: '#94A3B8',
+  border: '#334155',
+  success: '#34D399',
+  warning: '#FBBF24',
+  danger: '#F87171',
+  primaryPressed: '#4F7BE8',
+  onPrimary: background,
 };
+
+export const switchTrackColors = { false: colors.border, true: colors.primary };
+export const deadlineWarningMs = 24 * 60 * 60 * 1000;
 
 export const spacing = {
   xs: 4,

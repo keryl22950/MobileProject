@@ -35,7 +35,8 @@ export function useEventFill(groupId, eventId, event) {
       const unsub = subscribeToProgress(groupId, eventId, c.id, period.periodKey, (rows) => {
         const sum = rows.reduce((acc, r) => acc + (r.value || 0), 0);
         const pct = target ? Math.min(100, Math.round((sum / target) * 100)) : 0;
-        setFills((prev) => ({ ...prev, [c.id]: { pct, sum, target, unit: c.unit } }));
+        const reached = target > 0 && sum >= target;
+        setFills((prev) => ({ ...prev, [c.id]: { pct, sum, target, unit: c.unit, reached } }));
       });
       if (cancelled) unsub();
       else unsubs.push(unsub);
@@ -51,5 +52,6 @@ export function useEventFill(groupId, eventId, event) {
     ? Math.round(challenges.reduce((acc, c) => acc + (fills[c.id]?.pct || 0), 0) / challenges.length)
     : 0;
 
-  return { challenges, fills, overallPct };
+  const allGoalsReached = challenges.length > 0 && challenges.every((challenge) => fills[challenge.id]?.reached);
+  return { challenges, fills, overallPct, allGoalsReached };
 }

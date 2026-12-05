@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, Alert, ActivityIndicator } from 'react-native';
+import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
 import { CHALLENGE_PRESETS, parseActivityValue } from '../data/presets';
 import PresetPicker from '../components/PresetPicker';
@@ -75,13 +76,13 @@ export default function CreateChallengeScreen({ navigation, route }) {
 
       <Text style={styles.hint}>La deadline de ce challenge est celle de l'événement.</Text>
 
-      <Pressable style={styles.createButton} onPress={handleCreate} disabled={creating}>
+      <PrimaryButton style={styles.createButton} onPress={handleCreate} disabled={creating}>
         {creating ? (
-          <ActivityIndicator color={colors.primaryText} />
+          <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={styles.createButtonText}>Créer le challenge</Text>
         )}
-      </Pressable>
+      </PrimaryButton>
     </ScrollView>
   );
 }
@@ -98,6 +99,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   hint: { color: colors.muted, fontSize: 12 },
-  createButton: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 16, alignItems: 'center' },
-  createButtonText: { color: colors.primaryText, fontWeight: '700', fontSize: 15 },
+  createButton: { borderRadius: 12, paddingVertical: 16, alignItems: 'center' },
+  createButtonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

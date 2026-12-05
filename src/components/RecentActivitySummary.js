@@ -1,10 +1,11 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { getLatestSavedActivity } from '../services/activities';
 import { retryAutomaticActivities } from '../services/pendingActivities';
 import { syncHealthActivities } from '../services/healthAutoSync';
+import PrimaryButton from './PrimaryButton';
 import { colors, spacing } from '../theme';
 
 const formatted = (value) => value.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
@@ -89,9 +90,9 @@ export default function RecentActivitySummary({ uid, userName }) {
                 ))}
             </ScrollView>
           )}
-          <Pressable accessibilityRole="button" onPress={dismiss} style={styles.button}>
+          <PrimaryButton accessibilityRole="button" onPress={dismiss} style={styles.button}>
             <Text style={styles.buttonText}>Fermer</Text>
-          </Pressable>
+          </PrimaryButton>
         </View>
       </View>
     </Modal>
@@ -99,7 +100,7 @@ export default function RecentActivitySummary({ uid, userName }) {
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#000a', justifyContent: 'center', padding: spacing.lg },
+  overlay: { flex: 1, backgroundColor: `${colors.background}CC`, justifyContent: 'center', padding: spacing.lg },
   card: { backgroundColor: colors.card, maxHeight: '85%', padding: spacing.lg, borderRadius: 18, gap: spacing.sm },
   status: { color: colors.success, fontWeight: '700' },
   title: { color: colors.text, fontSize: 22, fontWeight: '700' },
@@ -114,5 +115,5 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: spacing.md,
   },
-  buttonText: { color: colors.primaryText, fontWeight: '700' },
+  buttonText: { color: colors.onPrimary, fontWeight: '700' },
 });
