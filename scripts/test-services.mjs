@@ -49,6 +49,18 @@ test('Le sentier arrondit les lacets sans déplacer le départ ni le sommet', as
   assert.deepEqual(end.marker, { x: 50, y: 30 });
 });
 
+test('Les pointillés commencent au marqueur et continuent dans les virages', async () => {
+  const { getUntraveledDashes } = await loadService('../utils/mountainTrail.js', {});
+  const sections = [{ length: 10, traveled: 6 }, { length: 20, traveled: 0 }];
+
+  assert.deepEqual(getUntraveledDashes(sections), [
+    { section: sections[0], offset: 6, length: 4 },
+    { section: sections[1], offset: 0, length: 3 },
+    { section: sections[1], offset: 14, length: 6 },
+  ]);
+  assert.deepEqual(getUntraveledDashes([{ length: 10, traveled: 10 }]), []);
+});
+
 test('Chaque événement a son relief, qui change à la période suivante et rejoint le bas de la carte', async () => {
   const { createMountainTerrain } = await loadService('../utils/mountainTerrain.js', {});
   const first = createMountainTerrain('group/event', 0);

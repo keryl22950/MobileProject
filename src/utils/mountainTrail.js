@@ -51,3 +51,25 @@ export function getMountainTrail(width, height, percent, waypoints) {
   const summit = points.at(-1);
   return { sections, marker: progress === 100 ? summit : marker, summit };
 }
+
+export function getUntraveledDashes(sections) {
+  const dashLength = 7;
+  const repeatLength = 18;
+  const dashes = [];
+  let distance = 0;
+  let dashStart = sections.reduce((total, section) => total + section.traveled, 0);
+
+  for (const section of sections) {
+    const end = distance + section.length;
+    while (dashStart < end) {
+      const start = Math.max(dashStart, distance);
+      const stop = Math.min(dashStart + dashLength, end);
+      if (stop > start) dashes.push({ section, offset: start - distance, length: stop - start });
+      if (dashStart + dashLength > end) break;
+      dashStart += repeatLength;
+    }
+    distance = end;
+  }
+
+  return dashes;
+}

@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
-import { getMountainTrail } from '../utils/mountainTrail';
+import { getMountainTrail, getUntraveledDashes } from '../utils/mountainTrail';
 import { createMountainTerrain } from '../utils/mountainTerrain';
 import Countdown from './Countdown';
 
-function TrailSection({ section, length, color, thickness }) {
+function TrailSection({ section, offset = 0, length, color, thickness }) {
   if (length <= 0) return null;
   const width = length + thickness;
-  const midpoint = length / (2 * section.length);
+  const midpoint = (offset + length / 2) / section.length;
   return (
     <View
       style={{
@@ -64,6 +64,7 @@ export default function MountainProgress({
   const reached = goalCount > 0 && reachedCount === goalCount;
   const accent = reached ? colors.success : colors.primary;
   const trail = size ? getMountainTrail(size.width, size.height, percent, terrain.waypoints) : null;
+  const dashes = trail ? getUntraveledDashes(trail.sections) : [];
 
   function measure({
     nativeEvent: {
@@ -106,8 +107,11 @@ export default function MountainProgress({
         {size && <MountainRelief faces={terrain.faces} width={size.width} height={size.height} />}
         {trail && (
           <>
-            {trail.sections.map((section, index) => (
-              <TrailSection key={index} section={section} length={section.length} color={colors.muted} thickness={3} />
+            {dashes.map((dash, index) => (
+              <TrailSection key={index} {...dash} color={colors.background} thickness={7} />
+            ))}
+            {dashes.map((dash, index) => (
+              <TrailSection key={index} {...dash} color={colors.text} thickness={3} />
             ))}
             {trail.sections.map((section, index) => (
               <TrailSection key={index} section={section} length={section.traveled} color={accent} thickness={5} />
