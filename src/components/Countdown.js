@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   compactEnded: { color: colors.muted },
-  heroContainer: { alignItems: 'flex-start', flex: 1 },
+  heroContainer: { alignItems: 'flex-start' },
   heroValue: { fontSize: 28, textAlign: 'left', fontWeight: '800' },
   warning: { color: colors.warning },
 });

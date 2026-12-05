@@ -21,8 +21,7 @@ test('La progression globale moyenne les objectifs dans leurs unités respective
 
 test('Le marqueur gravit tout le sentier et se place au sommet à 100 %', async () => {
   const { getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
-  const { createMountainTerrain } = await loadService('../utils/mountainTerrain.js', {});
-  const { waypoints } = createMountainTerrain('group/event', 0);
+  const waypoints = [[0.19, 0.87], [0.39, 0.75], [0.32, 0.66], [520 / 800, 101 / 600]];
   const start = getMountainTrail(300, 180, 0, waypoints);
   const near = getMountainTrail(300, 180, 97, waypoints);
   const end = getMountainTrail(300, 180, 100, waypoints);
@@ -61,38 +60,16 @@ test('Les pointillés commencent au marqueur et continuent dans les virages', as
   assert.deepEqual(getUntraveledDashes([{ length: 10, traveled: 10 }]), []);
 });
 
-test('Chaque événement a son relief, qui change à la période suivante et rejoint le bas de la carte', async () => {
-  const { createMountainTerrain } = await loadService('../utils/mountainTerrain.js', {});
-  const first = createMountainTerrain('group/event', 0);
-  const second = createMountainTerrain('group/event', 1);
-  const otherEvent = createMountainTerrain('group/other-event', 0);
-  assert.deepEqual(first, createMountainTerrain('group/event', 0));
-  assert.notDeepEqual(first.faces, otherEvent.faces);
-  assert.ok(Math.abs(first.waypoints.at(-1)[0] - second.waypoints.at(-1)[0]) >= 0.12);
-
-  for (const terrain of [first, second, otherEvent]) {
-    const feet = terrain.faces.filter(({ bottom }) => bottom === 1).sort((a, b) => a.left - b.left);
-    let covered = 0;
-    for (const { left, right } of feet) {
-      assert.ok(left <= covered);
-      covered = Math.max(right, covered);
-    }
-    assert.equal(covered, 1);
-    const [summitX, summitY] = terrain.waypoints.at(-1);
-    assert.equal(summitY, Math.min(...feet.flatMap(({ leftY, rightY }) => [leftY, rightY])));
-    assert.ok(feet.some(({ left, right, leftY, rightY }) =>
-      (left === summitX && leftY === summitY) || (right === summitX && rightY === summitY)
-    ));
-    assert.ok(terrain.faces.every(({ left, right, leftY, rightY, bottom }) =>
-      0 <= left && left < right && right <= 1 && Math.max(leftY, rightY) <= bottom && bottom <= 1
-    ));
-    for (const [index, [x, y]] of terrain.waypoints.entries()) {
-      assert.ok(feet.some(({ left, right, leftY, rightY }) =>
-        left <= x && x <= right && y >= leftY + (rightY - leftY) * ((x - left) / (right - left)) - 1e-10
-      ));
-      if (index > 0) assert.ok(y < terrain.waypoints[index - 1][1]);
-    }
-  }
+test('La montagne passe au jour à 7 h et à la nuit à 21 h, en heure locale', async () => {
+  const { getMountainLighting, getNextMountainLightingChange } = await loadService('../utils/mountainLighting.js', {});
+  const local = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute);
+  assert.equal(getMountainLighting(local(6, 6, 59)), 'night');
+  assert.equal(getMountainLighting(local(6, 7)), 'day');
+  assert.equal(getMountainLighting(local(6, 20, 59)), 'day');
+  assert.equal(getMountainLighting(local(6, 21)), 'night');
+  assert.deepEqual(getNextMountainLightingChange(local(6, 6, 59)), local(6, 7));
+  assert.deepEqual(getNextMountainLightingChange(local(6, 7)), local(6, 21));
+  assert.deepEqual(getNextMountainLightingChange(local(6, 21)), local(7, 7));
 });
 
 test('Le GPS en arrière-plan ne mesure qu’une fois chaque point et arrête la collecte', async () => {

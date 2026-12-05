@@ -1,9 +1,27 @@
-import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, Image, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
 import { getMountainTrail, getUntraveledDashes } from '../utils/mountainTrail';
-import { createMountainTerrain } from '../utils/mountainTerrain';
+import { getMountainLighting, getNextMountainLightingChange } from '../utils/mountainLighting';
 import Countdown from './Countdown';
+
+// PNG copies of the supplied SVGs for the native image renderer.
+const mountainArtwork = {
+  day: require('../../assets/mountains/day.png'),
+  night: require('../../assets/mountains/night.png'),
+};
+
+// Both illustrations share the same 800 × 600 relief and summit at (520, 101).
+const waypoints = [
+  [0.19, 0.87],
+  [0.39, 0.75],
+  [0.32, 0.66],
+  [0.56, 0.55],
+  [0.46, 0.47],
+  [0.6, 0.36],
+  [0.56, 0.33],
+  [520 / 800, 101 / 600],
+];
 
 function TrailSection({ section, offset = 0, length, color, thickness }) {
   if (length <= 0) return null;
@@ -25,59 +43,31 @@ function TrailSection({ section, offset = 0, length, color, thickness }) {
   );
 }
 
-function MountainRelief({ faces, width, height }) {
-  // Overlap neighboring faces by one dp so pixel rounding cannot expose the sky between them.
-  return faces.map(({ left, right, leftY, rightY, bottom, color }, index) => {
-    const top = Math.min(leftY, rightY);
-    const shoulder = Math.max(leftY, rightY);
-    const span = (right - left) * width;
-    return (
-      <React.Fragment key={index}>
-        <View
-          style={{
-            position: 'absolute',
-            left: left * width - 0.5,
-            top: shoulder * height - 0.5,
-            width: span + 1,
-            height: (bottom - shoulder) * height + 1,
-            backgroundColor: color,
-          }}
-        />
-        {top < shoulder && (
-          <View
-            style={[
-              styles.face,
-              {
-                left: left * width - 0.5,
-                top: top * height,
-                borderLeftWidth: leftY > rightY ? span + 1 : 0,
-                borderRightWidth: leftY < rightY ? span + 1 : 0,
-                borderBottomWidth: (shoulder - top) * height + 1,
-                borderBottomColor: color,
-              },
-            ]}
-          />
-        )}
-      </React.Fragment>
-    );
-  });
-}
-
-export default function MountainProgress({
-  percent,
-  reachedCount,
-  goalCount,
-  deadline,
-  countdownLabel,
-  terrainSeed,
-  periodIndex,
-}) {
+export default function MountainProgress({ percent, reachedCount, goalCount, deadline, countdownLabel }) {
   const [size, setSize] = useState(null);
-  const terrain = useMemo(() => createMountainTerrain(terrainSeed, periodIndex), [terrainSeed, periodIndex]);
+  const [lighting, setLighting] = useState(() => getMountainLighting(new Date()));
   const reached = goalCount > 0 && reachedCount === goalCount;
   const accent = reached ? colors.success : colors.primary;
-  const trail = size ? getMountainTrail(size.width, size.height, percent, terrain.waypoints) : null;
+  const trail = size ? getMountainTrail(size.width, size.height, percent, waypoints) : null;
   const dashes = trail ? getUntraveledDashes(trail.sections) : [];
+
+  useEffect(() => {
+    let timer;
+    function refreshLighting() {
+      clearTimeout(timer);
+      const now = new Date();
+      setLighting(getMountainLighting(now));
+      timer = setTimeout(refreshLighting, getNextMountainLightingChange(now) - now);
+    }
+    refreshLighting();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshLighting();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
 
   function measure({
     nativeEvent: {
@@ -95,7 +85,7 @@ export default function MountainProgress({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {size && <MountainRelief faces={terrain.faces} width={size.width} height={size.height} />}
+        <Image source={mountainArtwork[lighting]} style={styles.artwork} resizeMode="stretch" />
         {trail && (
           <>
             {dashes.map((dash, index) => (
@@ -118,7 +108,9 @@ export default function MountainProgress({
         )}
       </View>
       <View style={styles.header}>
-        <Countdown target={deadline} label={countdownLabel} compact hero warnOnDeadline />
+        <View style={styles.readout}>
+          <Countdown target={deadline} label={countdownLabel} compact hero warnOnDeadline />
+        </View>
         <View
           style={styles.progress}
           accessible
@@ -131,9 +123,7 @@ export default function MountainProgress({
         </View>
       </View>
       <View style={styles.footer}>
-        <Text style={[styles.footerText, reached && styles.reached]}>
-          {reached ? 'Sommet atteint' : 'Sommet à 100 %'}
-        </Text>
+        {reached && <Text style={[styles.footerText, styles.reached]}>Sommet atteint</Text>}
         <Text style={styles.footerText}>
           {reachedCount}/{goalCount} {goalCount === 1 ? 'objectif atteint' : 'objectifs atteints'}
         </Text>
@@ -158,21 +148,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    columnGap: spacing.md,
-    rowGap: spacing.sm,
-    padding: spacing.md,
+    columnGap: spacing.sm,
+    padding: spacing.sm,
   },
   label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  progress: { alignItems: 'flex-end' },
+  readout: { padding: spacing.sm, backgroundColor: '#101827E8', borderRadius: 10, maxWidth: '64%' },
+  progress: { alignItems: 'flex-end', padding: spacing.sm, backgroundColor: '#101827E8', borderRadius: 10 },
   percent: { fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
   scene: StyleSheet.absoluteFill,
-  face: {
-    position: 'absolute',
-    width: 0,
-    height: 0,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-  },
+  artwork: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   flag: { position: 'absolute', height: 22, borderLeftWidth: 2 },
   flagCloth: { width: 15, height: 8, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
   halo: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: '#EDF3FF30' },
@@ -196,6 +180,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
+    marginLeft: 'auto',
   },
-  reached: { color: colors.success, fontWeight: '700' },
+  reached: { color: colors.success, fontWeight: '700', marginLeft: 0 },
 });
