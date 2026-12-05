@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.background,
   },
-  artwork: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  artwork: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   flag: { position: 'absolute', height: 22, borderLeftWidth: 2 },
   flagCloth: { width: 15, height: 8, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
   halo: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: '#EDF3FF30' },
