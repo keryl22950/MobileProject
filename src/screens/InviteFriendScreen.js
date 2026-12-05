@@ -32,7 +32,7 @@ export default function InviteFriendScreen({ navigation, route }) {
     try {
       await sendGroupInvitation({ friendUid, group, senderId: uid, senderName: displayName });
       navigation.goBack();
-      Alert.alert('Invitation envoyée', `${friendName} la verra à l’accueil d’Ascent.`);
+      Alert.alert('Invitation envoyée', `${friendName} la verra à l’accueil de Peakly.`);
     } catch (error) {
       Alert.alert('Impossible d’envoyer l’invitation', error.message);
     } finally {

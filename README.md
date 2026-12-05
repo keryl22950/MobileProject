@@ -1,4 +1,4 @@
-# Ascent
+# Peakly
 
 État du projet et priorités : [compte rendu consolidé et feuille de route](COMPTERENDU.md).
 
@@ -6,7 +6,7 @@ App mobile (Android + iOS) pour créer des groupes avec ses proches et se challe
 ensemble sur des objectifs à deadline (course, pompes, lecture, jeux vidéo…), avec
 suivi GPS, import depuis une montre connectée, classement en temps réel et chat.
 
-Le nom Ascent évoque l’ascension. Le sommet représente l’objectif à atteindre ensemble.
+Le nom Peakly associe *peak* (sommet) et *weekly* (hebdomadaire). Le sommet représente l’objectif à atteindre ensemble.
 
 ## Concepts
 
@@ -35,7 +35,7 @@ npm install
 eas build --profile development --platform android   # une seule fois (et à chaque dépendance native ajoutée)
 ```
 
-Installe l'APK obtenu sur le téléphone (il s'appelle « Ascent (Dev) »), puis :
+Installe l'APK obtenu sur le téléphone (il s'appelle « Peakly (Dev) »), puis :
 
 ```bash
 npx expo start --dev-client

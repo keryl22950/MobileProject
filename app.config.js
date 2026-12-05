@@ -2,7 +2,7 @@ const IS_DEV = process.env.APP_VARIANT === 'development';
 
 module.exports = {
     expo: {
-        name: IS_DEV ? 'Ascent (Dev)' : 'Ascent',
+        name: IS_DEV ? 'Peakly (Dev)' : 'Peakly',
         slug: 'challenge-app',
         scheme: 'challengeapp',
         version: '1.3.2',
