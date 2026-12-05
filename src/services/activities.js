@@ -2,15 +2,18 @@ import {
   collection,
   doc,
   getDocFromServer,
+  getDocsFromServer,
   increment,
+  limit,
   onSnapshot,
+  orderBy,
   query,
   runTransaction,
   serverTimestamp,
   where,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { getCurrentPeriod } from './events';
+import { getActivityPeriod } from './events';
 import { eventRef, isLegacyEventId, legacyEventId, originalEventId } from './eventStorage';
 
 const GROUP_LIMIT = 8;
@@ -18,6 +21,14 @@ const TARGET_LIMIT = 100;
 
 export function createActivityId(uid) {
   return doc(collection(db, 'users', uid, 'activities')).id;
+}
+
+export async function getLatestSavedActivity(uid) {
+  const latest = await getDocsFromServer(
+    query(collection(db, 'users', uid, 'activities'), orderBy('savedAt', 'desc'), limit(1))
+  );
+  const entry = latest.docs[0];
+  return entry ? { ...entry.data(), id: entry.id } : null;
 }
 
 export function subscribeToServerPendingActivities(uid, callback) {
@@ -46,14 +57,8 @@ async function loadTarget(read, target) {
 }
 
 function checkTarget({ target, event, challenge }, request, now, date) {
-  const period = getCurrentPeriod(event, now);
-  if (
-    !period ||
-    period.notStarted ||
-    period.periodKey !== target.periodKey ||
-    !(now < period.periodEnd) ||
-    !(date >= period.periodStart && date < period.periodEnd)
-  ) {
+  const period = getActivityPeriod(event, request.autoAssign ? date : now);
+  if (!period || period.periodKey !== target.periodKey || !(date >= period.periodStart && date < period.periodEnd)) {
     throw new Error('La période sélectionnée a changé ou est terminée. Actualise les challenges avant de réessayer.');
   }
   if (request.presetId && (challenge.presetId !== request.presetId || challenge.unit !== request.unit)) {
@@ -67,18 +72,23 @@ function activityMetadata(request, challenge) {
     throw new Error('Type d’activité invalide.');
   }
   const { presetId, label, icon, unit } = metadata;
+  if (unit === 'pas' && !Number.isSafeInteger(request.value)) throw new Error('Indique un nombre entier de pas.');
   return { presetId, label, icon, unit };
 }
 
 function writeProfile(transaction, ref, request, metadata, date) {
   const first = request.targets.length === 1 ? request.targets[0] : {};
-  const { uid, value, targets, externalId, externalIds, source, durationMin } = request;
+  const { uid, value, targets, externalId, externalIds, source, durationMin, endedAt } = request;
   const { presetId, icon, label, unit } = metadata;
   const data = {
     ...metadata,
     value,
     targets,
     createdAt: date,
+    savedAt: serverTimestamp(),
+    source: source ?? null,
+    durationMin: durationMin ?? null,
+    ...(endedAt ? { endedAt: new Date(endedAt) } : {}),
     groupId: first.groupId || null,
     eventId: first.eventId || null,
     ...(first.groupementId ? { groupementId: first.groupementId } : {}),
@@ -89,8 +99,6 @@ function writeProfile(transaction, ref, request, metadata, date) {
       imported: true,
       externalId,
       externalIds: externalIds ?? [],
-      source: source ?? null,
-      durationMin: durationMin ?? null,
     });
   transaction.set(ref, data);
   const statsKey = presetId === 'custom' ? first.challengeId || label : presetId;
@@ -153,7 +161,19 @@ async function prepareLargeActivity(ref, request) {
     );
     for (const target of loaded) checkTarget(target, request, confirmedAt, date);
   }
-  const { uid, userName, activityId, value, targets, externalId, externalIds, source, durationMin } = request;
+  const {
+    uid,
+    userName,
+    activityId,
+    value,
+    targets,
+    externalId,
+    externalIds,
+    source,
+    durationMin,
+    endedAt,
+    autoAssign,
+  } = request;
   const stored = {
     ...metadata,
     uid,
@@ -166,6 +186,8 @@ async function prepareLargeActivity(ref, request) {
     externalIds: externalIds ?? [],
     source: source ?? null,
     durationMin: durationMin ?? null,
+    endedAt: endedAt ? new Date(endedAt).toISOString() : null,
+    autoAssign: autoAssign === true,
   };
   return runTransaction(db, async (transaction) => {
     if ((await transaction.get(ref)).exists()) return true;
@@ -188,7 +210,16 @@ function nextBatch(targets, start) {
   return targets.slice(start, end);
 }
 
-function normalizeActivityTarget({ groupId, eventId, groupementId, challengeId, periodKey }) {
+function normalizeActivityTarget({
+  groupId,
+  eventId,
+  groupementId,
+  challengeId,
+  periodKey,
+  groupName,
+  eventName,
+  challengeLabel,
+}) {
   const id = eventId ?? legacyEventId(groupementId);
   return {
     groupId,
@@ -196,6 +227,9 @@ function normalizeActivityTarget({ groupId, eventId, groupementId, challengeId, 
     ...(isLegacyEventId(id) ? { groupementId: originalEventId(id) } : {}),
     challengeId,
     periodKey,
+    ...(groupName ? { groupName } : {}),
+    ...(eventName ? { eventName } : {}),
+    ...(challengeLabel ? { challengeLabel } : {}),
   };
 }
 
@@ -203,6 +237,7 @@ export async function saveActivity(args) {
   const { uid, activityId, value, externalId } = args;
   if (!uid || !activityId || activityId.includes('/')) throw new Error('Identifiant d’activité invalide.');
   if (!Number.isFinite(value) || value <= 0) throw new Error('Indique une valeur finie supérieure à 0.');
+  if (args.endedAt && !Number.isFinite(new Date(args.endedAt).getTime())) throw new Error('Fin d’activité invalide.');
   if (externalId && externalId !== activityId) throw new Error('Identifiant d’import incohérent.');
 
   const targets = [

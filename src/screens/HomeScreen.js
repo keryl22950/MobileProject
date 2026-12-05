@@ -7,6 +7,7 @@ import Screen from '../components/Screen';
 import PendingActivities from '../components/PendingActivities';
 import AppUpdateBanner from '../components/AppUpdateBanner';
 import GroupInvitations from '../components/GroupInvitations';
+import RecentActivitySummary from '../components/RecentActivitySummary';
 
 export default function HomeScreen({ navigation }) {
   const { uid } = useAuth();
@@ -71,6 +72,7 @@ export default function HomeScreen({ navigation }) {
       )}
 
       {uid && <AppUpdateBanner />}
+      {uid && <RecentActivitySummary key={`summary-${uid}`} uid={uid} />}
       {uid && <PendingActivities key={uid} uid={uid} />}
 
       <FlatList

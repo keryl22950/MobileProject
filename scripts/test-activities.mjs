@@ -218,6 +218,23 @@ test('La nouvelle période récurrente et une séance passée ne sont pas confon
   assert.equal(await f.get(f.history), undefined);
 });
 
+test('Une séance détectée après la clôture alimente sa période d’origine une fois et garde ses détails', async () => {
+  const f = await fixture();
+  const startedAt = new Date(Date.now() - 5400000);
+  const date = new Date(startedAt.getTime() + 600000);
+  const endedAt = new Date(date.getTime() + 1200000);
+  await f.api.setDoc(f.eventRef, { startedAt, recurrenceHours: 1, recurring: true });
+  const args = { ...f.args, autoAssign: true, date, endedAt, durationMin: 20, source: 'GPS ChallengeApp' };
+  assert.equal(await f.service.saveActivity(args), true);
+  assert.equal(await f.service.saveActivity(args), false);
+  assert.equal((await f.get(f.score())).value, 5);
+  assert.equal((await f.get(f.stats)).total, 5);
+  const profile = await f.get(f.history);
+  assert.equal(profile.durationMin, 20);
+  assert.equal(profile.source, 'GPS ChallengeApp');
+  assert.ok(profile.savedAt);
+});
+
 test('Saisie directe : les métadonnées sont lues dans le challenge', async () => {
   const f = await fixture();
   const { presetId, label, icon, unit, ...args } = f.args;

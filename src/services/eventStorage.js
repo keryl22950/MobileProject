@@ -24,13 +24,13 @@ export function readEvent(snapshot, source) {
   return { ...snapshot.data(), id };
 }
 
-export async function readGroupEvents(groupId) {
+export async function readGroupEvents(groupId, read = getDocs) {
   const [current, legacy] = await Promise.all([
-    getDocs(eventsCollection(groupId)).catch((error) => {
+    read(eventsCollection(groupId)).catch((error) => {
       if (error.code === 'permission-denied') return null;
       throw error;
     }),
-    getDocs(eventsCollection(groupId, LEGACY_EVENTS)),
+    read(eventsCollection(groupId, LEGACY_EVENTS)),
   ]);
   return [
     ...(current?.docs ?? []).map((entry) => readEvent(entry, EVENTS)),

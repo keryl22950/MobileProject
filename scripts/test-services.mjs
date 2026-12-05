@@ -177,13 +177,15 @@ test('Les badges utilisent les vrais totaux et ignorent les seuils dans une autr
   assert.deepEqual(getProfileBadges([], 0), []);
 });
 
-test('QuickLog ne lit que les challenges de l’activité choisie', async () => {
+test('Le routage serveur sélectionne le bon type, la bonne unité et les challenges déjà créés', async () => {
   const now = new Date();
   const fixtures = {
     groups: [{ id: 'group', name: 'Amis', memberIds: ['user'] }],
     'groups/group/events': [{ id: 'event', name: 'Événement' }],
     'groups/group/events/event/challenges': [
       { id: 'run', presetId: 'running', label: 'Course', unit: 'km' },
+      { id: 'run-min', presetId: 'running', unit: 'min' },
+      { id: 'new-run', presetId: 'running', unit: 'km', createdAt: new Date(now.getTime() + 1000) },
       { id: 'bike', presetId: 'cycling' },
       { id: 'swim', presetId: 'swimming' },
       { id: 'pushups', presetId: 'pushups' },
@@ -199,7 +201,9 @@ test('QuickLog ne lit que les challenges de l’activité choisie', async () => 
       orderBy: () => {},
       where: (field, operator, value) => ({ field, operator, value }),
       query: (collection, filter) => ({ ...collection, filter }),
-      getDocs: async ({ path, filter }) => {
+      getDocs: async () => assert.fail('L’attribution ne doit pas utiliser le cache'),
+      getDocFromServer: async () => ({ data: () => ({}) }),
+      getDocsFromServer: async ({ path, filter }) => {
         const rows = (fixtures[path] ?? []).filter(
           (row) =>
             !filter ||
@@ -212,14 +216,14 @@ test('QuickLog ne lit que les challenges de l’activité choisie', async () => 
       },
     },
     './firebase': { db: {} },
-    './events': { getCurrentPeriod: () => ({ periodKey: 'P0', periodEnd: new Date(now.getTime() + 60000) }) },
+    './events': { getActivityPeriod: () => ({ periodKey: 'P0' }) },
   });
-  const matches = await service.findActiveChallengesForPreset({ uid: 'user', presetId: 'running', at: now });
+  const matches = await service.findAutomaticChallenges({ uid: 'user', presetId: 'running', unit: 'km', date: now });
   assert.deepEqual(
     matches.map((match) => match.challengeId),
     ['run']
   );
-  assert.equal(challengeReads, 1);
+  assert.equal(challengeReads, 3);
 });
 
 test('Quitter le suivi GPS avant la fin du démarrage libère le maintien d’écran et le GPS', async () => {

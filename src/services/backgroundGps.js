@@ -87,14 +87,16 @@ export function startBackgroundGps(onTrack, onError) {
       if (stopped) return;
       stopped = true;
       stateSubscription?.remove();
-      serialized(async () => {
+      return serialized(async () => {
         if (receiver?.id === id) receiver = undefined;
-        if ((await readTrack())?.id !== id) return;
+        const track = await readTrack();
+        if (track?.id !== id) return;
         try {
           if (await Location.hasStartedLocationUpdatesAsync(task)) await Location.stopLocationUpdatesAsync(task);
         } finally {
           await AsyncStorage.removeItem(key);
         }
+        return track;
       }).catch(onError);
     },
   };

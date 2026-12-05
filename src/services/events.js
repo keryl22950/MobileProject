@@ -120,3 +120,8 @@ export function getCurrentPeriod(event, at = new Date()) {
     periodEnd: new Date(periodStart.getTime() + periodLengthMs),
   };
 }
+
+export function getActivityPeriod(event, at) {
+  const period = getCurrentPeriod(event, at);
+  return period && !period.notStarted && at >= period.periodStart && at < period.periodEnd ? period : null;
+}

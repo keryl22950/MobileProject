@@ -10,30 +10,49 @@ export function useForegroundGps() {
   const [routePoints, setRoutePoints] = useState([]);
   const [status, setStatus] = useState('idle');
 
-  const stopTracking = useCallback(() => {
-    session.current?.stop();
+  const stopTracking = useCallback(async () => {
+    const active = session.current;
     session.current = null;
     setStatus('idle');
+    if (!active) return null;
+    const endedAt = new Date();
+    const track = await active.tracker.stop();
+    if (track?.points) setRoutePoints(track.points);
+    const distance = track?.distance ?? active.distance;
+    setTrackedDistance(distance);
+    return { distance, date: active.startedAt, endedAt };
   }, []);
 
-  useFocusEffect(useCallback(() => stopTracking, [stopTracking]));
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        void stopTracking();
+      },
+      [stopTracking]
+    )
+  );
 
   async function startTracking(background = false) {
     if (session.current) return;
     setStatus('starting');
     setTrackedDistance(0);
     setRoutePoints([]);
+    const next = { startedAt: new Date(), distance: 0 };
     const onError = (error) => {
       if (session.current !== next) return;
-      stopTracking();
+      void stopTracking();
       Alert.alert('Suivi GPS indisponible', error.message);
     };
-    const next = background
+    next.tracker = background
       ? startBackgroundGps(({ points, distance }) => {
+          if (session.current !== next) return;
+          next.distance = distance;
           setTrackedDistance(distance);
           setRoutePoints(points);
         }, onError)
       : startForegroundGps((distance, point) => {
+          if (session.current !== next) return;
+          next.distance = distance;
           setTrackedDistance(distance);
           setRoutePoints((points) => {
             const sampled = points.length >= 1600 ? points.filter((_, index) => index % 2 === 0) : points;
@@ -42,8 +61,11 @@ export function useForegroundGps() {
         }, onError);
     session.current = next;
     try {
-      await next.ready;
-      if (session.current === next) setStatus('tracking');
+      await next.tracker.ready;
+      if (session.current === next) {
+        next.startedAt = new Date();
+        setStatus('tracking');
+      }
     } catch (error) {
       onError(error);
     }

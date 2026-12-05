@@ -3,7 +3,6 @@ import { View, Text, TextInput, StyleSheet, FlatList, Pressable, ActivityIndicat
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { ensureHealthConnectReady, readRecentSessions } from '../services/healthConnect';
-import { findChallengesForSession } from '../services/quickLog';
 import { savePendingActivity } from '../services/pendingActivities';
 import { getImportedExternalIds } from '../services/users';
 import { getPreset, parseActivityValue, suggestedHealthValue } from '../data/presets';
@@ -67,46 +66,13 @@ export default function ImportHealthConnectScreen() {
 
   async function handleImport(session, preset, value) {
     if (importLock.current || importingId || expanding || value <= 0) return;
-
-    setImportingId(session.id);
-    try {
-      const { matches, skipped } = await findChallengesForSession({ uid, presetId: preset.id, at: session.startTime });
-
-      const parts = [];
-      if (matches.length > 0) {
-        parts.push(
-          'Comptera pour :\n' + matches.map((m) => `• ${m.groupName} → ${m.eventName} (${m.challengeLabel})`).join('\n')
-        );
-      }
-      if (skipped.length > 0) {
-        parts.push('Ne comptera pas :\n' + skipped.map((s) => `• ${s.label} : ${s.reason}`).join('\n'));
-      }
-      if (parts.length === 0) parts.push("Tu n'es dans aucun groupe pour l'instant.");
-
-      Alert.alert(
-        `Importer ${value} ${preset.unit} ?`,
-        parts.join('\n\n') + '\n\nDans tous les cas, la séance est ajoutée à ton profil.',
-        [
-          { text: 'Annuler', style: 'cancel' },
-          { text: 'Importer', onPress: () => confirmImport(session, preset, value, matches) },
-        ]
-      );
-    } catch (err) {
-      Alert.alert('Erreur', err.message);
-    } finally {
-      setImportingId(null);
-    }
-  }
-
-  async function confirmImport(session, preset, value, matches) {
-    if (importLock.current) return;
     importLock.current = true;
     setImportingId(session.id);
     try {
       await savePendingActivity({
         userName: displayName,
         activityId: `hc_${session.id}`,
-        targets: matches,
+        autoAssign: true,
         uid,
         presetId: preset.id,
         label: preset.label,
@@ -114,6 +80,7 @@ export default function ImportHealthConnectScreen() {
         unit: preset.unit,
         value,
         date: session.startTime,
+        endedAt: session.endTime,
         externalId: `hc_${session.id}`,
         externalIds: session.recordIds.map((id) => `hc_${id}`),
         source: session.sourceLabel,

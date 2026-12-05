@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { saveActivity } from './activities';
+import { findAutomaticChallenges } from './quickLog';
 
 const prefix = (uid) => `pending-activity:v1:${encodeURIComponent(uid)}:`;
 const keyFor = (uid, id) => `${prefix(uid)}${encodeURIComponent(id)}`;
@@ -24,7 +25,8 @@ export function savePendingActivity(args) {
     const request = stored ? JSON.parse(stored) : { ...args, date: args.date || new Date().toISOString() };
     if (!stored) await AsyncStorage.setItem(key, JSON.stringify(request));
     try {
-      const added = await saveActivity(request);
+      const targets = request.autoAssign && !request.targets ? await findAutomaticChallenges(request) : request.targets;
+      const added = await saveActivity({ ...request, ...(targets ? { targets } : {}) });
       await AsyncStorage.removeItem(key);
       return added;
     } catch (error) {
@@ -37,6 +39,13 @@ export function savePendingActivity(args) {
   const clear = () => running.delete(key);
   task.then(clear, clear);
   return task;
+}
+
+export async function retryAutomaticActivities(uid) {
+  for (const item of await listPendingActivities(uid)) {
+    if (!item.autoAssign) continue;
+    await savePendingActivity(item).catch(() => {});
+  }
 }
 
 export async function discardPendingActivity(uid, activityId) {

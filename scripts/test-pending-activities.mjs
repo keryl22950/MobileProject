@@ -17,10 +17,11 @@ function storage() {
     },
   };
 }
-const load = (disk, saveActivity) =>
+const load = (disk, saveActivity, findAutomaticChallenges = async () => []) =>
   loadService('pendingActivities.js', {
     '@react-native-async-storage/async-storage': { default: disk },
     './activities': { saveActivity },
+    './quickLog': { findAutomaticChallenges },
   });
 
 test('Après redémarrage, une reprise conserve identifiant, valeur, date et cibles', async () => {
@@ -106,4 +107,30 @@ test('Une période périmée conserve la tentative et des identifiants distincts
   ]);
   assert.equal((await service.listPendingActivities('alice')).length, 2);
   await assert.rejects(service.savePendingActivity({ ...request, value: NaN }), /invalide/);
+});
+
+test('Une séance automatique est conservée avant la recherche serveur et repart avec la même date', async () => {
+  const disk = storage();
+  const args = { ...request, activityId: 'automatic', autoAssign: true, targets: undefined };
+  const offline = await load(
+    disk,
+    async () => assert.fail('Pas d’écriture si les cibles sont inconnues'),
+    async () => {
+      throw new Error('offline');
+    }
+  );
+  await assert.rejects(offline.savePendingActivity(args), /offline/);
+  const [stored] = await offline.listPendingActivities('alice');
+  const online = await load(
+    disk,
+    async (saved) => {
+      assert.equal(saved.activityId, args.activityId);
+      assert.equal(saved.date, stored.date);
+      assert.deepEqual(saved.targets, [{ challengeId: 'matched' }]);
+      return true;
+    },
+    async () => [{ challengeId: 'matched' }]
+  );
+  await online.retryAutomaticActivities('alice');
+  assert.equal((await online.listPendingActivities('alice')).length, 0);
 });
