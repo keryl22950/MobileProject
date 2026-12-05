@@ -31,6 +31,23 @@ function TrailSection({ section, offset = 0, length, color, thickness }) {
   );
 }
 
+function CheckpointFlag({ checkpoint, passed, reached }) {
+  const color = reached ? colors.success : passed ? colors.primary : colors.danger;
+  return (
+    <View style={[styles.checkpoint, { left: checkpoint.x - 1, top: checkpoint.y - 14 }]}>
+      <View style={styles.checkpointPole} />
+      <View
+        style={[
+          styles.checkpointPennant,
+          passed || reached
+            ? { left: 2, borderLeftWidth: 10, borderLeftColor: color }
+            : { right: 2, borderRightWidth: 10, borderRightColor: color },
+        ]}
+      />
+    </View>
+  );
+}
+
 export default function MountainProgress({ percent, reachedCount, goalCount, deadline, countdownLabel, trailSeed }) {
   const [size, setSize] = useState(null);
   const [lighting, setLighting] = useState(() => getMountainLighting(new Date()));
@@ -78,7 +95,7 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
         {trail && (
           <>
             {dashes.map((dash, index) => (
-              <TrailSection key={index} {...dash} color={colors.background} thickness={7} />
+              <TrailSection key={index} {...dash} color={colors.background} thickness={5} />
             ))}
             {dashes.map((dash, index) => (
               <TrailSection key={index} {...dash} color={colors.text} thickness={3} />
@@ -87,19 +104,12 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
               <TrailSection key={index} section={section} length={section.traveled} color={accent} thickness={5} />
             ))}
             {trail.checkpoints.map((checkpoint) => (
-              <View key={checkpoint.percent} style={[styles.checkpoint, { left: checkpoint.x, top: checkpoint.y }]}>
-                <View
-                  style={[
-                    styles.checkpointPin,
-                    { backgroundColor: percent >= checkpoint.percent ? accent : colors.background },
-                  ]}
-                />
-                {goalCount <= 5 && (
-                  <Text style={styles.checkpointLabel} numberOfLines={1}>
-                    {Math.round(checkpoint.percent)} %
-                  </Text>
-                )}
-              </View>
+              <CheckpointFlag
+                key={checkpoint.percent}
+                checkpoint={checkpoint}
+                passed={percent >= checkpoint.percent}
+                reached={reached}
+              />
             ))}
             <View style={[styles.flag, { left: trail.summit.x, top: trail.summit.y - 22, borderColor: colors.text }]}>
               <View style={[styles.flagCloth, { backgroundColor: reached ? accent : colors.text }]} />
@@ -163,32 +173,17 @@ const styles = StyleSheet.create({
   artwork: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   flag: { position: 'absolute', height: 22, borderLeftWidth: 2 },
   flagCloth: { width: 15, height: 8, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
-  checkpoint: { position: 'absolute' },
-  checkpointPin: {
+  checkpoint: { position: 'absolute', width: 2, height: 14 },
+  checkpointPole: { width: 2, height: 14, backgroundColor: colors.text, borderRadius: 1 },
+  checkpointPennant: {
     position: 'absolute',
-    left: -5,
-    top: -5,
-    width: 10,
-    height: 10,
-    borderWidth: 2,
-    borderColor: colors.text,
-    borderRadius: 2,
-    transform: [{ rotate: '45deg' }],
-  },
-  checkpointLabel: {
-    position: 'absolute',
-    left: 10,
-    top: -9,
-    minWidth: 31,
-    textAlign: 'center',
-    color: colors.text,
-    backgroundColor: '#101827E8',
-    borderRadius: 5,
-    overflow: 'hidden',
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    fontSize: 10,
-    fontWeight: '700',
+    top: 0,
+    width: 0,
+    height: 0,
+    borderTopWidth: 4,
+    borderBottomWidth: 4,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
   },
   halo: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: '#EDF3FF30' },
   marker: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.text },
