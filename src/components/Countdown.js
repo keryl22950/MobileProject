@@ -15,7 +15,7 @@ function pad(n) {
   return String(n).padStart(2, '0');
 }
 
-export default function Countdown({ target, label, warnOnDeadline = false, compact = false }) {
+export default function Countdown({ target, label, warnOnDeadline = false, compact = false, hero = false }) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -31,11 +31,17 @@ export default function Countdown({ target, label, warnOnDeadline = false, compa
 
   if (compact) {
     const time = `${days ? `${days} j ` : ''}${pad(hours)} h ${pad(minutes)} min ${pad(seconds)} s`;
+    const clock = `${days ? `${days} j  ` : ''}${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
     return (
-      <View style={styles.compactContainer}>
+      <View style={[styles.compactContainer, hero && styles.heroContainer]}>
         {label && <Text style={styles.compactLabel}>{label}</Text>}
-        <Text style={[styles.compactValue, ended ? styles.compactEnded : warningStyle]}>
-          {ended ? 'Terminé' : time}
+        <Text
+          style={[styles.compactValue, hero && styles.heroValue, ended ? styles.compactEnded : warningStyle]}
+          accessibilityLabel={hero && !ended ? time : undefined}
+          numberOfLines={hero ? 1 : undefined}
+          adjustsFontSizeToFit={hero}
+        >
+          {ended ? 'Terminé' : hero ? clock : time}
         </Text>
       </View>
     );
@@ -94,5 +100,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   compactEnded: { color: colors.muted },
+  heroContainer: { alignItems: 'flex-start', flex: 1 },
+  heroValue: { fontSize: 28, textAlign: 'left', fontWeight: '800' },
   warning: { color: colors.warning },
 });

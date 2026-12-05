@@ -71,21 +71,25 @@ test('Chaque événement a son relief, qui change à la période suivante et rej
   assert.ok(Math.abs(first.waypoints.at(-1)[0] - second.waypoints.at(-1)[0]) >= 0.12);
 
   for (const terrain of [first, second, otherEvent]) {
-    const peak = terrain.faces[3];
-    assert.equal(peak.baseY, 1);
-    const feet = terrain.faces.filter(({ baseY }) => baseY === 1).sort((a, b) => a.left - b.left);
+    const feet = terrain.faces.filter(({ bottom }) => bottom === 1).sort((a, b) => a.left - b.left);
     let covered = 0;
     for (const { left, right } of feet) {
       assert.ok(left <= covered);
       covered = Math.max(right, covered);
     }
     assert.equal(covered, 1);
-    assert.deepEqual(terrain.waypoints.at(-1), [peak.x, peak.y]);
-    assert.ok(terrain.faces.every(({ x, left, right }) => left <= x && x <= right));
+    const [summitX, summitY] = terrain.waypoints.at(-1);
+    assert.equal(summitY, Math.min(...feet.flatMap(({ leftY, rightY }) => [leftY, rightY])));
+    assert.ok(feet.some(({ left, right, leftY, rightY }) =>
+      (left === summitX && leftY === summitY) || (right === summitX && rightY === summitY)
+    ));
+    assert.ok(terrain.faces.every(({ left, right, leftY, rightY, bottom }) =>
+      0 <= left && left < right && right <= 1 && Math.max(leftY, rightY) <= bottom && bottom <= 1
+    ));
     for (const [index, [x, y]] of terrain.waypoints.entries()) {
-      const depth = (y - peak.y) / (peak.baseY - peak.y);
-      assert.ok(x >= peak.x + (peak.left - peak.x) * depth);
-      assert.ok(x <= peak.x + (peak.right - peak.x) * depth);
+      assert.ok(feet.some(({ left, right, leftY, rightY }) =>
+        left <= x && x <= right && y >= leftY + (rightY - leftY) * ((x - left) / (right - left)) - 1e-10
+      ));
       if (index > 0) assert.ok(y < terrain.waypoints[index - 1][1]);
     }
   }

@@ -26,26 +26,39 @@ function TrailSection({ section, offset = 0, length, color, thickness }) {
 }
 
 function MountainRelief({ faces, width, height }) {
-  return faces.map(({ x, y, left, right, baseY, color }, index) => {
-    const triangleHeight = Math.abs(baseY - y) * height;
-    const verticalBorder =
-      y < baseY
-        ? { borderBottomWidth: triangleHeight, borderBottomColor: color }
-        : { borderTopWidth: triangleHeight, borderTopColor: color };
+  // Overlap neighboring faces by one dp so pixel rounding cannot expose the sky between them.
+  return faces.map(({ left, right, leftY, rightY, bottom, color }, index) => {
+    const top = Math.min(leftY, rightY);
+    const shoulder = Math.max(leftY, rightY);
+    const span = (right - left) * width;
     return (
-      <View
-        key={index}
-        style={[
-          styles.face,
-          {
-            left: left * width,
-            top: Math.min(y, baseY) * height,
-            borderLeftWidth: (x - left) * width,
-            borderRightWidth: (right - x) * width,
-            ...verticalBorder,
-          },
-        ]}
-      />
+      <React.Fragment key={index}>
+        <View
+          style={{
+            position: 'absolute',
+            left: left * width - 0.5,
+            top: shoulder * height - 0.5,
+            width: span + 1,
+            height: (bottom - shoulder) * height + 1,
+            backgroundColor: color,
+          }}
+        />
+        {top < shoulder && (
+          <View
+            style={[
+              styles.face,
+              {
+                left: left * width - 0.5,
+                top: top * height,
+                borderLeftWidth: leftY > rightY ? span + 1 : 0,
+                borderRightWidth: leftY < rightY ? span + 1 : 0,
+                borderBottomWidth: (shoulder - top) * height + 1,
+                borderBottomColor: color,
+              },
+            ]}
+          />
+        )}
+      </React.Fragment>
     );
   });
 }
@@ -76,28 +89,6 @@ export default function MountainProgress({
 
   return (
     <View style={styles.card}>
-      <View style={styles.header}>
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel="Progression globale"
-          accessibilityValue={{ min: 0, max: 100, now: percent }}
-        >
-          <Text style={styles.label}>Progression globale</Text>
-          <Text style={[styles.percent, { color: accent }]}>{percent} %</Text>
-        </View>
-        <Countdown target={deadline} label={countdownLabel} compact warnOnDeadline />
-      </View>
-
-      <View style={styles.footer}>
-        <Text style={[styles.footerText, reached && styles.reached]}>
-          {reached ? 'Sommet atteint' : 'Sommet à 100 %'}
-        </Text>
-        <Text style={styles.footerText}>
-          {reachedCount}/{goalCount} {goalCount === 1 ? 'objectif atteint' : 'objectifs atteints'}
-        </Text>
-      </View>
-
       <View
         style={styles.scene}
         onLayout={measure}
@@ -126,37 +117,55 @@ export default function MountainProgress({
           </>
         )}
       </View>
+      <View style={styles.header}>
+        <Countdown target={deadline} label={countdownLabel} compact hero warnOnDeadline />
+        <View
+          style={styles.progress}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Progression globale"
+          accessibilityValue={{ min: 0, max: 100, now: percent }}
+        >
+          <Text style={[styles.percent, { color: accent }]}>{percent} %</Text>
+          <Text style={styles.label}>Progression</Text>
+        </View>
+      </View>
+      <View style={styles.footer}>
+        <Text style={[styles.footerText, reached && styles.reached]}>
+          {reached ? 'Sommet atteint' : 'Sommet à 100 %'}
+        </Text>
+        <Text style={styles.footerText}>
+          {reachedCount}/{goalCount} {goalCount === 1 ? 'objectif atteint' : 'objectifs atteints'}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.background,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 16,
     overflow: 'hidden',
+    width: '100%',
+    minHeight: 300,
+    aspectRatio: 1.24,
+    maxHeight: 420,
   },
   header: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     columnGap: spacing.md,
     rowGap: spacing.sm,
     padding: spacing.md,
-    paddingBottom: spacing.sm,
   },
   label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  percent: { fontSize: 32, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  scene: {
-    width: '100%',
-    aspectRatio: 1152 / 660,
-    maxHeight: 244,
-    overflow: 'hidden',
-    backgroundColor: colors.background,
-  },
+  progress: { alignItems: 'flex-end' },
+  percent: { fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  scene: StyleSheet.absoluteFill,
   face: {
     position: 'absolute',
     width: 0,
@@ -169,14 +178,24 @@ const styles = StyleSheet.create({
   halo: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: '#EDF3FF30' },
   marker: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.text },
   footer: {
+    position: 'absolute',
+    left: spacing.sm,
+    right: spacing.sm,
+    bottom: spacing.sm,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
   },
-  footerText: { color: colors.muted, fontSize: 12 },
+  footerText: {
+    color: colors.text,
+    fontSize: 12,
+    backgroundColor: '#101827E8',
+    borderRadius: 8,
+    overflow: 'hidden',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
   reached: { color: colors.success, fontWeight: '700' },
 });
