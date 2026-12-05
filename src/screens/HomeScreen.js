@@ -10,7 +10,7 @@ import GroupInvitations from '../components/GroupInvitations';
 import RecentActivitySummary from '../components/RecentActivitySummary';
 
 export default function HomeScreen({ navigation }) {
-  const { uid } = useAuth();
+  const { uid, displayName } = useAuth();
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -72,7 +72,7 @@ export default function HomeScreen({ navigation }) {
       )}
 
       {uid && <AppUpdateBanner />}
-      {uid && <RecentActivitySummary key={`summary-${uid}`} uid={uid} />}
+      {uid && <RecentActivitySummary key={`summary-${uid}`} uid={uid} userName={displayName} />}
       {uid && <PendingActivities key={uid} uid={uid} />}
 
       <FlatList

@@ -5,6 +5,19 @@ import { findAutomaticChallenges } from './quickLog';
 const prefix = (uid) => `pending-activity:v1:${encodeURIComponent(uid)}:`;
 const keyFor = (uid, id) => `${prefix(uid)}${encodeURIComponent(id)}`;
 const running = new Map();
+const listeners = new Set();
+
+export function watchPendingActivities(uid, callback) {
+  const listener = (changedUid) => {
+    if (uid === changedUid) callback();
+  };
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function notify(uid) {
+  for (const listener of listeners) listener(uid);
+}
 
 export async function listPendingActivities(uid) {
   const keys = (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith(prefix(uid)));
@@ -36,7 +49,10 @@ export function savePendingActivity(args) {
     }
   })();
   running.set(key, task);
-  const clear = () => running.delete(key);
+  const clear = () => {
+    running.delete(key);
+    notify(args.uid);
+  };
   task.then(clear, clear);
   return task;
 }
@@ -52,4 +68,5 @@ export async function discardPendingActivity(uid, activityId) {
   const key = keyFor(uid, activityId);
   if (running.has(key)) throw new Error('Attends la fin de la tentative avant de retirer cette activité.');
   await AsyncStorage.removeItem(key);
+  notify(uid);
 }

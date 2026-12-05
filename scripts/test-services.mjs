@@ -408,6 +408,7 @@ async function healthService(hasDistance, readPage, aggregate = () => ({ DISTANC
         { recordType: 'ExerciseSession' },
         ...(hasDistance ? [{ recordType: 'Distance' }] : []),
       ],
+      getGrantedPermissions: async () => [{ recordType: 'ExerciseSession', accessType: 'read' }],
       aggregateRecord: async (request) => {
         calls.push('aggregate:Distance');
         assert.ok(hasDistance, 'Agrégat interdit sans permission');
@@ -668,6 +669,72 @@ test('Les longueurs des tours couvrant la séance suffisent sans permission Dist
 
   const partial = await healthService(false, () => ({ records: [{ ...run, laps: [firstLap] }] }));
   assert.equal((await partial.api.readRecentSessions()).sessions[0].distanceKm, null);
+});
+
+test('La synchro de la montre demande le réglage de ce compte et ignore les imports et les captures GPS déjà enregistrés', async () => {
+  const now = Date.now();
+  const enabledAt = now - 3600000;
+  const disk = new Map([['health-auto-sync:enabled', String(enabledAt)]]);
+  const makeSession = (id, offset) => ({
+    id,
+    recordIds: [id],
+    presetId: 'running',
+    startTime: new Date(now - offset),
+    endTime: new Date(now - offset + 300000),
+    distanceKm: 2,
+    durationMin: 5,
+    sourceLabel: 'Montre',
+  });
+  const gps = makeSession('watch-gps', 1800000);
+  const sessions = [
+    makeSession('watch-imported', 2100000),
+    gps,
+    makeSession('watch-new', 900000),
+    makeSession('before-opt-in', 7200000),
+    { ...makeSession('no-distance', 1500000), distanceKm: null },
+  ];
+  let healthReads = 0;
+  const saved = [];
+  const service = await loadService('healthAutoSync.js', {
+    '@react-native-async-storage/async-storage': {
+      default: {
+        getItem: async (key) => disk.get(key) ?? null,
+        setItem: async (key, value) => disk.set(key, value),
+        removeItem: async (key) => disk.delete(key),
+      },
+    },
+    './healthConnect': {
+      getHealthConnectAccess: async () => ({ hasExercise: true, hasDistance: true }),
+      readRecentSessions: async ({ notBefore }) => {
+        healthReads++;
+        assert.equal(notBefore, enabledAt);
+        return { sessions };
+      },
+    },
+    './users': {
+      getRecentProfileActivities: async () => [
+        { imported: true, externalIds: ['hc_watch-imported'] },
+        { source: 'GPS ChallengeApp', presetId: 'running', createdAt: gps.startTime, endedAt: gps.endTime },
+      ],
+    },
+    './pendingActivities': {
+      savePendingActivity: async (args) => {
+        saved.push(args);
+        return true;
+      },
+    },
+  });
+
+  assert.equal(await service.syncHealthActivities('disabled', 'Personne'), 0);
+  assert.equal(healthReads, 0);
+  const task = service.syncHealthActivities('enabled', 'Test');
+  assert.equal(service.syncHealthActivities('enabled', 'Test'), task);
+  assert.equal(await task, 1);
+  assert.deepEqual(
+    saved.map(({ activityId, value, autoAssign }) => [activityId, value, autoAssign]),
+    [['hc_watch-new', 2, true]]
+  );
+  assert.equal(healthReads, 1);
 });
 
 test('Après les 200 derniers messages, le chat retrouve les précédents sans doublon', async () => {

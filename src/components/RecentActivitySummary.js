@@ -4,11 +4,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { getLatestSavedActivity } from '../services/activities';
 import { retryAutomaticActivities } from '../services/pendingActivities';
+import { syncHealthActivities } from '../services/healthAutoSync';
 import { colors, spacing } from '../theme';
 
 const formatted = (value) => value.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 
-export default function RecentActivitySummary({ uid }) {
+export default function RecentActivitySummary({ uid, userName }) {
   const [activity, setActivity] = useState(null);
   const seen = useRef(0);
   const storageKey = `last-activity-summary:${encodeURIComponent(uid)}`;
@@ -22,6 +23,7 @@ export default function RecentActivitySummary({ uid }) {
         running = true;
         try {
           await retryAutomaticActivities(uid).catch(() => {});
+          await syncHealthActivities(uid, userName).catch(() => {});
           const [latest, previous] = await Promise.all([
             getLatestSavedActivity(uid),
             AsyncStorage.getItem(storageKey).catch(() => null),
@@ -43,7 +45,7 @@ export default function RecentActivitySummary({ uid }) {
         subscription.remove();
         setActivity(null);
       };
-    }, [storageKey, uid])
+    }, [storageKey, uid, userName])
   );
 
   function dismiss() {

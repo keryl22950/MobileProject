@@ -4,6 +4,7 @@ import {
   setDoc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   query,
   where,
   limit,
@@ -98,6 +99,13 @@ export async function getImportedExternalIds(uid) {
       return [externalId || entry.id, ...externalIds];
     })
   );
+}
+
+export async function getRecentProfileActivities(uid, since) {
+  const snap = await getDocsFromServer(
+    query(collection(db, 'users', uid, 'activities'), where('createdAt', '>=', since))
+  );
+  return snap.docs.map((entry) => ({ ...entry.data(), id: entry.id }));
 }
 
 export function getUserActivityFeed(uid) {

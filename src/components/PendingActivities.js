@@ -1,7 +1,12 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { listPendingActivities, savePendingActivity, discardPendingActivity } from '../services/pendingActivities';
+import {
+  listPendingActivities,
+  savePendingActivity,
+  discardPendingActivity,
+  watchPendingActivities,
+} from '../services/pendingActivities';
 import { subscribeToServerPendingActivities } from '../services/activities';
 import { colors, spacing } from '../theme';
 
@@ -20,7 +25,12 @@ export default function PendingActivities({ uid }) {
   useFocusEffect(
     useCallback(() => {
       refresh();
-      return subscribeToServerPendingActivities(uid, setServerItems);
+      const local = watchPendingActivities(uid, refresh);
+      const server = subscribeToServerPendingActivities(uid, setServerItems);
+      return () => {
+        local();
+        server();
+      };
     }, [refresh, uid])
   );
 

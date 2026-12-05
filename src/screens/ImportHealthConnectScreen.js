@@ -1,10 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert, Switch } from 'react-native';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { ensureHealthConnectReady, readRecentSessions } from '../services/healthConnect';
-import { savePendingActivity } from '../services/pendingActivities';
-import { getImportedExternalIds } from '../services/users';
+import {
+  healthAutoSyncEnabledAt,
+  newHealthSessions,
+  saveHealthSession,
+  setHealthAutoSyncEnabled,
+  syncHealthActivities,
+} from '../services/healthAutoSync';
+import { getImportedExternalIds, getRecentProfileActivities } from '../services/users';
 import { getPreset, parseActivityValue, suggestedHealthValue } from '../data/presets';
 import Screen from '../components/Screen';
 
@@ -17,11 +23,16 @@ const distanceLabels = {
 async function loadImportHistory(uid, options) {
   const history = await readRecentSessions(options);
   if (history.sessions.length === 0) return { ...history, empty: true };
-  const imported = await getImportedExternalIds(uid);
+  const [imported, recorded] = await Promise.all([
+    getImportedExternalIds(uid),
+    getRecentProfileActivities(uid, new Date(Date.now() - ((options.days ?? 7) + 1) * 86_400_000)),
+  ]);
   return {
     ...history,
     empty: false,
-    sessions: history.sessions.filter((session) => !session.recordIds.some((id) => imported.has(`hc_${id}`))),
+    sessions: newHealthSessions(history.sessions, recorded).filter(
+      (session) => !session.recordIds.some((id) => imported.has(`hc_${id}`))
+    ),
   };
 }
 
@@ -35,12 +46,15 @@ export default function ImportHealthConnectScreen() {
   const [hasDistance, setHasDistance] = useState(true);
   const [days, setDays] = useState(7);
   const [expanding, setExpanding] = useState(false);
+  const [autoEnabled, setAutoEnabled] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const importLock = useRef(false);
 
   useEffect(() => {
     (async () => {
       try {
         const ready = await ensureHealthConnectReady();
+        setAutoEnabled(Boolean(await healthAutoSyncEnabledAt(uid)));
         setHasDistance(ready.hasDistance);
         setHistory(await loadImportHistory(uid, ready));
       } catch (err) {
@@ -64,28 +78,34 @@ export default function ImportHealthConnectScreen() {
     }
   }
 
-  async function handleImport(session, preset, value) {
+  async function toggleSync(enabled) {
+    try {
+      await setHealthAutoSyncEnabled(uid, enabled);
+      setAutoEnabled(enabled);
+    } catch (err) {
+      Alert.alert('Synchronisation indisponible', err.message);
+    }
+  }
+
+  async function syncNow() {
+    if (syncing || importingId || expanding) return;
+    setSyncing(true);
+    try {
+      await syncHealthActivities(uid, displayName);
+      setHistory(await loadImportHistory(uid, { days, hasDistance }));
+    } catch (err) {
+      Alert.alert('Synchronisation indisponible', err.message);
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function handleImport(session, value) {
     if (importLock.current || importingId || expanding || value <= 0) return;
     importLock.current = true;
     setImportingId(session.id);
     try {
-      await savePendingActivity({
-        userName: displayName,
-        activityId: `hc_${session.id}`,
-        autoAssign: true,
-        uid,
-        presetId: preset.id,
-        label: preset.label,
-        icon: preset.icon,
-        unit: preset.unit,
-        value,
-        date: session.startTime,
-        endedAt: session.endTime,
-        externalId: `hc_${session.id}`,
-        externalIds: session.recordIds.map((id) => `hc_${id}`),
-        source: session.sourceLabel,
-        durationMin: session.durationMin,
-      });
+      await saveHealthSession({ uid, userName: displayName, session, value });
       setHistory((previous) => ({
         ...previous,
         sessions: previous.sessions.filter((item) => item.id !== session.id),
@@ -126,8 +146,24 @@ export default function ImportHealthConnectScreen() {
         Elles viennent de Health Connect : active la synchronisation dans l'appli de ta montre (Garmin Connect, Samsung
         Health…) si ta séance n'apparaît pas.
       </Text>
+      <View style={styles.syncRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.label}>Synchronisation automatique</Text>
+          <Text style={styles.sub}>
+            Ajoute les nouvelles séances à ton profil et aux challenges compatibles à l’ouverture.
+          </Text>
+        </View>
+        <Switch accessibilityLabel="Synchronisation automatique" value={autoEnabled} onValueChange={toggleSync} />
+      </View>
+      {autoEnabled && (
+        <Pressable accessibilityRole="button" onPress={syncNow} disabled={syncing || expanding || !!importingId}>
+          <Text style={[styles.action, { marginBottom: spacing.sm }]}>
+            {syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}
+          </Text>
+        </Pressable>
+      )}
       {days === 7 && (
-        <Pressable accessibilityRole="button" onPress={expandHistory} disabled={expanding || !!importingId}>
+        <Pressable accessibilityRole="button" onPress={expandHistory} disabled={expanding || syncing || !!importingId}>
           <Text style={[styles.action, { marginBottom: spacing.md }]}>
             {expanding ? 'Chargement…' : 'Voir jusqu’à 30 jours'}
           </Text>
@@ -161,7 +197,7 @@ export default function ImportHealthConnectScreen() {
           const suggested = suggestedHealthValue(item, preset);
           const text = manual[item.id] ?? (suggested > 0 ? String(suggested).replace('.', ',') : '');
           const value = Number(parseActivityValue(text, preset.unit).toFixed(2));
-          const canImport = !expanding && !importingId && value > 0;
+          const canImport = !expanding && !syncing && !importingId && value > 0;
           return (
             <View style={styles.row}>
               <Text style={styles.icon}>{preset.icon}</Text>
@@ -186,14 +222,14 @@ export default function ImportHealthConnectScreen() {
                   placeholder={`Valeur en ${preset.unit}`}
                   placeholderTextColor={colors.muted}
                   value={text}
-                  editable={!importingId && !expanding}
+                  editable={!importingId && !expanding && !syncing}
                   onChangeText={(t) => setManual((prev) => ({ ...prev, [item.id]: t }))}
                 />
               </View>
               {importingId === item.id ? (
                 <ActivityIndicator color={colors.primary} />
               ) : (
-                <Pressable onPress={() => handleImport(item, preset, value)} disabled={!canImport}>
+                <Pressable onPress={() => handleImport(item, value)} disabled={!canImport}>
                   <Text style={[styles.action, !canImport && { opacity: 0.4 }]}>Importer</Text>
                 </Pressable>
               )}
@@ -208,6 +244,15 @@ export default function ImportHealthConnectScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
   title: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  syncRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+    padding: spacing.sm,
+    backgroundColor: colors.card,
+    borderRadius: 10,
+  },
   hint: { color: colors.muted, fontSize: 12, marginTop: 4, marginBottom: spacing.md, lineHeight: 17 },
   empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg, paddingHorizontal: spacing.md },
   row: {

@@ -5,6 +5,7 @@ import {
   requestPermission,
   readRecords,
   aggregateRecord,
+  getGrantedPermissions,
   getSdkStatus,
   SdkAvailabilityStatus,
   ExerciseType,
@@ -139,7 +140,24 @@ export async function ensureHealthConnectReady() {
   }
 
   // Sans la permission Distance, les séances s'affichent mais sans distance : on le signale.
-  return { hasDistance: granted.some((p) => p.recordType === 'Distance') };
+  return healthAccess(granted);
+}
+
+function healthAccess(granted) {
+  const canRead = (type) =>
+    granted.some((permission) => permission.recordType === type && permission.accessType !== 'write');
+  return { hasExercise: canRead('ExerciseSession'), hasDistance: canRead('Distance') };
+}
+
+export async function getHealthConnectAccess() {
+  if (
+    Platform.OS !== 'android' ||
+    (await getSdkStatus()) !== SdkAvailabilityStatus.SDK_AVAILABLE ||
+    !(await initialize())
+  ) {
+    return healthAccess([]);
+  }
+  return healthAccess(await getGrantedPermissions());
 }
 
 async function readAllRecords(type, filter) {
@@ -191,16 +209,18 @@ async function readExerciseRanges(start, end) {
 }
 
 // Séances des `days` derniers jours, tous appareils confondus, dédoublonnées.
-export async function readRecentSessions({ days = 7, hasDistance = false } = {}) {
+export async function readRecentSessions({ days = 7, hasDistance = false, notBefore = 0 } = {}) {
   if (!Number.isInteger(days) || days < 1 || days > 30) throw new Error('Choisis une période de 1 à 30 jours.');
   const now = Date.now();
-  const since = now - days * 24 * 60 * 60 * 1000;
+  const since = Math.max(notBefore, now - days * 24 * 60 * 60 * 1000);
+  if (since >= now) return { sessions: [], incomplete: false, distancesUnavailable: false };
   const { records: exercises, incomplete } = await readExerciseRanges(since, now);
   let distances = [];
   let distanceReadFailed = false;
-  const importable = exercises.filter(
-    (entry) => typeToPreset.has(entry.exerciseType) && Date.parse(entry.endTime) > Date.parse(entry.startTime)
-  );
+  const importable = exercises.filter((entry) => {
+    const end = Date.parse(entry.endTime);
+    return typeToPreset.has(entry.exerciseType) && end <= now && end > Date.parse(entry.startTime);
+  });
   if (hasDistance && importable.some((entry) => typeToPreset.get(entry.exerciseType).unit === 'km')) {
     try {
       distances = await readAllRecords('Distance', dateFilter(since, now));
