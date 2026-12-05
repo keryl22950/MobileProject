@@ -21,7 +21,12 @@ test('La progression globale moyenne les objectifs dans leurs unités respective
 
 test('Le marqueur gravit tout le sentier et se place au sommet à 100 %', async () => {
   const { getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
-  const waypoints = [[0.19, 0.87], [0.39, 0.75], [0.32, 0.66], [520 / 800, 101 / 600]];
+  const waypoints = [
+    [0.19, 0.87],
+    [0.39, 0.75],
+    [0.32, 0.66],
+    [520 / 800, 101 / 600],
+  ];
   const start = getMountainTrail(300, 180, 0, waypoints);
   const near = getMountainTrail(300, 180, 97, waypoints);
   const end = getMountainTrail(300, 180, 100, waypoints);
@@ -38,7 +43,11 @@ test('Le marqueur gravit tout le sentier et se place au sommet à 100 %', async 
 
 test('Le sentier arrondit les lacets sans déplacer le départ ni le sommet', async () => {
   const { getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
-  const waypoints = [[0.1, 0.9], [0.8, 0.6], [0.5, 0.3]];
+  const waypoints = [
+    [0.1, 0.9],
+    [0.8, 0.6],
+    [0.5, 0.3],
+  ];
   const start = getMountainTrail(100, 100, -1, waypoints);
   const end = getMountainTrail(100, 100, 104, waypoints);
 
@@ -48,9 +57,50 @@ test('Le sentier arrondit les lacets sans déplacer le départ ni le sommet', as
   assert.deepEqual(end.marker, { x: 50, y: 30 });
 });
 
+test('Les sentiers varient selon la période et tous leurs virages restent sous le sommet', async () => {
+  const { createMountainWaypoints, getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
+  const first = createMountainWaypoints('event/P0');
+  assert.deepEqual(first, createMountainWaypoints('event/P0'));
+  assert.notDeepEqual(first, createMountainWaypoints('event/P1'));
+
+  for (let index = 0; index < 30; index += 1) {
+    const waypoints = createMountainWaypoints(`event/P${index}`);
+    const { sections, summit } = getMountainTrail(800, 600, 0, waypoints);
+    assert.deepEqual(summit, { x: 520, y: 101 });
+    for (const {
+      start: { x, y },
+    } of sections) {
+      const depth = (y - 101) / (548 - 101);
+      assert.ok(depth >= 0 && depth <= 1);
+      assert.ok(x >= 520 + (95 - 520) * depth - 1e-10);
+      assert.ok(x <= 520 + (700 - 520) * depth + 1e-10);
+    }
+  }
+});
+
+test('Les checkpoints divisent la longueur du sentier et le sommet marque le dernier objectif', async () => {
+  const { createMountainWaypoints, getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
+  const waypoints = createMountainWaypoints('checkpoint');
+  const halfway = getMountainTrail(300, 240, 50, waypoints, 2);
+  assert.equal(halfway.checkpoints.length, 1);
+  assert.equal(halfway.checkpoints[0].percent, 50);
+  assert.ok(
+    Math.hypot(halfway.marker.x - halfway.checkpoints[0].x, halfway.marker.y - halfway.checkpoints[0].y) < 1e-8
+  );
+  const thirds = getMountainTrail(300, 240, 0, waypoints, 3);
+  assert.deepEqual(
+    thirds.checkpoints.map(({ percent }) => percent),
+    [100 / 3, 200 / 3]
+  );
+  assert.deepEqual(getMountainTrail(300, 240, 0, waypoints, 1).checkpoints, []);
+});
+
 test('Les pointillés commencent au marqueur et continuent dans les virages', async () => {
   const { getUntraveledDashes } = await loadService('../utils/mountainTrail.js', {});
-  const sections = [{ length: 10, traveled: 6 }, { length: 20, traveled: 0 }];
+  const sections = [
+    { length: 10, traveled: 6 },
+    { length: 20, traveled: 0 },
+  ];
 
   assert.deepEqual(getUntraveledDashes(sections), [
     { section: sections[0], offset: 6, length: 4 },

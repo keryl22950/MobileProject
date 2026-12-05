@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Image, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
-import { getMountainTrail, getUntraveledDashes } from '../utils/mountainTrail';
+import { createMountainWaypoints, getMountainTrail, getUntraveledDashes } from '../utils/mountainTrail';
 import { getMountainLighting, getNextMountainLightingChange } from '../utils/mountainLighting';
 import Countdown from './Countdown';
 
@@ -10,18 +10,6 @@ const mountainArtwork = {
   day: require('../../assets/mountains/day.png'),
   night: require('../../assets/mountains/night.png'),
 };
-
-// Both illustrations share the same 800 × 600 relief and summit at (520, 101).
-const waypoints = [
-  [0.19, 0.87],
-  [0.39, 0.75],
-  [0.32, 0.66],
-  [0.56, 0.55],
-  [0.46, 0.47],
-  [0.6, 0.36],
-  [0.56, 0.33],
-  [520 / 800, 101 / 600],
-];
 
 function TrailSection({ section, offset = 0, length, color, thickness }) {
   if (length <= 0) return null;
@@ -43,12 +31,13 @@ function TrailSection({ section, offset = 0, length, color, thickness }) {
   );
 }
 
-export default function MountainProgress({ percent, reachedCount, goalCount, deadline, countdownLabel }) {
+export default function MountainProgress({ percent, reachedCount, goalCount, deadline, countdownLabel, trailSeed }) {
   const [size, setSize] = useState(null);
   const [lighting, setLighting] = useState(() => getMountainLighting(new Date()));
   const reached = goalCount > 0 && reachedCount === goalCount;
   const accent = reached ? colors.success : colors.primary;
-  const trail = size ? getMountainTrail(size.width, size.height, percent, waypoints) : null;
+  const waypoints = useMemo(() => createMountainWaypoints(trailSeed), [trailSeed]);
+  const trail = size ? getMountainTrail(size.width, size.height, percent, waypoints, goalCount) : null;
   const dashes = trail ? getUntraveledDashes(trail.sections) : [];
 
   useEffect(() => {
@@ -96,6 +85,21 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
             ))}
             {trail.sections.map((section, index) => (
               <TrailSection key={index} section={section} length={section.traveled} color={accent} thickness={5} />
+            ))}
+            {trail.checkpoints.map((checkpoint) => (
+              <View key={checkpoint.percent} style={[styles.checkpoint, { left: checkpoint.x, top: checkpoint.y }]}>
+                <View
+                  style={[
+                    styles.checkpointPin,
+                    { backgroundColor: percent >= checkpoint.percent ? accent : colors.background },
+                  ]}
+                />
+                {goalCount <= 5 && (
+                  <Text style={styles.checkpointLabel} numberOfLines={1}>
+                    {Math.round(checkpoint.percent)} %
+                  </Text>
+                )}
+              </View>
             ))}
             <View style={[styles.flag, { left: trail.summit.x, top: trail.summit.y - 22, borderColor: colors.text }]}>
               <View style={[styles.flagCloth, { backgroundColor: reached ? accent : colors.text }]} />
@@ -159,6 +163,33 @@ const styles = StyleSheet.create({
   artwork: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   flag: { position: 'absolute', height: 22, borderLeftWidth: 2 },
   flagCloth: { width: 15, height: 8, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
+  checkpoint: { position: 'absolute' },
+  checkpointPin: {
+    position: 'absolute',
+    left: -5,
+    top: -5,
+    width: 10,
+    height: 10,
+    borderWidth: 2,
+    borderColor: colors.text,
+    borderRadius: 2,
+    transform: [{ rotate: '45deg' }],
+  },
+  checkpointLabel: {
+    position: 'absolute',
+    left: 10,
+    top: -9,
+    minWidth: 31,
+    textAlign: 'center',
+    color: colors.text,
+    backgroundColor: '#101827E8',
+    borderRadius: 5,
+    overflow: 'hidden',
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    fontSize: 10,
+    fontWeight: '700',
+  },
   halo: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: '#EDF3FF30' },
   marker: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.text },
   footer: {

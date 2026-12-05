@@ -87,6 +87,7 @@ export default function EventScreen({ navigation, route }) {
                 goalCount={challenges.length}
                 deadline={countdownTarget}
                 countdownLabel={countdownLabel}
+                trailSeed={JSON.stringify([groupId, eventId, period.periodKey])}
               />
             ) : (
               countdownTarget && <Countdown target={countdownTarget} label={countdownLabel} warnOnDeadline={started} />
