@@ -84,10 +84,11 @@ async function findGroupForInvitation(code) {
   throw new Error('Aucun groupe ne correspond à ce code.');
 }
 
-export async function joinGroupByCode({ uid, userName, code }) {
+export async function joinGroupByCode({ uid, userName, code, expectedGroupId }) {
   const cleanCode = code.trim().toUpperCase();
   if (!/^[A-Z2-9]{6}([A-Z2-9]{4})?$/.test(cleanCode)) throw new Error('Vérifie le code d’invitation saisi.');
   const { ref, indexed, data } = await findGroupForInvitation(cleanCode);
+  if (expectedGroupId && ref.id !== expectedGroupId) throw new Error('Cette invitation n’est plus valide.');
   let group = data;
   if (indexed) {
     try {

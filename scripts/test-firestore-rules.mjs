@@ -150,6 +150,38 @@ try {
   };
   const fresh = await client('private-outsider');
   const freshGroups = await groupService(fresh.db);
+  const loadInvitations = (db, groups) =>
+    loadService('groupInvitations.js', {
+      'firebase/firestore': firestoreSdk,
+      './firebase': { db },
+      './groups': groups,
+    });
+  const ownerInvitations = await loadInvitations(owner.db, ownerGroups);
+  const freshInvitations = await loadInvitations(fresh.db, freshGroups);
+  const inviteFriend = (overrides = {}) =>
+    ownerInvitations.sendGroupInvitation({
+      friendUid: fresh.uid,
+      senderId: owner.uid,
+      senderName: 'Hôte',
+      group: { ...newGroup, id: newGroupId },
+      ...overrides,
+    });
+  const receivedInvite = (db) => doc(db, 'users', fresh.uid, 'groupInvitations', newGroupId);
+  await setDoc(doc(owner.db, 'users', owner.uid), { displayName: 'Hôte' });
+  await denied(inviteFriend());
+  await setDoc(doc(owner.db, 'users', owner.uid, 'friends', fresh.uid), { addedAt: serverTimestamp() });
+  await denied(inviteFriend({ senderName: 'Usurpé' }));
+  await denied(inviteFriend({ group: { ...newGroup, id: newGroupId, inviteCode: 'ABCDEF' } }));
+  await inviteFriend();
+  await inviteFriend();
+  await denied(getDoc(receivedInvite(outsider.db)));
+  await denied(deleteDoc(receivedInvite(owner.db)));
+  const directInvite = (await getDoc(receivedInvite(fresh.db))).data();
+  assert.equal(directInvite.senderName, 'Hôte');
+  await freshInvitations.dismissGroupInvitation(fresh.uid, newGroupId);
+  assert.equal((await getDoc(receivedInvite(fresh.db))).exists(), false);
+  await inviteFriend();
+
   const privateGroup = doc(fresh.db, 'groups', newGroupId);
   const freshMember = doc(privateGroup, 'members', fresh.uid);
   await denied(setDoc(doc(fresh.db, 'appConfig', 'groupPrivacy'), { enabled: true }));
@@ -171,13 +203,14 @@ try {
       })
     );
     assert.equal(
-      await freshGroups.joinGroupByCode({
+      await freshInvitations.acceptGroupInvitation({
         uid: fresh.uid,
         userName: 'Test',
-        code: newGroup.inviteCode,
+        invitation: { ...directInvite, id: newGroupId },
       }),
       newGroupId
     );
+    assert.equal((await getDoc(receivedInvite(fresh.db))).exists(), false);
     assert.ok((await getDoc(privateGroup)).exists());
     const myGroups = query(collection(fresh.db, 'groups'), where('memberIds', 'array-contains', fresh.uid));
     assert.deepEqual(

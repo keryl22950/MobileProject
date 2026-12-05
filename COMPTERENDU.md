@@ -64,7 +64,8 @@ Critère de fin : chaque action compte une seule fois partout, ou reste explicit
 La lecture des documents `groups` reste autorisée à tout compte authentifié pour la recherche par code des anciens clients. Les sous-collections sont réservées aux membres. Ne pas confondre ces deux niveaux de confidentialité.
 
 - [x] Index d’invitations par code exact. Les nouveaux groupes réservent un code de 10 caractères dans la transaction de création. Un réglage Firestore permet de réserver ensuite les groupes aux membres et d’exiger une invitation valide à l’adhésion. Les clients et les règles gardent le mode compatible jusqu’à la migration.
-- [ ] Migrer les codes existants, diffuser le nouveau client puis restreindre les lectures des groupes aux membres. Le script de diagnostic et de migration est prêt et les collisions sont couvertes par des tests. La migration, la diffusion et l’activation sur le projet Firebase restent à faire.
+- [x] Indexer les cinq codes historiques de `mobileproject-c534a` sans collision. L’index et le mode compatible ont été vérifiés après migration.
+- [ ] Vérifier que les testeurs ont un client compatible avec les invitations indexées, puis activer le mode privé. Les APK historiques utilisent encore la lecture des groupes pour rejoindre par code.
 - [x] Isoler Firebase en développement. Les émulateurs sont utilisés par défaut, avec prise en charge d’un projet de développement distinct via la configuration documentée dans le README. Les builds preview et production pointent vers le projet existant.
 - [x] Vérifier sur émulateur l’adhésion historique, l’adhésion indexée dans les deux modes, le refus de lecture et d’adhésion sans invitation en mode privé, la requête des seuls groupes du membre et le retour au mode compatible.
 
@@ -97,20 +98,23 @@ actuelle reste utilisable en attendant un canal de distribution iPhone.
 
 ### Lot 5 — Rendre le compte récupérable
 
-- [x] Liaison facultative par e-mail et mot de passe depuis le profil. Firebase rattache la méthode de connexion au même UID. Le fournisseur e-mail/mot de passe doit être activé sur le projet Firebase avant la diffusion.
+- [x] Liaison facultative par e-mail et mot de passe depuis le profil. Firebase rattache la méthode de connexion au même UID. Le fournisseur e-mail/mot de passe est actif sur le projet Firebase depuis le 5 décembre.
 - [x] Connexion et réinitialisation depuis « J’ai déjà un compte ». La déconnexion passe par « Mon compte » après association d’une adresse. Une adresse déjà utilisée laisse le profil actuel intact. Le pseudo est chargé depuis Firestore et mis en cache par compte et projet.
 - [ ] Tester la réinstallation réelle et le changement de téléphone. Le parcours automatisé avec un client Firebase vierge couvre déjà la récupération du pseudo, des groupes, des amis, des statistiques et des identifiants d’import.
 
 ### Lot 6 — Données et montée en charge
 
-- [x] Préparer le nettoyage en cascade côté serveur. Les déclencheurs Firestore retirent les descendants d’un groupe, d’un événement ou d’un challenge supprimé. La suppression d’un groupe retire aussi son entrée d’invitation. Le déploiement des fonctions reste à faire, et les suppressions historiques ne sont pas rejouées.
+- [x] Préparer le nettoyage en cascade côté serveur. Les déclencheurs Firestore retirent les descendants d’un groupe, d’un événement ou d’un challenge supprimé. La suppression d’un groupe retire aussi son entrée d’invitation.
+- [ ] Déployer les fonctions après décision sur le passage à Blaze. La facturation est désactivée sur `mobileproject-c534a`. Le nettoyage s’applique aux nouvelles suppressions après déploiement.
 - [x] Filtrer les challenges par type côté Firestore pour QuickLog. Le test retourne un document sur quatre dans un événement mixte. Les statistiques collectives gardent un abonnement par challenge affiché, sans réabonner les autres quand un challenge change. Le profil utilise déjà ses totaux matérialisés.
 - [x] Charger les pages plus anciennes dans le chat, l’historique du profil et le journal du challenge. La première page reste en temps réel. Les pages suivantes utilisent la position du dernier document.
 - [x] Couvrir les frontières et les données invalides des périodes, la hausse et la baisse des objectifs, et des distances GPS de référence. Uniformiser les erreurs d’abonnement aux données Firestore et afficher l’échec de chargement des groupes à l’accueil.
 
 ### Lot 7 — Ajouts produit et maintenance
 
-À ordonner selon les retours d’usage après stabilisation : invitation directe depuis les amis, notifications de deadline/activité/classement, rappels locaux, badges et séries, annonce du vainqueur en fin de période, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
+- [x] Depuis le profil d’un ami, envoyer une invitation à un groupe. Le destinataire peut la consulter, la refuser ou rejoindre le groupe depuis l’accueil, y compris en mode privé.
+
+À ordonner selon les retours d’usage après stabilisation : notifications de deadline/activité/classement, rappels locaux, badges et séries, annonce du vainqueur en fin de période, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
 
 ## Validation et limites
 
@@ -119,7 +123,8 @@ actuelle reste utilisable en attendant un canal de distribution iPhone.
 - [x] Bandeau sur l’accueil pour télécharger une mise à jour Expo compatible, puis redémarrer après confirmation.
 - [x] Message distinct pour une nouvelle version native, avec lien HTTPS séparé par canal et plateforme (`appReleases/preview_android`, `preview_ios`, etc.). Comparaison avec le runtime installé, sans inviter à désinstaller l’application et perdre le compte anonyme.
 - [x] Règles locales : lecture d’une annonce par utilisateur connecté, écritures client interdites. Documentation de publication dans le README.
-- [ ] Déployer ces règles et renseigner les vrais liens des versions natives lors de leur distribution. Aucun lien d’installation n’est inventé ni publié par cette modification.
+- [x] Déployer les règles des annonces et renseigner le lien EAS de l’APK 1.2.0 dans `appReleases/preview_android`. Le lien de téléchargement et le document actif ont été vérifiés.
+- [ ] Renseigner un lien iPhone lorsqu’un build signé sera disponible.
 - [ ] Recette sur build preview Android/iOS : téléchargement, redémarrage, hors ligne, annonce native et ouverture du lien. Diffuser d’abord ce bandeau aux anciens runtimes compatibles.
 
 Validation du 26 novembre : lint et 21 tests locaux réussis ; les tests de règles sur émulateur incluent les permissions des annonces. Aucune publication OTA ni déploiement des règles effectué.

@@ -95,7 +95,7 @@ export default function FriendsScreen({ navigation }) {
         />
       )}
       <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>Mes amis</Text>
-      <Text style={styles.already}>Appui long sur un ami pour le retirer</Text>eas
+      <Text style={styles.already}>Appui long sur un ami pour le retirer</Text>
       <FlatList
         data={friends}
         keyExtractor={(item) => item.id}

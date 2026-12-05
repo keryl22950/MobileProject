@@ -173,6 +173,22 @@ service cloud.firestore {
                 allow read, write: if isSignedIn() && request.auth.uid == uid;
             }
 
+            match /groupInvitations/{groupId} {
+                function canSendInvitation() {
+                    let invitation = request.resource.data;
+                    let group = groupData(groupId);
+                    return invitation.keys().hasOnly(['groupName', 'code', 'senderId', 'senderName', 'createdAt'])
+                        && invitation.senderId == request.auth.uid && invitation.createdAt == request.time
+                        && request.auth.uid != uid && request.auth.uid in group.memberIds && !(uid in group.memberIds)
+                        && invitation.groupName == group.name && invitation.code == group.inviteCode
+                        && invitation.senderName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
+                        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(uid));
+                }
+
+                allow read, delete: if isSignedIn() && request.auth.uid == uid;
+                allow create, update: if isSignedIn() && canSendInvitation();
+            }
+
             match /stats/{statId} {
                 allow read: if isSignedIn();
                 allow write: if isSignedIn() && request.auth.uid == uid;

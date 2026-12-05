@@ -6,6 +6,7 @@ import { subscribeToMyGroups, leaveGroup } from '../services/groups';
 import Screen from '../components/Screen';
 import PendingActivities from '../components/PendingActivities';
 import AppUpdateBanner from '../components/AppUpdateBanner';
+import GroupInvitations from '../components/GroupInvitations';
 
 export default function HomeScreen({ navigation }) {
   const { uid } = useAuth();
@@ -74,6 +75,7 @@ export default function HomeScreen({ navigation }) {
 
       <FlatList
         data={groups}
+        ListHeaderComponent={uid ? <GroupInvitations key={uid} navigation={navigation} /> : null}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ gap: spacing.md, marginTop: spacing.md }}
         ListEmptyComponent={
