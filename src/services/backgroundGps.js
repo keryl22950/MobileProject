@@ -64,7 +64,7 @@ export function startBackgroundGps(onTrack, onError) {
         showsBackgroundLocationIndicator: true,
         foregroundService: {
           notificationTitle: 'Suivi GPS en cours',
-          notificationBody: 'Ouvre ChallengeApp pour arrêter l’enregistrement du parcours.',
+          notificationBody: 'Ouvre Ascent pour arrêter l’enregistrement du parcours.',
           killServiceOnDestroy: true,
         },
       });

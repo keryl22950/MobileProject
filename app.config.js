@@ -2,10 +2,10 @@ const IS_DEV = process.env.APP_VARIANT === 'development';
 
 module.exports = {
     expo: {
-        name: IS_DEV ? 'ChallengeApp (Dev)' : 'ChallengeApp',
+        name: IS_DEV ? 'Ascent (Dev)' : 'Ascent',
         slug: 'challenge-app',
         scheme: 'challengeapp',
-        version: '1.3.1',
+        version: '1.3.2',
         icon: './assets/icon.png',
         orientation: 'portrait',
         splash: { backgroundColor: '#101827' },
@@ -26,7 +26,7 @@ module.exports = {
         },
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
-            versionCode: 3,
+            versionCode: 4,
             permissions: [
                 'ACCESS_FINE_LOCATION',
                 'ACCESS_COARSE_LOCATION',

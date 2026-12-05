@@ -1,10 +1,10 @@
-﻿# Compte rendu et feuille de route — ChallengeApp
+﻿# Compte rendu et feuille de route — Ascent
 
 > Référence consolidée le 24 novembre 2026, à partir de `COMPTERENDU.md` (revue du 23 novembre, base `4efc9a4`, complétée après déploiement) et de `compte-rendu-projet.md` (revue du 12 octobre, base `c1868f2`). Code relu à partir de `38a9c48`. Les constats anciens corrigés sont distingués des travaux restants. Le fichier du 15 octobre affiché dans un onglet de l’éditeur n’est pas présent sur disque.
 
 ## Application et architecture
 
-ChallengeApp permet à des proches de se challenger dans des groupes : événements ponctuels ou récurrents, objectifs chiffrés et dynamiques, classements en temps réel et discussion. Une activité peut être saisie dans un challenge, enregistrée via QuickLog et le GPS au premier plan, ou importée depuis Health Connect sur Android.
+Ascent permet à des proches de se challenger dans des groupes : événements ponctuels ou récurrents, objectifs chiffrés et dynamiques, classements en temps réel et discussion. Une activité peut être saisie dans un challenge, enregistrée via QuickLog et le GPS au premier plan, ou importée depuis Health Connect sur Android.
 
 La navigation comprend 21 écrans. Les services séparent notamment Firebase, les groupes, les événements, les challenges, les activités, les comptes, la pagination et les intégrations natives. Le contexte d’authentification gère l’UID et le pseudo. Les calculs GPS sont dans `src/utils/geo.js`.
 
@@ -154,7 +154,7 @@ Le lint, 44 tests locaux, 18 tests Auth/Firestore sur émulateur et les exports 
 
 - [x] Élargir le catalogue des activités et regrouper les choix par catégorie. Health Connect utilise la distance pour les sports en kilomètres et la durée pour les sports chronométrés.
 - [x] Enregistrer dès l’arrêt du GPS et attribuer les activités aux challenges compatibles par type, unité et période de réalisation. Une saisie dans un challenge personnalisé reste liée à ce challenge. La copie locale permet de reprendre après une coupure.
-- [x] Avec l’accord de l’utilisateur, synchroniser les nouvelles séances Health Connect à l’ouverture. Une séance déjà importée ou déjà capturée par le GPS ChallengeApp ne contribue pas une seconde fois. L’accueil montre la dernière activité enregistrée avec ses informations et ses challenges.
+- [x] Avec l’accord de l’utilisateur, synchroniser les nouvelles séances Health Connect à l’ouverture. Une séance déjà importée ou déjà capturée par le GPS intégré ne contribue pas une seconde fois. L’accueil montre la dernière activité enregistrée avec ses informations et ses challenges.
 - [x] Afficher les pas du jour et permettre la saisie manuelle. Après activation de la synchronisation des pas, un seul total agrégé par journée terminée est enregistré à l’ouverture suivante. Il est attribué à la période qui contient la fin de la journée. L’autorisation Android `READ_STEPS` nécessite l’APK 1.3.0.
 - [ ] Valider sur téléphone l’arrêt GPS, le récapitulatif au retour à l’accueil, l’import d’une séance chronométrée et la synchronisation des pas après changement de jour.
 
