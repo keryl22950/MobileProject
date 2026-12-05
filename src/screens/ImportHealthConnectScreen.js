@@ -6,7 +6,7 @@ import { ensureHealthConnectReady, readRecentSessions } from '../services/health
 import { findChallengesForSession } from '../services/quickLog';
 import { savePendingActivity } from '../services/pendingActivities';
 import { getImportedExternalIds } from '../services/users';
-import { CHALLENGE_PRESETS } from '../data/presets';
+import { getPreset, parseActivityValue, suggestedHealthValue } from '../data/presets';
 import Screen from '../components/Screen';
 
 const distanceLabels = {
@@ -14,11 +14,6 @@ const distanceLabels = {
   laps: 'Distance calculée à partir des tours',
   aggregate: 'Distance estimée par Health Connect',
 };
-
-function importDistance(text) {
-  const km = Number(text.trim().replace(',', '.'));
-  return Number.isFinite(km) && km > 0 ? Number(km.toFixed(2)) : 0;
-}
 
 async function loadImportHistory(uid, options) {
   const history = await readRecentSessions(options);
@@ -89,7 +84,7 @@ export default function ImportHealthConnectScreen() {
       if (parts.length === 0) parts.push("Tu n'es dans aucun groupe pour l'instant.");
 
       Alert.alert(
-        `Importer ${value} km ?`,
+        `Importer ${value} ${preset.unit} ?`,
         parts.join('\n\n') + '\n\nDans tous les cas, la séance est ajoutée à ton profil.',
         [
           { text: 'Annuler', style: 'cancel' },
@@ -194,11 +189,12 @@ export default function ImportHealthConnectScreen() {
         contentContainerStyle={{ gap: spacing.sm }}
         ListEmptyComponent={<Text style={styles.empty}>{emptyMessage}</Text>}
         renderItem={({ item }) => {
-          const preset = CHALLENGE_PRESETS.find((p) => p.id === item.presetId);
+          const preset = getPreset(item.presetId);
           if (!preset) return null;
-          const text = manual[item.id] ?? item.distanceKm?.toFixed(2)?.replace('.', ',') ?? '';
-          const km = importDistance(text);
-          const canImport = !expanding && !importingId && km > 0;
+          const suggested = suggestedHealthValue(item, preset);
+          const text = manual[item.id] ?? (suggested > 0 ? String(suggested).replace('.', ',') : '');
+          const value = Number(parseActivityValue(text, preset.unit).toFixed(2));
+          const canImport = !expanding && !importingId && value > 0;
           return (
             <View style={styles.row}>
               <Text style={styles.icon}>{preset.icon}</Text>
@@ -212,13 +208,15 @@ export default function ImportHealthConnectScreen() {
                   {' · '}
                   {item.durationMin} min
                   {' · '}
-                  {distanceLabels[item.distanceMethod] || 'Distance non transmise'}
+                  {preset.unit === 'km'
+                    ? distanceLabels[item.distanceMethod] || 'Distance non transmise'
+                    : 'Durée détectée'}
                 </Text>
                 <TextInput
-                  accessibilityLabel="Distance en kilomètres"
+                  accessibilityLabel={`Valeur en ${preset.unit}`}
                   style={styles.input}
                   keyboardType="decimal-pad"
-                  placeholder="Distance en km"
+                  placeholder={`Valeur en ${preset.unit}`}
                   placeholderTextColor={colors.muted}
                   value={text}
                   editable={!importingId && !expanding}
@@ -228,7 +226,7 @@ export default function ImportHealthConnectScreen() {
               {importingId === item.id ? (
                 <ActivityIndicator color={colors.primary} />
               ) : (
-                <Pressable onPress={() => handleImport(item, preset, km)} disabled={!canImport}>
+                <Pressable onPress={() => handleImport(item, preset, value)} disabled={!canImport}>
                   <Text style={[styles.action, !canImport && { opacity: 0.4 }]}>Importer</Text>
                 </Pressable>
               )}

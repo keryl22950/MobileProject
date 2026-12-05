@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { CHALLENGE_PRESETS } from '../data/presets';
 import {
   initialize,
   requestPermission,
@@ -12,21 +13,13 @@ import {
 // Types d'exercice Health Connect → nos presets. On lit les valeurs depuis
 // ExerciseType (ce sont des nombres) et on ignore les noms qui n'existeraient
 // pas dans ta version de la librairie.
-const TYPE_NAMES_TO_PRESET = [
-  ['RUNNING', 'running'],
-  ['RUNNING_TREADMILL', 'running'],
-  ['BIKING', 'cycling'],
-  ['BIKING_STATIONARY', 'cycling'],
-  ['SWIMMING_POOL', 'swimming'],
-  ['SWIMMING_OPEN_WATER', 'swimming'],
-  ['SKIING', 'skiing'],
-];
-
-const TYPE_TO_PRESET = {};
-TYPE_NAMES_TO_PRESET.forEach(([name, presetId]) => {
-  const value = ExerciseType?.[name];
-  if (value !== undefined) TYPE_TO_PRESET[value] = presetId;
-});
+const typeToPreset = new Map(
+  CHALLENGE_PRESETS.flatMap((preset) =>
+    (preset.healthTypes ?? []).flatMap((name) =>
+      ExerciseType?.[name] === undefined ? [] : [[ExerciseType[name], preset]]
+    )
+  )
+);
 
 const SOURCE_LABELS = {
   'com.garmin.android.apps.connectmobile': 'Garmin Connect',
@@ -206,9 +199,9 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
   let distances = [];
   let distanceReadFailed = false;
   const importable = exercises.filter(
-    (entry) => TYPE_TO_PRESET[entry.exerciseType] && Date.parse(entry.endTime) > Date.parse(entry.startTime)
+    (entry) => typeToPreset.has(entry.exerciseType) && Date.parse(entry.endTime) > Date.parse(entry.startTime)
   );
-  if (hasDistance && importable.length > 0) {
+  if (hasDistance && importable.some((entry) => typeToPreset.get(entry.exerciseType).unit === 'km')) {
     try {
       distances = await readAllRecords('Distance', dateFilter(since, now));
     } catch {
@@ -218,16 +211,17 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
 
   const sessions = [];
   for (const s of importable) {
+    const preset = typeToPreset.get(s.exerciseType);
     const start = new Date(s.startTime);
     const end = new Date(s.endTime);
     const origin = s.metadata?.dataOrigin;
-    let distanceKm = sessionDistance(start, end, origin, distances);
+    let distanceKm = preset.unit === 'km' ? sessionDistance(start, end, origin, distances) : null;
     let distanceMethod = distanceKm === null ? null : 'records';
-    if (distanceKm === null) {
+    if (preset.unit === 'km' && distanceKm === null) {
       distanceKm = distanceFromLaps(s.laps, start.getTime(), end.getTime());
       if (distanceKm !== null) distanceMethod = 'laps';
     }
-    if (distanceKm === null && hasDistance && origin) {
+    if (preset.unit === 'km' && distanceKm === null && hasDistance && origin) {
       try {
         // Une lecture agrégée sur la seule application de la séance évite
         // d’ajouter les déplacements quotidiens enregistrés par d’autres apps.
@@ -247,11 +241,12 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
     }
     sessions.push({
       id: s.metadata?.id || s.startTime,
-      presetId: TYPE_TO_PRESET[s.exerciseType],
+      presetId: preset.id,
+      unit: preset.unit,
       origin,
       startTime: start,
       endTime: end,
-      durationMin: Math.round((end - start) / 60000),
+      durationMin: Math.max(0.01, Number(((end - start) / 60000).toFixed(2))),
       distanceKm,
       distanceMethod,
       sourceLabel: SOURCE_LABELS[origin] || 'Autre application',
@@ -269,12 +264,14 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
   const unique = clusters.reverse().map((entries) => {
     const [first] = entries;
     const representative = entries.find((entry) => entry.distanceKm !== null) || first;
-    const { presetId, sourceLabel, distanceKm, distanceMethod, durationMin } = representative;
+    const { presetId, unit, sourceLabel, distanceKm, distanceMethod, durationMin } = representative;
     return {
       id: first.id,
       recordIds: [...new Set(entries.map((entry) => entry.id))],
       startTime: first.startTime,
+      endTime: representative.endTime,
       presetId,
+      unit,
       sourceLabel,
       distanceKm,
       distanceMethod,
@@ -284,6 +281,6 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
   return {
     sessions: unique,
     incomplete,
-    distancesUnavailable: distanceReadFailed && unique.some((s) => s.distanceKm === null),
+    distancesUnavailable: distanceReadFailed && unique.some((s) => s.unit === 'km' && s.distanceKm === null),
   };
 }

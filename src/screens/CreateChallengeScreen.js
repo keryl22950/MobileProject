@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, Alert, ActivityIndicator } from 'react-native';
 import { colors, spacing } from '../theme';
-import { CHALLENGE_PRESETS } from '../data/presets';
+import { CHALLENGE_PRESETS, parseActivityValue } from '../data/presets';
+import PresetPicker from '../components/PresetPicker';
 import { useAuth } from '../context/AuthContext';
 import { createChallenge } from '../services/challenges';
 
@@ -20,8 +21,8 @@ export default function CreateChallengeScreen({ navigation, route }) {
   }
 
   async function handleCreate() {
-    const numericTarget = Number(target);
-    if (!numericTarget || numericTarget <= 0) {
+    const numericTarget = parseActivityValue(target, selectedPreset.unit);
+    if (!numericTarget) {
       Alert.alert('Objectif invalide', 'Indique un objectif numérique supérieur à 0.');
       return;
     }
@@ -52,21 +53,7 @@ export default function CreateChallengeScreen({ navigation, route }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: spacing.md, gap: spacing.lg }}>
-      <View>
-        <Text style={styles.sectionTitle}>Type de challenge</Text>
-        <View style={styles.grid}>
-          {CHALLENGE_PRESETS.map((preset) => (
-            <Pressable
-              key={preset.id}
-              onPress={() => handleSelectPreset(preset)}
-              style={[styles.presetItem, selectedPreset.id === preset.id && styles.presetItemSelected]}
-            >
-              <Text style={styles.presetIcon}>{preset.icon}</Text>
-              <Text style={styles.presetLabel}>{preset.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+      <PresetPicker selected={selectedPreset.id} onSelect={handleSelectPreset} allowCustom />
 
       {isCustom && (
         <View>
@@ -102,19 +89,6 @@ export default function CreateChallengeScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   sectionTitle: { color: colors.text, fontSize: 15, fontWeight: '600', marginBottom: spacing.sm },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  presetItem: {
-    width: '30%',
-    alignItems: 'center',
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    paddingVertical: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  presetItemSelected: { borderColor: colors.primary, backgroundColor: '#1c1f3a' },
-  presetIcon: { fontSize: 26, marginBottom: 4 },
-  presetLabel: { color: colors.text, fontSize: 12, textAlign: 'center' },
   input: {
     backgroundColor: colors.card,
     borderRadius: 10,

@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, Alert } from 'react-native';
 import { colors, spacing } from '../theme';
-import { CHALLENGE_PRESETS } from '../data/presets';
+import { parseActivityValue } from '../data/presets';
+import PresetPicker from '../components/PresetPicker';
 import GpsBackgroundOption from '../components/GpsBackgroundOption';
 import RouteMap from '../components/RouteMap';
 import { useForegroundGps } from '../hooks/useForegroundGps';
@@ -10,8 +11,6 @@ import { findActiveChallengesForPreset } from '../services/quickLog';
 import Screen from '../components/Screen';
 import { createActivityId } from '../services/activities';
 import { savePendingActivity } from '../services/pendingActivities';
-
-const QUICK_PRESETS = CHALLENGE_PRESETS.filter((p) => p.id !== 'custom');
 
 export default function QuickLogScreen({ navigation }) {
   const { uid, displayName } = useAuth();
@@ -82,14 +81,7 @@ export default function QuickLogScreen({ navigation }) {
       <Screen style={styles.container}>
         <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}>
           <Text style={styles.sectionTitle}>Quel type d'activité ?</Text>
-          <View style={styles.grid}>
-            {QUICK_PRESETS.map((p) => (
-              <Pressable key={p.id} style={styles.presetItem} onPress={() => handleSelectPreset(p)}>
-                <Text style={styles.presetIcon}>{p.icon}</Text>
-                <Text style={styles.presetLabel}>{p.label}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <PresetPicker onSelect={handleSelectPreset} />
         </ScrollView>
       </Screen>
     );
@@ -180,7 +172,7 @@ export default function QuickLogScreen({ navigation }) {
             />
             <Pressable
               style={[styles.smallButton, styles.buttonPrimary]}
-              onPress={() => handleSave(Number(manualValue))}
+              onPress={() => handleSave(parseActivityValue(manualValue, preset.unit))}
               disabled={saving}
             >
               {saving ? (

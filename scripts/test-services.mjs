@@ -399,7 +399,7 @@ async function healthService(hasDistance, readPage, aggregate = () => ({ DISTANC
       initialize: async () => true,
       getSdkStatus: async () => 3,
       SdkAvailabilityStatus: { SDK_AVAILABLE: 3 },
-      ExerciseType: { RUNNING: 1 },
+      ExerciseType: { RUNNING: 1, YOGA: 2 },
       requestPermission: async () => [
         { recordType: 'ExerciseSession' },
         ...(hasDistance ? [{ recordType: 'Distance' }] : []),
@@ -450,6 +450,26 @@ test('Avec permission Distance, la distance est chargée en kilomètres', async 
   const { sessions } = await api.readRecentSessions(await api.ensureHealthConnectReady());
   assert.equal(sessions[0].distanceKm, 5);
   assert.deepEqual(calls, ['ExerciseSession', 'Distance']);
+});
+
+test('Un cours de yoga utilise sa durée et ne lit aucun relevé de distance', async () => {
+  const { api, calls } = await healthService(true, () => ({
+    records: [
+      {
+        exerciseType: 2,
+        startTime: '2026-11-24T08:00:00Z',
+        endTime: '2026-11-24T08:32:30Z',
+        metadata: { id: 'yoga' },
+      },
+    ],
+  }));
+  const { sessions } = await api.readRecentSessions({ hasDistance: true });
+  const { getPreset, suggestedHealthValue, parseActivityValue } = await loadService('../data/presets.js', {});
+  assert.equal(sessions[0].presetId, 'yoga');
+  assert.equal(suggestedHealthValue(sessions[0], getPreset('yoga')), 32.5);
+  assert.equal(parseActivityValue('4500', 'pas'), 4500);
+  assert.equal(parseActivityValue('4,5', 'pas'), 0);
+  assert.deepEqual(calls, ['ExerciseSession']);
 });
 
 test('Une séance utilise une seule source de distance et ignore ses relevés qui se recouvrent', async () => {

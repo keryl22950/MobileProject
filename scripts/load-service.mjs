@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SourceTextModule, SyntheticModule } from 'node:vm';
+import { posix } from 'node:path';
 
 export async function loadService(file, dependencies) {
   const source = await readFile(new URL(`../src/services/${file}`, import.meta.url), 'utf8');
@@ -8,7 +9,9 @@ export async function loadService(file, dependencies) {
   await module.link(async (name) => {
     const values =
       dependencies[name] ??
-      (name.startsWith('./') ? await loadService(name.slice(2) + '.js', dependencies) : undefined);
+      (name.startsWith('.')
+        ? await loadService(posix.join(posix.dirname(file), name) + '.js', dependencies)
+        : undefined);
     assert.ok(values, `Missing dependency: ${name}`);
     return new SyntheticModule(Object.keys(values), function () {
       for (const [key, value] of Object.entries(values)) this.setExport(key, value);
