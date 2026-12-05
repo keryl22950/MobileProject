@@ -15,7 +15,7 @@ function pad(n) {
   return String(n).padStart(2, '0');
 }
 
-export default function Countdown({ target, label, warnOnDeadline = false }) {
+export default function Countdown({ target, label, warnOnDeadline = false, compact = false }) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -28,6 +28,18 @@ export default function Countdown({ target, label, warnOnDeadline = false }) {
   const ended = diff <= 0;
   const warningStyle = warnOnDeadline && diff <= deadlineWarningMs && styles.warning;
   const { days, hours, minutes, seconds } = splitDuration(diff);
+
+  if (compact) {
+    const time = `${days ? `${days} j ` : ''}${pad(hours)} h ${pad(minutes)} min ${pad(seconds)} s`;
+    return (
+      <View style={styles.compactContainer}>
+        {label && <Text style={styles.compactLabel}>{label}</Text>}
+        <Text style={[styles.compactValue, ended ? styles.compactEnded : warningStyle]}>
+          {ended ? 'Terminé' : time}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -71,5 +83,16 @@ const styles = StyleSheet.create({
   unit: { color: colors.muted, fontSize: 11, marginTop: -4 },
   sep: { color: colors.text, fontSize: 30, fontWeight: '800', marginBottom: 6 },
   ended: { color: colors.muted, fontSize: 22, fontWeight: '700' },
+  compactContainer: { alignItems: 'flex-end' },
+  compactLabel: { color: colors.muted, fontSize: 12, textAlign: 'right' },
+  compactValue: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
+    marginTop: 4,
+  },
+  compactEnded: { color: colors.muted },
   warning: { color: colors.warning },
 });

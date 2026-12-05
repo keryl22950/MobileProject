@@ -4,17 +4,16 @@ import { colors, spacing } from '../theme';
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToGroup, subscribeToMembers, leaveGroup } from '../services/groups';
-import { subscribeToEvents, getCurrentPeriod, deleteEvent } from '../services/events';
+import { subscribeToEvents, deleteEvent } from '../services/events';
 import { useEventFill } from '../hooks/useEventFill';
 import Screen from '../components/Screen';
 
 function EventCard({ groupId, event, isAdmin, onPress, onDelete }) {
-  const { overallPct, allGoalsReached } = useEventFill(groupId, event.id, event);
-  const period = getCurrentPeriod(event);
+  const { overallPct, allGoalsReached, period } = useEventFill(groupId, event.id, event);
   const started = period && !period.notStarted;
 
   let subtitle;
-  if (event.status === 'pending') {
+  if (event.status === 'pending' || !period) {
     subtitle = 'En attente de démarrage';
   } else if (period?.notStarted) {
     subtitle = `Débute le ${period.periodEnd.toLocaleDateString('fr-FR')} à ${period.periodEnd.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;

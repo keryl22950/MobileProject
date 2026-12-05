@@ -3,6 +3,38 @@ import { test } from 'node:test';
 import { loadService } from './load-service.mjs';
 import { planInvitations } from './migrate-group-invitations.mjs';
 
+test('La progression globale moyenne les objectifs dans leurs unités respectives et réserve 100 % à leur réussite', async () => {
+  const { getEventProgress } = await loadService('../utils/eventProgress.js', {});
+  const challenges = [{ id: 'distance' }, { id: 'steps' }];
+  const fills = {
+    distance: { sum: 125, target: 100, reached: true },
+    steps: { sum: 5000, target: 10000, reached: false },
+  };
+
+  assert.deepEqual(getEventProgress(challenges, {}), { overallPct: 0, reachedCount: 0, allGoalsReached: false });
+  assert.deepEqual(getEventProgress(challenges, fills), { overallPct: 75, reachedCount: 1, allGoalsReached: false });
+  fills.steps.sum = 9999;
+  assert.deepEqual(getEventProgress(challenges, fills), { overallPct: 99, reachedCount: 1, allGoalsReached: false });
+  fills.steps = { sum: 10000, target: 10000, reached: true };
+  assert.deepEqual(getEventProgress(challenges, fills), { overallPct: 100, reachedCount: 2, allGoalsReached: true });
+});
+
+test('Le marqueur gravit tout le sentier et se place au sommet à 100 %', async () => {
+  const { getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
+  const start = getMountainTrail(300, 180, 0);
+  const near = getMountainTrail(300, 180, 97);
+  const end = getMountainTrail(300, 180, 100);
+
+  assert.ok(start.sections.every(({ traveled }) => traveled === 0));
+  assert.deepEqual(start.marker, start.sections[0].start);
+  assert.ok(near.marker.y > near.summit.y && near.marker.y < start.marker.y);
+  const distance = near.sections.reduce((sum, section) => sum + section.length, 0);
+  const traveled = near.sections.reduce((sum, section) => sum + section.traveled, 0);
+  assert.ok(Math.abs(traveled / distance - 0.97) < 1e-10);
+  assert.ok(end.sections.every(({ traveled, length }) => traveled === length));
+  assert.deepEqual(end.marker, end.summit);
+});
+
 test('Le GPS en arrière-plan ne mesure qu’une fois chaque point et arrête la collecte', async () => {
   let task;
   let persisted = null;
