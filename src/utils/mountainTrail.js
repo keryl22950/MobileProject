@@ -1,5 +1,5 @@
 // Coordinates in the artwork's frame, from the foothill to the summit.
-const trail = [
+const fixedTrail = [
   [0.112, 0.875],
   [0.268, 0.771],
   [0.213, 0.659],
@@ -10,9 +10,36 @@ const trail = [
   [0.666, 0.172],
 ];
 
-export function getMountainTrail(width, height, percent) {
+function interpolate(start, end, fraction) {
+  return { x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction };
+}
+
+function roundCorners(points) {
+  const rounded = [points[0]];
+  points.slice(1, -1).forEach((corner, index) => {
+    const previous = points[index];
+    const next = points[index + 2];
+    const incoming = Math.hypot(previous.x - corner.x, previous.y - corner.y);
+    const outgoing = Math.hypot(next.x - corner.x, next.y - corner.y);
+    if (!incoming || !outgoing) return;
+
+    // Cut back along both legs by the same distance to join them tangentially.
+    const radius = Math.min(incoming, outgoing) * 0.42;
+    const entry = interpolate(corner, previous, radius / incoming);
+    const exit = interpolate(corner, next, radius / outgoing);
+    rounded.push(entry);
+    for (let sample = 1; sample <= 6; sample += 1) {
+      const t = sample / 6;
+      rounded.push(interpolate(interpolate(entry, corner, t), interpolate(corner, exit, t), t));
+    }
+  });
+  rounded.push(points.at(-1));
+  return rounded;
+}
+
+export function getMountainTrail(width, height, percent, waypoints = fixedTrail) {
   const progress = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0;
-  const points = trail.map(([x, y]) => ({ x: x * width, y: y * height }));
+  const points = roundCorners(waypoints.map(([x, y]) => ({ x: x * width, y: y * height })));
   const segments = points.slice(1).map((end, index) => {
     const start = points[index];
     const dx = end.x - start.x;
@@ -33,5 +60,6 @@ export function getMountainTrail(width, height, percent) {
     return { ...segment, traveled };
   });
 
-  return { sections, marker, summit: points.at(-1) };
+  const summit = points.at(-1);
+  return { sections, marker: progress === 100 ? summit : marker, summit };
 }

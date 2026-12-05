@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
 import { getMountainTrail } from '../utils/mountainTrail';
+import { createMountainTerrain } from '../utils/mountainTerrain';
 import Countdown from './Countdown';
 
 const artwork = require('../../assets/event-mountain.png');
@@ -26,11 +27,48 @@ function TrailSection({ section, length, color, thickness }) {
   );
 }
 
-export default function MountainProgress({ percent, reachedCount, goalCount, deadline, countdownLabel }) {
+function MountainRelief({ faces, width, height }) {
+  return faces.map(({ x, y, left, right, baseY, color }, index) => {
+    const triangleHeight = Math.abs(baseY - y) * height;
+    const verticalBorder =
+      y < baseY
+        ? { borderBottomWidth: triangleHeight, borderBottomColor: color }
+        : { borderTopWidth: triangleHeight, borderTopColor: color };
+    return (
+      <View
+        key={index}
+        style={[
+          styles.face,
+          {
+            left: left * width,
+            top: Math.min(y, baseY) * height,
+            borderLeftWidth: (x - left) * width,
+            borderRightWidth: (right - x) * width,
+            ...verticalBorder,
+          },
+        ]}
+      />
+    );
+  });
+}
+
+export default function MountainProgress({
+  percent,
+  reachedCount,
+  goalCount,
+  deadline,
+  countdownLabel,
+  terrainSeed,
+  periodIndex,
+}) {
   const [size, setSize] = useState(null);
+  const terrain = useMemo(
+    () => (terrainSeed ? createMountainTerrain(terrainSeed, periodIndex) : null),
+    [terrainSeed, periodIndex]
+  );
   const reached = goalCount > 0 && reachedCount === goalCount;
   const accent = reached ? colors.success : colors.primary;
-  const trail = size ? getMountainTrail(size.width, size.height, percent) : null;
+  const trail = size ? getMountainTrail(size.width, size.height, percent, terrain?.waypoints) : null;
 
   function measure({
     nativeEvent: {
@@ -61,7 +99,11 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Image source={artwork} style={styles.artwork} resizeMode="stretch" />
+        {terrain ? (
+          size && <MountainRelief faces={terrain.faces} width={size.width} height={size.height} />
+        ) : (
+          <Image source={artwork} style={styles.artwork} resizeMode="stretch" />
+        )}
         {trail && (
           <>
             {trail.sections.map((section, index) => (
@@ -121,6 +163,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   artwork: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  face: {
+    position: 'absolute',
+    width: 0,
+    height: 0,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+  },
   flag: { position: 'absolute', height: 22, borderLeftWidth: 2 },
   flagCloth: { width: 15, height: 8, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
   halo: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: '#EDF3FF30' },

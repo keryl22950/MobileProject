@@ -35,6 +35,39 @@ test('Le marqueur gravit tout le sentier et se place au sommet à 100 %', async 
   assert.deepEqual(end.marker, end.summit);
 });
 
+test('Le sentier arrondit les lacets sans déplacer le départ ni le sommet', async () => {
+  const { getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
+  const waypoints = [[0.1, 0.9], [0.8, 0.6], [0.5, 0.3]];
+  const start = getMountainTrail(100, 100, -1, waypoints);
+  const end = getMountainTrail(100, 100, 104, waypoints);
+
+  assert.deepEqual(start.marker, { x: 10, y: 90 });
+  assert.ok(start.sections.length > waypoints.length);
+  assert.ok(start.sections.every(({ start: point }) => point.x !== 80 || point.y !== 60));
+  assert.deepEqual(end.marker, { x: 50, y: 30 });
+});
+
+test('Le relief récurrent est stable par période et son sentier reste sur la montagne', async () => {
+  const { createMountainTerrain } = await loadService('../utils/mountainTerrain.js', {});
+  const first = createMountainTerrain('group/event/2026-12-05', 0);
+  const second = createMountainTerrain('group/event/2026-12-12', 1);
+  assert.deepEqual(first, createMountainTerrain('group/event/2026-12-05', 0));
+  assert.notDeepEqual(first, createMountainTerrain('group/other-event/2026-12-05', 0));
+  assert.ok(first.waypoints.at(-1)[0] - second.waypoints.at(-1)[0] >= 0.09);
+
+  for (const terrain of [first, second]) {
+    const peak = terrain.faces[3];
+    assert.deepEqual(terrain.waypoints.at(-1), [peak.x, peak.y]);
+    assert.ok(terrain.faces.every(({ x, left, right }) => left <= x && x <= right));
+    for (const [index, [x, y]] of terrain.waypoints.entries()) {
+      const depth = (y - peak.y) / (peak.baseY - peak.y);
+      assert.ok(x >= peak.x + (peak.left - peak.x) * depth);
+      assert.ok(x <= peak.x + (peak.right - peak.x) * depth);
+      if (index > 0) assert.ok(y < terrain.waypoints[index - 1][1]);
+    }
+  }
+});
+
 test('Le GPS en arrière-plan ne mesure qu’une fois chaque point et arrête la collecte', async () => {
   let task;
   let persisted = null;
