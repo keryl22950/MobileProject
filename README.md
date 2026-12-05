@@ -136,9 +136,11 @@ Ne publier l’annonce qu’après avoir testé le lien et rendu le build dispon
 Exemple de version : `1.2.0` pour remplacer le runtime `1.1.0` ; aucun lien fictif n’est
 configuré par défaut. Les clients peuvent lire une annonce, mais jamais la modifier.
 
-Le bandeau natif invite à installer par-dessus l’application actuelle, sans désinstallation,
-pour préserver le compte anonyme. Sur Android, conserver le même identifiant d’application
-et la même clé de signature. Le lien iPhone ne dispense pas des exigences de distribution Apple.
+Le bandeau « Installation requise » ouvre le lien de téléchargement ou de distribution.
+Sur Android, il indique d’installer l’APK par-dessus l’application actuelle, puis
+d’appuyer sur « Ouvrir » pour la relancer. Conserver le même identifiant d’application
+et la même clé de signature permet de garder le compte anonyme. Le lien iPhone ne
+dispense pas des exigences de distribution Apple.
 Une annonce absente, invalide ou inaccessible ne bloque pas l’application. Supprimer le document
 retire l’annonce. Il faut diffuser ce code aux anciens runtimes **avant** de compter sur ce bandeau.
 

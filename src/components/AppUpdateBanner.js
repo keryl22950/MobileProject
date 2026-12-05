@@ -41,6 +41,8 @@ export default function AppUpdateBanner() {
 
   const native = newerNativeRelease(release, Updates.runtimeVersion);
   if (!enabled || (!native && !isUpdateAvailable && !isUpdatePending && !isDownloading)) return null;
+  const actionBusy = busy || (!native && isDownloading);
+  const isAndroid = Platform.OS === 'android';
 
   async function run(action) {
     if (lock.current) return;
@@ -86,23 +88,25 @@ export default function AppUpdateBanner() {
       }}
     >
       <Text style={{ color: colors.text, fontWeight: '700' }}>
-        {native ? `Nouvelle version ${native.version}` : 'Mise à jour disponible'}
+        {native ? `Mise à jour ${native.version} · Installation requise` : 'Mise à jour disponible'}
       </Text>
       <Text style={{ color: colors.muted }}>
         {native
-          ? Platform.OS === 'android'
-            ? 'Cette version nécessite de télécharger un nouvel APK. Installe-le par-dessus l’application actuelle, sans la désinstaller, pour conserver ton compte.'
-            : 'Cette version nécessite une nouvelle installation via le lien de distribution iPhone. Ne supprime pas l’application actuelle pour conserver ton compte.'
+          ? isAndroid
+            ? 'Télécharge le nouvel APK et installe-le par-dessus l’application actuelle pour garder ton compte. Après l’installation, appuie sur « Ouvrir » pour reprendre.'
+            : 'Installe la nouvelle version depuis le lien ci-dessous pour garder ton compte, puis rouvre l’application.'
           : isUpdatePending
             ? 'La mise à jour est prête. Un redémarrage suffit, sans réinstallation.'
             : 'Des améliorations sont disponibles, sans réinstaller l’application.'}
       </Text>
-      <Pressable accessibilityRole="button" disabled={busy || isDownloading} onPress={handlePress}>
+      <Pressable accessibilityRole={native ? 'link' : 'button'} disabled={actionBusy} onPress={handlePress}>
         <Text style={{ color: colors.primary, fontWeight: '700' }}>
-          {busy || isDownloading
+          {actionBusy
             ? 'Patiente…'
             : native
-              ? 'Ouvrir le lien d’installation'
+              ? isAndroid
+                ? 'Télécharger le nouvel APK'
+                : 'Ouvrir le lien d’installation'
               : isUpdatePending
                 ? 'Redémarrer et appliquer'
                 : 'Télécharger la mise à jour'}
