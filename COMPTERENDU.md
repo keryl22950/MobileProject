@@ -138,3 +138,14 @@ Validation du 26 novembre : lint et 21 tests locaux réussis ; les tests de règ
 - Aucun déploiement Firebase, build EAS, publication OTA ou test sur téléphone effectué pendant cette revue.
 
 Recette avant distribution : créer et rejoindre un groupe, saisir une activité, vérifier profil et classement, échanger plus de 200 messages, tester les permissions Health Connect, puis vérifier sur iOS le parcours de base et l’absence du bouton d’import Android.
+
+### Déploiements et recette restante — 5 décembre 2026
+
+Le runtime Android preview 1.2.0 reçoit le correctif des distances Health Connect, les invitations directes, le classement de fin de période et les badges et séries du profil. Le runtime Android preview 1.1.0 reçoit le bandeau qui annonce le nouvel APK. Les deux manifestes Expo ont été vérifiés. [Mise à jour 1.2.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/17bc6ba7-95e9-4843-bbf6-7b9d510dd8ff) · [Bandeau 1.1.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/67758f72-0da2-47c6-8d6b-fb7b0d95b9c0)
+
+Le lint, 44 tests locaux, 18 tests Auth/Firestore sur émulateur et les exports Android et iOS ont réussi. L’audit npm des dépendances de production ne signale plus d’alerte critique après la mise à jour des dépendances indirectes. Les alertes hautes et modérées restent à traiter.
+
+- [ ] Sur Android 1.2.0, télécharger et appliquer la mise à jour, puis comparer la distance d’une course qui posait problème à celle affichée par l’application de la montre. Vérifier la saisie manuelle si la source ne transmet aucune distance.
+- [ ] Avec deux comptes, envoyer puis accepter une invitation directe, vérifier le résultat d’un challenge terminé et récupérer un profil lié par e-mail sur un autre téléphone.
+- [ ] Vérifier le GPS écran verrouillé et la reprise d’une activité après une coupure réseau. Tester le bandeau de mise à niveau sur un APK 1.1.0 encore installé.
+- [ ] Confirmer que les anciens testeurs ont migré avant d’activer les groupes privés. Les fonctions de nettoyage restent liées à la décision sur Blaze et les essais iPhone à un build signé.
