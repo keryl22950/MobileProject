@@ -117,7 +117,7 @@ function sameSession(a, b) {
   );
 }
 
-export async function ensureHealthConnectReady() {
+export async function ensureHealthConnectReady({ allowStepsOnly = false } = {}) {
   if (Platform.OS !== 'android') {
     throw new Error("L'import depuis une montre est disponible uniquement sur Android pour l'instant.");
   }
@@ -131,22 +131,29 @@ export async function ensureHealthConnectReady() {
   const ok = await initialize();
   if (!ok) throw new Error("Impossible d'initialiser Health Connect.");
 
-  const granted = await requestPermission([
-    { accessType: 'read', recordType: 'ExerciseSession' },
-    { accessType: 'read', recordType: 'Distance' },
-  ]);
-  if (!granted.some((p) => p.recordType === 'ExerciseSession')) {
+  const permissions = await getGrantedPermissions();
+  const prior = healthAccess(permissions);
+  const access =
+    (prior.hasExercise && prior.hasDistance) || (allowStepsOnly && prior.hasSteps && !prior.hasExercise)
+      ? prior
+      : healthAccess(
+          await requestPermission([
+            { accessType: 'read', recordType: 'ExerciseSession' },
+            { accessType: 'read', recordType: 'Distance' },
+          ])
+        );
+  if (!access.hasExercise && !allowStepsOnly) {
     throw new Error("Permission refusée : l'accès aux séances d'exercice est nécessaire.");
   }
 
   // Sans la permission Distance, les séances s'affichent mais sans distance : on le signale.
-  return healthAccess(granted);
+  return access;
 }
 
 function healthAccess(granted) {
   const canRead = (type) =>
     granted.some((permission) => permission.recordType === type && permission.accessType !== 'write');
-  return { hasExercise: canRead('ExerciseSession'), hasDistance: canRead('Distance') };
+  return { hasExercise: canRead('ExerciseSession'), hasDistance: canRead('Distance'), hasSteps: canRead('Steps') };
 }
 
 export async function getHealthConnectAccess() {
@@ -158,6 +165,18 @@ export async function getHealthConnectAccess() {
     return healthAccess([]);
   }
   return healthAccess(await getGrantedPermissions());
+}
+
+export async function requestStepsPermission() {
+  const granted = await requestPermission([{ accessType: 'read', recordType: 'Steps' }]);
+  return healthAccess(granted).hasSteps;
+}
+
+export async function readHealthSteps({ start, end }) {
+  if (!(start < end)) return 0;
+  const total = await aggregateRecord({ recordType: 'Steps', ...dateFilter(start, end) });
+  const count = total?.COUNT_TOTAL;
+  return Number.isSafeInteger(count) && count > 0 ? count : 0;
 }
 
 async function readAllRecords(type, filter) {

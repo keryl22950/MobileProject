@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert, Switch } from 'react-native';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
-import { ensureHealthConnectReady, readRecentSessions } from '../services/healthConnect';
+import { ensureHealthConnectReady, readRecentSessions, requestStepsPermission } from '../services/healthConnect';
 import {
   healthAutoSyncEnabledAt,
   newHealthSessions,
@@ -11,6 +11,7 @@ import {
   syncHealthActivities,
 } from '../services/healthAutoSync';
 import { getImportedExternalIds, getRecentProfileActivities } from '../services/users';
+import { readTodaySteps, setStepSyncEnabled, stepSyncEnabledAt } from '../services/stepSync';
 import { getPreset, parseActivityValue, suggestedHealthValue } from '../data/presets';
 import Screen from '../components/Screen';
 
@@ -21,6 +22,7 @@ const distanceLabels = {
 };
 
 async function loadImportHistory(uid, options) {
+  if (options.hasExercise === false) return { empty: true, sessions: [] };
   const history = await readRecentSessions(options);
   if (history.sessions.length === 0) return { ...history, empty: true };
   const [imported, recorded] = await Promise.all([
@@ -43,19 +45,24 @@ export default function ImportHealthConnectScreen() {
   const [history, setHistory] = useState(null);
   const [importingId, setImportingId] = useState(null);
   const [manual, setManual] = useState({});
-  const [hasDistance, setHasDistance] = useState(true);
+  const [access, setAccess] = useState({});
+  const { hasExercise, hasDistance, hasSteps } = access;
   const [days, setDays] = useState(7);
   const [expanding, setExpanding] = useState(false);
   const [autoEnabled, setAutoEnabled] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [stepsEnabled, setStepsEnabled] = useState(false);
+  const [stepsToday, setStepsToday] = useState(null);
   const importLock = useRef(false);
 
   useEffect(() => {
     (async () => {
       try {
-        const ready = await ensureHealthConnectReady();
+        const ready = await ensureHealthConnectReady({ allowStepsOnly: true });
         setAutoEnabled(Boolean(await healthAutoSyncEnabledAt(uid)));
-        setHasDistance(ready.hasDistance);
+        setStepsEnabled(Boolean(await stepSyncEnabledAt(uid)));
+        setAccess(ready);
+        if (ready.hasSteps) setStepsToday(await readTodaySteps().catch(() => null));
         setHistory(await loadImportHistory(uid, ready));
       } catch (err) {
         setError(err?.message || 'Impossible de charger les séances Health Connect.');
@@ -69,12 +76,34 @@ export default function ImportHealthConnectScreen() {
     if (expanding || importingId) return;
     setExpanding(true);
     try {
-      setHistory(await loadImportHistory(uid, { days: 30, hasDistance }));
+      setHistory(await loadImportHistory(uid, { days: 30, hasExercise, hasDistance }));
       setDays(30);
     } catch (err) {
       Alert.alert('Impossible de charger les séances', err.message);
     } finally {
       setExpanding(false);
+    }
+  }
+
+  async function allowSteps() {
+    try {
+      if (!(await requestStepsPermission())) {
+        Alert.alert('Accès aux pas refusé', 'Tu peux l’autoriser dans les réglages Health Connect.');
+        return;
+      }
+      setAccess((previous) => ({ ...previous, hasSteps: true }));
+      setStepsToday(await readTodaySteps());
+    } catch (err) {
+      Alert.alert('Pas indisponibles', err.message);
+    }
+  }
+
+  async function toggleSteps(enabled) {
+    try {
+      await setStepSyncEnabled(uid, enabled);
+      setStepsEnabled(enabled);
+    } catch (err) {
+      Alert.alert('Synchronisation indisponible', err.message);
     }
   }
 
@@ -92,7 +121,8 @@ export default function ImportHealthConnectScreen() {
     setSyncing(true);
     try {
       await syncHealthActivities(uid, displayName);
-      setHistory(await loadImportHistory(uid, { days, hasDistance }));
+      setHistory(await loadImportHistory(uid, { days, hasExercise, hasDistance }));
+      if (hasSteps) setStepsToday(await readTodaySteps().catch(() => null));
     } catch (err) {
       Alert.alert('Synchronisation indisponible', err.message);
     } finally {
@@ -134,62 +164,97 @@ export default function ImportHealthConnectScreen() {
     );
   }
 
-  const emptyMessage = history.incomplete
-    ? 'Aucune nouvelle séance lisible sur cette période.'
-    : history.empty
-      ? `Aucune séance compatible trouvée dans Health Connect sur les ${days} derniers jours.`
-      : 'Toutes les séances trouvées ont déjà été importées.';
+  const emptyMessage = !hasExercise
+    ? 'Autorise les séances dans Health Connect pour les retrouver ici.'
+    : history.incomplete
+      ? 'Aucune nouvelle séance lisible sur cette période.'
+      : history.empty
+        ? `Aucune séance compatible trouvée dans Health Connect sur les ${days} derniers jours.`
+        : 'Toutes les séances trouvées sont déjà dans ton historique.';
   return (
     <Screen style={styles.container}>
-      <Text style={styles.title}>Séances des {days} derniers jours</Text>
-      <Text style={styles.hint}>
-        Elles viennent de Health Connect : active la synchronisation dans l'appli de ta montre (Garmin Connect, Samsung
-        Health…) si ta séance n'apparaît pas.
-      </Text>
-      <View style={styles.syncRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.label}>Synchronisation automatique</Text>
-          <Text style={styles.sub}>
-            Ajoute les nouvelles séances à ton profil et aux challenges compatibles à l’ouverture.
-          </Text>
-        </View>
-        <Switch accessibilityLabel="Synchronisation automatique" value={autoEnabled} onValueChange={toggleSync} />
-      </View>
-      {autoEnabled && (
-        <Pressable accessibilityRole="button" onPress={syncNow} disabled={syncing || expanding || !!importingId}>
-          <Text style={[styles.action, { marginBottom: spacing.sm }]}>
-            {syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}
-          </Text>
-        </Pressable>
-      )}
-      {days === 7 && (
-        <Pressable accessibilityRole="button" onPress={expandHistory} disabled={expanding || syncing || !!importingId}>
-          <Text style={[styles.action, { marginBottom: spacing.md }]}>
-            {expanding ? 'Chargement…' : 'Voir jusqu’à 30 jours'}
-          </Text>
-        </Pressable>
-      )}
-      {!hasDistance && (
-        <Text style={styles.warning}>
-          L’accès aux relevés de distance est désactivé. Tu peux l’autoriser dans les réglages Health Connect de
-          ChallengeApp ou compléter les distances manquantes à la main.
-        </Text>
-      )}
-      {history.incomplete && (
-        <Text style={styles.warning}>
-          Certaines données Health Connect contiennent des horaires invalides. Mets Health Connect à jour ou vérifie les
-          séances dans l’application de ta montre. Tu peux aussi enregistrer l’activité manuellement.
-        </Text>
-      )}
-      {history.distancesUnavailable && (
-        <Text style={styles.warning}>
-          Health Connect n’a pas pu lire certaines distances. Tu peux les saisir manuellement.
-        </Text>
-      )}
       <FlatList
         data={history.sessions}
         keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ gap: spacing.sm }}
+        ListHeaderComponent={
+          <>
+            <View style={styles.syncRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>
+                  {stepsToday === null ? 'Pas' : `${stepsToday.toLocaleString('fr-FR')} pas aujourd’hui`}
+                </Text>
+                <Text style={styles.sub}>
+                  Les pas sont ajoutés à ton profil et aux challenges à la fin de chaque journée.
+                </Text>
+                {!hasSteps && (
+                  <Pressable accessibilityRole="button" onPress={allowSteps}>
+                    <Text style={styles.action}>Autoriser la lecture des pas</Text>
+                  </Pressable>
+                )}
+              </View>
+              {(hasSteps || stepsEnabled) && (
+                <Switch accessibilityLabel="Synchroniser les pas" value={stepsEnabled} onValueChange={toggleSteps} />
+              )}
+            </View>
+            <Text style={styles.title}>Séances des {days} derniers jours</Text>
+            <Text style={styles.hint}>
+              Elles viennent de Health Connect : active la synchronisation dans l'appli de ta montre (Garmin Connect,
+              Samsung Health…) si ta séance n'apparaît pas.
+            </Text>
+            {hasExercise && (
+              <View style={styles.syncRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.label}>Synchronisation automatique</Text>
+                  <Text style={styles.sub}>
+                    Ajoute les nouvelles séances à ton profil et aux challenges compatibles à l’ouverture.
+                  </Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Synchronisation automatique"
+                  value={autoEnabled}
+                  onValueChange={toggleSync}
+                />
+              </View>
+            )}
+            {(autoEnabled || stepsEnabled) && (
+              <Pressable accessibilityRole="button" onPress={syncNow} disabled={syncing || expanding || !!importingId}>
+                <Text style={[styles.action, { marginBottom: spacing.sm }]}>
+                  {syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}
+                </Text>
+              </Pressable>
+            )}
+            {hasExercise && days === 7 && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={expandHistory}
+                disabled={expanding || syncing || !!importingId}
+              >
+                <Text style={[styles.action, { marginBottom: spacing.md }]}>
+                  {expanding ? 'Chargement…' : 'Voir jusqu’à 30 jours'}
+                </Text>
+              </Pressable>
+            )}
+            {hasExercise && !hasDistance && (
+              <Text style={styles.warning}>
+                L’accès aux relevés de distance est désactivé. Tu peux l’autoriser dans les réglages Health Connect de
+                ChallengeApp ou compléter les distances manquantes à la main.
+              </Text>
+            )}
+            {history.incomplete && (
+              <Text style={styles.warning}>
+                Certaines données Health Connect contiennent des horaires invalides. Mets Health Connect à jour ou
+                vérifie les séances dans l’application de ta montre. Tu peux aussi enregistrer l’activité manuellement.
+              </Text>
+            )}
+            {history.distancesUnavailable && (
+              <Text style={styles.warning}>
+                Health Connect n’a pas pu lire certaines distances. Tu peux les saisir manuellement.
+              </Text>
+            )}
+          </>
+        }
         ListEmptyComponent={<Text style={styles.empty}>{emptyMessage}</Text>}
         renderItem={({ item }) => {
           const preset = getPreset(item.presetId);

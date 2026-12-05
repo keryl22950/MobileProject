@@ -5,7 +5,7 @@ module.exports = {
         name: IS_DEV ? 'ChallengeApp (Dev)' : 'ChallengeApp',
         slug: 'challenge-app',
         scheme: 'challengeapp',
-        version: '1.2.0',
+        version: '1.3.0',
         orientation: 'portrait',
         userInterfaceStyle: 'automatic',
         splash: { backgroundColor: '#111827' },
@@ -30,6 +30,7 @@ module.exports = {
                 'ACCESS_COARSE_LOCATION',
                 'android.permission.health.READ_EXERCISE',
                 'android.permission.health.READ_DISTANCE',
+                'android.permission.health.READ_STEPS',
             ],
         },
         plugins: [

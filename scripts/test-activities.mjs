@@ -250,6 +250,19 @@ test('Profil seul et valeurs invalides', async () => {
   assert.equal((await f.get(f.stats)).total, 5);
 });
 
+test('Le même total de pas envoyé deux fois contribue une seule fois au profil et au challenge', async () => {
+  const f = await fixture();
+  const metadata = { presetId: 'steps', label: 'Pas', unit: 'pas', icon: '👣' };
+  await f.api.setDoc(f.api.doc(f.eventRef, 'challenges', 'one'), metadata);
+  const activityId = 'hc_steps_2026-12-05';
+  const args = { ...f.args, ...metadata, activityId, externalId: activityId, value: 6400, autoAssign: true };
+  await assert.rejects(f.service.saveActivity({ ...args, value: 8.5 }), /entier/);
+  const results = await Promise.all([f.service.saveActivity(args), f.service.saveActivity(args)]);
+  assert.deepEqual(results.sort(), [false, true]);
+  assert.equal((await f.get(f.score())).value, 6400);
+  assert.equal((await f.get(f.api.doc(f.db, 'users', f.uid, 'stats', 'steps'))).total, 6400);
+});
+
 test('Une activité sur neuf groupes reprend au lot suivant après une interruption', async () => {
   let transactions = 0;
   const f = await fixture(() => {

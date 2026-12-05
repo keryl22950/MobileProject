@@ -3,6 +3,7 @@ import { getPreset, suggestedHealthValue } from '../data/presets';
 import { getHealthConnectAccess, readRecentSessions } from './healthConnect';
 import { savePendingActivity } from './pendingActivities';
 import { getRecentProfileActivities } from './users';
+import { prepareStepActivities, stepSyncEnabledAt } from './stepSync';
 
 const day = 86_400_000;
 const keyFor = (uid) => `health-auto-sync:${encodeURIComponent(uid)}`;
@@ -68,39 +69,60 @@ export function saveHealthSession({ uid, userName, session, value }) {
   });
 }
 
-async function sync(uid, userName) {
-  const enabledAt = await healthAutoSyncEnabledAt(uid);
-  if (!enabledAt) return 0;
-  const access = await getHealthConnectAccess();
-  if (!access.hasExercise) return 0;
-  const now = Date.now();
+async function prepareWorkouts(uid, userName, enabledAt, hasDistance, now) {
   const scanKey = scanKeyFor(uid, enabledAt);
   const previous = Number(await AsyncStorage.getItem(scanKey));
   // Recouvrir les deux derniers jours pour retrouver les synchronisations tardives de la montre.
   const since = Math.max(enabledAt, now - 30 * day, previous - 2 * day);
-  const result = await readRecentSessions({ days: 30, notBefore: since, hasDistance: access.hasDistance });
+  const result = await readRecentSessions({ days: 30, notBefore: since, hasDistance });
   const candidates = result.sessions.filter((session) => session.startTime.getTime() >= since);
   const history = candidates.length ? await getRecentProfileActivities(uid, new Date(since - day)) : [];
-  let added = 0;
-  let failed = false;
-  for (const session of newHealthSessions(candidates, history).sort((a, b) => a.startTime - b.startTime)) {
-    if ((await healthAutoSyncEnabledAt(uid)) !== enabledAt) return added;
+  const activities = [];
+  for (const session of newHealthSessions(candidates, history)) {
     const value = suggestedHealthValue(session, getPreset(session.presetId));
     if (!value) continue;
+    activities.push({
+      date: session.startTime,
+      workout: true,
+      async save() {
+        if ((await healthAutoSyncEnabledAt(uid)) !== enabledAt) return false;
+        return saveHealthSession({ uid, userName, session, value });
+      },
+    });
+  }
+  return {
+    activities,
+    async advance() {
+      if (!result.incomplete && !result.distancesUnavailable && (await healthAutoSyncEnabledAt(uid)) === enabledAt) {
+        await AsyncStorage.setItem(scanKey, String(now));
+      }
+    },
+  };
+}
+
+async function sync(uid, userName) {
+  const [enabledAt, stepsEnabledAt] = await Promise.all([healthAutoSyncEnabledAt(uid), stepSyncEnabledAt(uid)]);
+  if (!enabledAt && !stepsEnabledAt) return 0;
+  const access = await getHealthConnectAccess();
+  const now = Date.now();
+  const [workouts, steps] = await Promise.allSettled([
+    enabledAt && access.hasExercise ? prepareWorkouts(uid, userName, enabledAt, access.hasDistance, now) : null,
+    stepsEnabledAt && access.hasSteps ? prepareStepActivities(uid, userName, stepsEnabledAt, new Date(now)) : [],
+  ]);
+  const activities = [...(workouts.value?.activities ?? []), ...(steps.value ?? [])].sort((a, b) => a.date - b.date);
+  let issue = workouts.reason ?? steps.reason;
+  let workoutFailed = false;
+  let added = 0;
+  for (const activity of activities) {
     try {
-      if (await saveHealthSession({ uid, userName, session, value })) added++;
-    } catch {
-      failed = true;
+      if (await activity.save()) added++;
+    } catch (error) {
+      workoutFailed ||= Boolean(activity.workout);
+      issue ??= error;
     }
   }
-  if (
-    !failed &&
-    !result.incomplete &&
-    !result.distancesUnavailable &&
-    (await healthAutoSyncEnabledAt(uid)) === enabledAt
-  ) {
-    await AsyncStorage.setItem(scanKey, String(now));
-  }
+  if (!workoutFailed) await workouts.value?.advance();
+  if (issue) throw issue;
   return added;
 }
 

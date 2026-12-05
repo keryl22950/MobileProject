@@ -408,10 +408,13 @@ async function healthService(hasDistance, readPage, aggregate = () => ({ DISTANC
         { recordType: 'ExerciseSession' },
         ...(hasDistance ? [{ recordType: 'Distance' }] : []),
       ],
-      getGrantedPermissions: async () => [{ recordType: 'ExerciseSession', accessType: 'read' }],
+      getGrantedPermissions: async () => [
+        { recordType: 'ExerciseSession', accessType: 'read' },
+        ...(hasDistance ? [{ recordType: 'Distance', accessType: 'read' }] : []),
+      ],
       aggregateRecord: async (request) => {
-        calls.push('aggregate:Distance');
-        assert.ok(hasDistance, 'Agrégat interdit sans permission');
+        calls.push(`aggregate:${request.recordType}`);
+        if (request.recordType === 'Distance') assert.ok(hasDistance, 'Agrégat interdit sans permission');
         return aggregate(request);
       },
       readRecords: async (type, filter) => {
@@ -705,6 +708,7 @@ test('La synchro de la montre demande le réglage de ce compte et ignore les imp
     },
     './healthConnect': {
       getHealthConnectAccess: async () => ({ hasExercise: true, hasDistance: true }),
+      readHealthSteps: async () => assert.fail('Pas de lecture des pas sans activation'),
       readRecentSessions: async ({ notBefore }) => {
         healthReads++;
         assert.equal(notBefore, enabledAt);
@@ -735,6 +739,62 @@ test('La synchro de la montre demande le réglage de ce compte et ignore les imp
     [['hc_watch-new', 2, true]]
   );
   assert.equal(healthReads, 1);
+});
+
+test('Les pas utilisent un agrégat unique de Health Connect', async () => {
+  const start = new Date('2026-03-28T23:00:00.000Z');
+  const end = new Date('2026-03-29T22:00:00.000Z');
+  const { api, calls } = await healthService(true, undefined, (request) => {
+    assert.deepEqual(request, {
+      recordType: 'Steps',
+      timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() },
+    });
+    return { COUNT_TOTAL: 8123 };
+  });
+  assert.equal(await api.readHealthSteps({ start, end }), 8123);
+  assert.equal(await api.readHealthSteps({ start, end: start }), 0);
+  assert.deepEqual(calls, ['aggregate:Steps']);
+});
+
+test('La synchro des pas ne prépare que les jours terminés et sans total déjà importé', async () => {
+  const since = new Date(2026, 2, 28, 12);
+  const now = new Date(2026, 2, 30, 8);
+  const { completedStepWindows } = await loadService('../utils/stepDays.js', {});
+  const windows = completedStepWindows(since, now);
+  assert.deepEqual(
+    windows.map(({ id }) => id),
+    ['hc_steps_2026-03-28', 'hc_steps_2026-03-29']
+  );
+  assert.equal(+windows[0].start, +since);
+  assert.equal(+windows[0].end, +windows[1].start);
+  assert.equal(+windows[1].end, +new Date(2026, 2, 30));
+
+  const reads = [];
+  const saved = [];
+  const service = await loadService('stepSync.js', {
+    '@react-native-async-storage/async-storage': { default: { getItem: async () => String(+since) } },
+    './healthConnect': {
+      readHealthSteps: async ({ id }) => {
+        reads.push(id);
+        return 6400;
+      },
+    },
+    './users': { getRecentProfileActivities: async () => [{ id: windows[0].id }] },
+    './pendingActivities': {
+      savePendingActivity: async (activity) => {
+        saved.push(activity);
+        return true;
+      },
+    },
+  });
+  const candidates = await service.prepareStepActivities('user', 'Test', +since, now);
+  assert.deepEqual(reads, [windows[1].id]);
+  assert.equal(candidates.length, 1);
+  assert.equal(await candidates[0].save(), true);
+  assert.equal(saved[0].activityId, windows[1].id);
+  assert.equal(saved[0].value, 6400);
+  assert.equal(saved[0].unit, 'pas');
+  assert.equal(+saved[0].date, +windows[1].end - 1);
 });
 
 test('Après les 200 derniers messages, le chat retrouve les précédents sans doublon', async () => {

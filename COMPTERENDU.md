@@ -149,3 +149,11 @@ Le lint, 44 tests locaux, 18 tests Auth/Firestore sur émulateur et les exports 
 - [ ] Avec deux comptes, envoyer puis accepter une invitation directe, vérifier le résultat d’un challenge terminé et récupérer un profil lié par e-mail sur un autre téléphone.
 - [ ] Vérifier le GPS écran verrouillé et la reprise d’une activité après une coupure réseau. Tester le bandeau de mise à niveau sur un APK 1.1.0 encore installé.
 - [ ] Confirmer que les anciens testeurs ont migré avant d’activer les groupes privés. Les fonctions de nettoyage restent liées à la décision sur Blaze et les essais iPhone à un build signé.
+
+### Enregistrement automatique et pas — 5 décembre 2026
+
+- [x] Élargir le catalogue des activités et regrouper les choix par catégorie. Santé Connect utilise la distance pour les sports en kilomètres et la durée pour les sports chronométrés.
+- [x] Enregistrer dès l’arrêt du GPS et attribuer les activités aux challenges compatibles par type, unité et période de réalisation. Une saisie dans un challenge personnalisé reste liée à ce challenge. La copie locale permet de reprendre après une coupure.
+- [x] Avec l’accord de l’utilisateur, synchroniser les nouvelles séances Health Connect à l’ouverture. Une séance déjà importée ou déjà capturée par le GPS ChallengeApp ne contribue pas une seconde fois. L’accueil montre la dernière activité enregistrée avec ses informations et ses challenges.
+- [x] Afficher les pas du jour et permettre la saisie manuelle. Après activation de la synchronisation des pas, un seul total agrégé par journée terminée est enregistré à l’ouverture suivante. Il est attribué à la période qui contient la fin de la journée. L’autorisation Android `READ_STEPS` nécessite l’APK 1.3.0.
+- [ ] Valider sur téléphone l’arrêt GPS, le récapitulatif au retour à l’accueil, l’import d’une séance chronométrée et la synchronisation des pas après changement de jour.
