@@ -159,3 +159,9 @@ Le lint, 44 tests locaux, 18 tests Auth/Firestore sur émulateur et les exports 
 - [ ] Valider sur téléphone l’arrêt GPS, le récapitulatif au retour à l’accueil, l’import d’une séance chronométrée et la synchronisation des pas après changement de jour.
 
 La mise à jour Android preview 1.2.0 livre le catalogue, l’enregistrement automatique et le récapitulatif. L’APK preview 1.3.0 porte le code de version Android 2 et son manifeste contient `READ_STEPS`. Les 51 tests locaux, les 20 tests Firebase sur émulateur, le lint et les exports Android et iOS passent. [Mise à jour 1.2.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/421e2d73-bbbd-4902-8c3f-dda2b19661c3) · [Build Android 1.3.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/92c96152-d5de-46d1-b39f-eae8c425d036)
+
+### Installation Android 1.3.1 — 5 décembre 2026
+
+L’APK preview 1.3.1 contient la nouvelle icône et porte le code de version Android 3. Son identifiant et sa signature correspondent aux APK 1.2.0 et 1.3.0. Le document Firestore `appReleases/preview_android` pointe vers le téléchargement vérifié. [Build Android 1.3.1](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/2c94420d-b469-48b3-ae81-0a06867e7447)
+
+Le bandeau « Installation requise » a été publié pour les runtimes Android preview 1.2.0 et 1.3.0 à partir de `9164d47` et `9b6e3a6`, avec le composant de `27af9c5`. Les deux manifestes Expo sont vérifiés. Le bandeau indique d’installer par-dessus l’app actuelle, puis d’appuyer sur « Ouvrir ». [Bandeau 1.2.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/073bc4e6-d52b-4c36-82a3-027b6e8be23f) · [Bandeau 1.3.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/0eb3b5ae-5445-498d-9c77-5dcb988111f2)
