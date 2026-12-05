@@ -165,3 +165,7 @@ La mise à jour Android preview 1.2.0 livre le catalogue, l’enregistrement aut
 L’APK preview 1.3.1 contient la nouvelle icône et porte le code de version Android 3. Son identifiant et sa signature correspondent aux APK 1.2.0 et 1.3.0. Le document Firestore `appReleases/preview_android` pointe vers le téléchargement vérifié. [Build Android 1.3.1](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/2c94420d-b469-48b3-ae81-0a06867e7447)
 
 Le bandeau « Installation requise » a été publié pour les runtimes Android preview 1.2.0 et 1.3.0 à partir de `9164d47` et `9b6e3a6`, avec le composant de `27af9c5`. Les deux manifestes Expo sont vérifiés. Le bandeau indique d’installer par-dessus l’app actuelle, puis d’appuyer sur « Ouvrir ». [Bandeau 1.2.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/073bc4e6-d52b-4c36-82a3-027b6e8be23f) · [Bandeau 1.3.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/0eb3b5ae-5445-498d-9c77-5dcb988111f2)
+
+### Ascent 1.3.2 — 5 décembre 2026
+
+Le nom Ascent évoque l’ascension vers un sommet commun. L’APK Android preview 1.3.2 affiche « Ascent » sous l’icône et dans l’application. Le manifeste et la signature ont été vérifiés. Firestore annonce cet APK aux anciennes versions preview compatibles avec le bandeau. [Build Android 1.3.2](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/6da46eac-02ec-48bb-94c5-1cf583c71cfe)

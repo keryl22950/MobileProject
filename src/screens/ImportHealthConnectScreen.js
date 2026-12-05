@@ -246,8 +246,8 @@ export default function ImportHealthConnectScreen() {
             )}
             {hasExercise && !hasDistance && (
               <Text style={styles.warning}>
-                L’accès aux relevés de distance est désactivé. Tu peux l’autoriser dans les réglages Health Connect de
-                Ascent ou compléter les distances manquantes à la main.
+                L’accès aux relevés de distance est désactivé. Tu peux l’autoriser dans les réglages Health Connect
+                d’Ascent ou compléter les distances manquantes à la main.
               </Text>
             )}
             {history.incomplete && (
