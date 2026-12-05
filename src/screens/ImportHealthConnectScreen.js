@@ -9,6 +9,17 @@ import { getImportedExternalIds } from '../services/users';
 import { CHALLENGE_PRESETS } from '../data/presets';
 import Screen from '../components/Screen';
 
+const distanceLabels = {
+  records: 'Distance détectée',
+  laps: 'Distance calculée à partir des tours',
+  aggregate: 'Distance estimée par Health Connect',
+};
+
+function importDistance(text) {
+  const km = Number(text.trim().replace(',', '.'));
+  return Number.isFinite(km) && km > 0 ? Number(km.toFixed(2)) : 0;
+}
+
 async function loadImportHistory(uid, options) {
   const history = await readRecentSessions(options);
   if (history.sessions.length === 0) return { ...history, empty: true };
@@ -39,7 +50,7 @@ export default function ImportHealthConnectScreen() {
         setHasDistance(ready.hasDistance);
         setHistory(await loadImportHistory(uid, ready));
       } catch (err) {
-        setError(err.message);
+        setError(err?.message || 'Impossible de charger les séances Health Connect.');
       } finally {
         setLoading(false);
       }
@@ -59,12 +70,8 @@ export default function ImportHealthConnectScreen() {
     }
   }
 
-  async function handleImport(session) {
-    if (importLock.current) return;
-    const preset = CHALLENGE_PRESETS.find((p) => p.id === session.presetId);
-    const km = session.distanceKm ?? Number((manual[session.id] || '').replace(',', '.'));
-    if (!preset || !Number.isFinite(km) || km <= 0) return;
-    const value = Number(km.toFixed(2));
+  async function handleImport(session, preset, value) {
+    if (importLock.current || importingId || expanding || value <= 0) return;
 
     setImportingId(session.id);
     try {
@@ -166,8 +173,8 @@ export default function ImportHealthConnectScreen() {
       )}
       {!hasDistance && (
         <Text style={styles.warning}>
-          La permission « Distance » n'est pas accordée : les distances ne sont pas lues, tu devras les saisir à la
-          main. Tu peux l'autoriser dans l'appli Android « Health Connect » (autorisations des applis, ChallengeApp).
+          L’accès aux relevés de distance est désactivé. Tu peux l’autoriser dans les réglages Health Connect de
+          ChallengeApp ou compléter les distances manquantes à la main.
         </Text>
       )}
       {history.incomplete && (
@@ -178,7 +185,7 @@ export default function ImportHealthConnectScreen() {
       )}
       {history.distancesUnavailable && (
         <Text style={styles.warning}>
-          Health Connect n’a pas pu lire les distances. Tu peux les saisir manuellement.
+          Health Connect n’a pas pu lire certaines distances. Tu peux les saisir manuellement.
         </Text>
       )}
       <FlatList
@@ -189,9 +196,9 @@ export default function ImportHealthConnectScreen() {
         renderItem={({ item }) => {
           const preset = CHALLENGE_PRESETS.find((p) => p.id === item.presetId);
           if (!preset) return null;
-          const hasDistance = !!item.distanceKm;
-          const typed = Number((manual[item.id] || '').replace(',', '.'));
-          const canImport = !expanding && (hasDistance || (Number.isFinite(typed) && typed > 0));
+          const text = manual[item.id] ?? item.distanceKm?.toFixed(2)?.replace('.', ',') ?? '';
+          const km = importDistance(text);
+          const canImport = !expanding && !importingId && km > 0;
           return (
             <View style={styles.row}>
               <Text style={styles.icon}>{preset.icon}</Text>
@@ -205,23 +212,23 @@ export default function ImportHealthConnectScreen() {
                   {' · '}
                   {item.durationMin} min
                   {' · '}
-                  {hasDistance ? `${item.distanceKm.toFixed(2)} km` : 'pas de distance'}
+                  {distanceLabels[item.distanceMethod] || 'Distance non transmise'}
                 </Text>
-                {!hasDistance && (
-                  <TextInput
-                    style={styles.input}
-                    keyboardType="numeric"
-                    placeholder="Distance en km"
-                    placeholderTextColor={colors.muted}
-                    value={manual[item.id] || ''}
-                    onChangeText={(t) => setManual((prev) => ({ ...prev, [item.id]: t }))}
-                  />
-                )}
+                <TextInput
+                  accessibilityLabel="Distance en kilomètres"
+                  style={styles.input}
+                  keyboardType="decimal-pad"
+                  placeholder="Distance en km"
+                  placeholderTextColor={colors.muted}
+                  value={text}
+                  editable={!importingId && !expanding}
+                  onChangeText={(t) => setManual((prev) => ({ ...prev, [item.id]: t }))}
+                />
               </View>
               {importingId === item.id ? (
                 <ActivityIndicator color={colors.primary} />
               ) : (
-                <Pressable onPress={() => handleImport(item)} disabled={!canImport}>
+                <Pressable onPress={() => handleImport(item, preset, km)} disabled={!canImport}>
                   <Text style={[styles.action, !canImport && { opacity: 0.4 }]}>Importer</Text>
                 </Pressable>
               )}

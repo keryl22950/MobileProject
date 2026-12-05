@@ -3,6 +3,7 @@ import {
   initialize,
   requestPermission,
   readRecords,
+  aggregateRecord,
   getSdkStatus,
   SdkAvailabilityStatus,
   ExerciseType,
@@ -91,6 +92,24 @@ function sessionDistance(start, end, sessionOrigin, records) {
   const ownSource = sessionOrigin && candidates.find(({ origin }) => origin === sessionOrigin);
   const best = ownSource || candidates.sort((a, b) => b.coverage - a.coverage || a.origin.localeCompare(b.origin))[0];
   return best ? best.meters / 1000 : null;
+}
+
+function distanceFromLaps(laps, start, end) {
+  if (!laps?.length) return null;
+  const intervals = laps
+    .map((lap) => ({ from: Date.parse(lap.startTime), to: Date.parse(lap.endTime), meters: toMeters(lap.length) }))
+    .sort((a, b) => a.from - b.from);
+  let lastEnd = start;
+  let coverage = 0;
+  let meters = 0;
+  for (const { from, to, meters: length } of intervals) {
+    if (!(from >= lastEnd && to > from && to <= end && Number.isFinite(length) && length > 0)) return null;
+    coverage += to - from;
+    meters += length;
+    lastEnd = to;
+  }
+  // Quelques tours isolés ne représentent pas la distance de la séance entière.
+  return coverage >= (end - start) * 0.9 ? meters / 1000 : null;
 }
 
 function sameSession(a, b) {
@@ -185,7 +204,7 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
   const since = now - days * 24 * 60 * 60 * 1000;
   const { records: exercises, incomplete } = await readExerciseRanges(since, now);
   let distances = [];
-  let distancesUnavailable = false;
+  let distanceReadFailed = false;
   const importable = exercises.filter(
     (entry) => TYPE_TO_PRESET[entry.exerciseType] && Date.parse(entry.endTime) > Date.parse(entry.startTime)
   );
@@ -193,29 +212,51 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
     try {
       distances = await readAllRecords('Distance', dateFilter(since, now));
     } catch {
-      // Une distance partielle serait trompeuse. Les séances restent disponibles
-      // et l’utilisateur peut confirmer lui-même le nombre de kilomètres.
-      distancesUnavailable = true;
+      distanceReadFailed = true;
     }
   }
 
-  const sessions = importable.map((s) => {
-    const presetId = TYPE_TO_PRESET[s.exerciseType];
-
+  const sessions = [];
+  for (const s of importable) {
     const start = new Date(s.startTime);
     const end = new Date(s.endTime);
     const origin = s.metadata?.dataOrigin;
-    return {
+    let distanceKm = sessionDistance(start, end, origin, distances);
+    let distanceMethod = distanceKm === null ? null : 'records';
+    if (distanceKm === null) {
+      distanceKm = distanceFromLaps(s.laps, start.getTime(), end.getTime());
+      if (distanceKm !== null) distanceMethod = 'laps';
+    }
+    if (distanceKm === null && hasDistance && origin) {
+      try {
+        // Une lecture agrégée sur la seule application de la séance évite
+        // d’ajouter les déplacements quotidiens enregistrés par d’autres apps.
+        const total = await aggregateRecord({
+          recordType: 'Distance',
+          ...dateFilter(start, end),
+          dataOriginFilter: [origin],
+        });
+        const meters = toMeters(total?.DISTANCE);
+        if (Number.isFinite(meters) && meters > 0) {
+          distanceKm = meters / 1000;
+          distanceMethod = 'aggregate';
+        }
+      } catch {
+        distanceReadFailed = true;
+      }
+    }
+    sessions.push({
       id: s.metadata?.id || s.startTime,
-      presetId,
+      presetId: TYPE_TO_PRESET[s.exerciseType],
       origin,
       startTime: start,
       endTime: end,
       durationMin: Math.round((end - start) / 60000),
-      distanceKm: sessionDistance(start, end, origin, distances),
+      distanceKm,
+      distanceMethod,
       sourceLabel: SOURCE_LABELS[origin] || 'Autre application',
-    };
-  });
+    });
+  }
 
   // L’identifiant ne change pas selon la permission Distance ou l’ordre des pages.
   sessions.sort((a, b) => a.startTime - b.startTime || a.id.localeCompare(b.id));
@@ -228,7 +269,7 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
   const unique = clusters.reverse().map((entries) => {
     const [first] = entries;
     const representative = entries.find((entry) => entry.distanceKm !== null) || first;
-    const { presetId, sourceLabel, distanceKm, durationMin } = representative;
+    const { presetId, sourceLabel, distanceKm, distanceMethod, durationMin } = representative;
     return {
       id: first.id,
       recordIds: [...new Set(entries.map((entry) => entry.id))],
@@ -236,8 +277,13 @@ export async function readRecentSessions({ days = 7, hasDistance = false } = {})
       presetId,
       sourceLabel,
       distanceKm,
+      distanceMethod,
       durationMin,
     };
   });
-  return { sessions: unique, incomplete, distancesUnavailable };
+  return {
+    sessions: unique,
+    incomplete,
+    distancesUnavailable: distanceReadFailed && unique.some((s) => s.distanceKm === null),
+  };
 }

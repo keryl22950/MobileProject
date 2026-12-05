@@ -344,7 +344,7 @@ test('Les annonces natives respectent versions numériques, plateformes et liens
   assert.equal(path, null);
 });
 
-async function healthService(hasDistance, readPage) {
+async function healthService(hasDistance, readPage, aggregate = () => ({ DISTANCE: null })) {
   const calls = [];
   const api = await loadService('healthConnect.js', {
     'react-native': { Platform: { OS: 'android' } },
@@ -357,6 +357,11 @@ async function healthService(hasDistance, readPage) {
         { recordType: 'ExerciseSession' },
         ...(hasDistance ? [{ recordType: 'Distance' }] : []),
       ],
+      aggregateRecord: async (request) => {
+        calls.push('aggregate:Distance');
+        assert.ok(hasDistance, 'Agrégat interdit sans permission');
+        return aggregate(request);
+      },
       readRecords: async (type, filter) => {
         calls.push(type);
         if (readPage) return readPage(type, filter);
@@ -533,6 +538,65 @@ test('Une erreur de distance laisse la saisie manuelle disponible sans masquer u
     throw new Error('Permission refusée');
   });
   await assert.rejects(failed.api.readRecentSessions(), /Permission refusée/);
+});
+
+test('Un échec de la lecture globale laisse Health Connect récupérer la distance par séance et par source', async () => {
+  const startTime = '2026-11-24T08:00:00.000Z';
+  const endTime = '2026-11-24T08:30:00.000Z';
+  const runs = [
+    { exerciseType: 1, startTime, endTime, metadata: { id: 'run', dataOrigin: 'watch.app' } },
+    {
+      exerciseType: 1,
+      startTime: '2026-11-24T08:40:00.000Z',
+      endTime: '2026-11-24T09:00:00.000Z',
+      metadata: { id: 'unavailable', dataOrigin: 'other.app' },
+    },
+  ];
+  const { api, calls } = await healthService(
+    true,
+    (type) => {
+      if (type === 'Distance') throw new Error('startTime must be before endTime');
+      return { records: runs };
+    },
+    ({ recordType, timeRangeFilter, dataOriginFilter }) => {
+      assert.equal(recordType, 'Distance');
+      const workout = runs.find((run) => run.metadata.dataOrigin === dataOriginFilter[0]);
+      assert.equal(dataOriginFilter.length, 1);
+      assert.deepEqual(timeRangeFilter, {
+        operator: 'between',
+        startTime: workout.startTime,
+        endTime: workout.endTime,
+      });
+      return { DISTANCE: workout.metadata.id === 'run' ? { inKilometers: 5.2 } : null };
+    }
+  );
+  const result = await api.readRecentSessions({ hasDistance: true });
+  assert.equal(result.distancesUnavailable, true);
+  assert.deepEqual(
+    result.sessions.map(({ id, distanceKm, distanceMethod }) => [id, distanceKm, distanceMethod]),
+    [
+      ['unavailable', null, null],
+      ['run', 5.2, 'aggregate'],
+    ]
+  );
+  assert.deepEqual(calls, ['ExerciseSession', 'Distance', 'aggregate:Distance', 'aggregate:Distance']);
+});
+
+test('Les longueurs des tours couvrant la séance suffisent sans permission Distance', async () => {
+  const startTime = '2026-11-24T08:00:00.000Z';
+  const midpoint = '2026-11-24T08:15:00.000Z';
+  const endTime = '2026-11-24T08:30:00.000Z';
+  const firstLap = { startTime, endTime: midpoint, length: { inMeters: 2400 } };
+  const run = { exerciseType: 1, startTime, endTime, metadata: { id: 'lap-run', dataOrigin: 'watch.app' } };
+  const full = { ...run, laps: [firstLap, { startTime: midpoint, endTime, length: { inMeters: 2600 } }] };
+  const { api, calls } = await healthService(false, () => ({ records: [full] }));
+  const { sessions } = await api.readRecentSessions(await api.ensureHealthConnectReady());
+  assert.equal(sessions[0].distanceKm, 5);
+  assert.equal(sessions[0].distanceMethod, 'laps');
+  assert.deepEqual(calls, ['ExerciseSession']);
+
+  const partial = await healthService(false, () => ({ records: [{ ...run, laps: [firstLap] }] }));
+  assert.equal((await partial.api.readRecentSessions()).sessions[0].distanceKm, null);
 });
 
 test('Après les 200 derniers messages, le chat retrouve les précédents sans doublon', async () => {
