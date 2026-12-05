@@ -25,6 +25,7 @@ module.exports = {
         },
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
+            versionCode: 2,
             permissions: [
                 'ACCESS_FINE_LOCATION',
                 'ACCESS_COARSE_LOCATION',
