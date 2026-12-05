@@ -119,7 +119,7 @@ try {
   const current = doc(owner.db, 'groups', newGroupId, 'events', eventId);
   const legacy = doc(owner.db, 'groups', newGroupId, 'groupements', eventId);
   assert.equal((await getDoc(current)).data().name, 'Course');
-  await setDoc(legacy, { name: 'Historique' });
+  await setDoc(legacy, { name: 'Historique', durationHours: 1, recurring: false });
   await ownerEvents.startEvent({ groupId: newGroupId, eventId: legacyEventId(eventId) });
   assert.equal((await getDoc(current)).data().status, 'pending');
   assert.equal((await getDoc(legacy)).data().status, 'active');
@@ -129,6 +129,33 @@ try {
   );
   for (const event of [current, legacy]) await denied(getDoc(doc(outsider.db, event.path)));
   await denied(setDoc(doc(owner.db, 'groups', newGroupId, 'unrelated', 'event', 'challenges', 'challenge'), {}));
+
+  const stepsChallenge = doc(legacy, 'challenges', 'steps');
+  const steps = { presetId: 'steps', label: 'Pas', unit: 'pas', icon: '👣' };
+  await setDoc(stepsChallenge, { ...steps, createdAt: serverTimestamp() });
+  const date = new Date();
+  const { findAutomaticChallenges } = await loadService('quickLog.js', eventDependencies);
+  const targets = await findAutomaticChallenges({ uid: owner.uid, ...steps, date });
+  assert.deepEqual(
+    targets.map((target) => [target.eventId, target.challengeId]),
+    [[legacyEventId(eventId), 'steps']]
+  );
+  const { saveActivity } = await loadService('activities.js', eventDependencies);
+  assert.equal(
+    await saveActivity({
+      uid: owner.uid,
+      userName: 'Hôte',
+      activityId: 'auto-steps',
+      ...steps,
+      date,
+      value: 1234,
+      targets,
+      autoAssign: true,
+    }),
+    true
+  );
+  const progress = doc(stepsChallenge, 'periods', 'P0', 'progress', owner.uid);
+  assert.equal((await getDoc(progress)).data().value, 1234);
 
   const invite = (db) => doc(db, 'groupInvites', newGroup.inviteCode);
   assert.equal((await getDoc(invite(outsider.db))).data().groupId, newGroupId);

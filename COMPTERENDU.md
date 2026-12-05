@@ -152,7 +152,7 @@ Le lint, 44 tests locaux, 18 tests Auth/Firestore sur émulateur et les exports 
 
 ### Enregistrement automatique et pas — 5 décembre 2026
 
-- [x] Élargir le catalogue des activités et regrouper les choix par catégorie. Santé Connect utilise la distance pour les sports en kilomètres et la durée pour les sports chronométrés.
+- [x] Élargir le catalogue des activités et regrouper les choix par catégorie. Health Connect utilise la distance pour les sports en kilomètres et la durée pour les sports chronométrés.
 - [x] Enregistrer dès l’arrêt du GPS et attribuer les activités aux challenges compatibles par type, unité et période de réalisation. Une saisie dans un challenge personnalisé reste liée à ce challenge. La copie locale permet de reprendre après une coupure.
 - [x] Avec l’accord de l’utilisateur, synchroniser les nouvelles séances Health Connect à l’ouverture. Une séance déjà importée ou déjà capturée par le GPS ChallengeApp ne contribue pas une seconde fois. L’accueil montre la dernière activité enregistrée avec ses informations et ses challenges.
 - [x] Afficher les pas du jour et permettre la saisie manuelle. Après activation de la synchronisation des pas, un seul total agrégé par journée terminée est enregistré à l’ouverture suivante. Il est attribué à la période qui contient la fin de la journée. L’autorisation Android `READ_STEPS` nécessite l’APK 1.3.0.
