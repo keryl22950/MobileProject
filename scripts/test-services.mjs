@@ -19,6 +19,17 @@ test('La progression globale moyenne les objectifs dans leurs unités respective
   assert.deepEqual(getEventProgress(challenges, fills), { overallPct: 100, reachedCount: 2, allGoalsReached: true });
 });
 
+test('Une mise à jour de progression ancienne ou invalide garde un total affichable', async () => {
+  const { getChallengeFill, getEventProgress } = await loadService('../utils/eventProgress.js', {});
+  const rows = [{ value: 4 }, { value: '12.5' }, { value: 'invalide' }, { value: true }, { value: -7 }, null];
+  const fill = getChallengeFill(rows, '20');
+  assert.deepEqual(fill, { sum: 16.5, target: 20, pct: 83, reached: false });
+  assert.equal(fill.sum.toFixed(1), '16.5');
+  assert.equal(getEventProgress([{ id: 'walk' }], { walk: fill }).overallPct, 83);
+  assert.equal(getChallengeFill(rows, null).target, 0);
+  assert.equal(getChallengeFill([{ value: Infinity }], 10).sum, 0);
+});
+
 test('Le marqueur gravit tout le sentier et se place au sommet à 100 %', async () => {
   const { getMountainTrail } = await loadService('../utils/mountainTrail.js', {});
   const waypoints = [

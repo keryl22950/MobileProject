@@ -69,11 +69,12 @@ export function subscribeToEvents(groupId, callback, onError) {
   return subscribeToGroupEvents(groupId, callback, onError);
 }
 
-export function subscribeToEvent(groupId, eventId, callback, onError) {
+export function subscribeToEvent(groupId, eventId, callback, onError, onMissing) {
   return onSnapshot(
     eventRef(groupId, eventId),
     (snap) => {
       if (snap.exists()) callback(readEvent(snap, isLegacyEventId(eventId) ? LEGACY_EVENTS : EVENTS));
+      else if (!snap.metadata.fromCache) onMissing?.();
     },
     subscriptionErrors('événement', onError)
   );

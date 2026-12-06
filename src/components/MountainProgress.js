@@ -71,8 +71,11 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
   const reached = goalCount > 0 && reachedCount === goalCount;
   const accent = reached ? colors.success : colors.primary;
   const waypoints = useMemo(() => createMountainWaypoints(trailSeed), [trailSeed]);
-  const trail = size ? getMountainTrail(size.width, size.height, percent, waypoints, goalCount) : null;
-  const dashes = trail ? getUntraveledDashes(trail.sections) : [];
+  const trail = useMemo(
+    () => (size ? getMountainTrail(size.width, size.height, percent, waypoints, goalCount) : null),
+    [size, percent, waypoints, goalCount]
+  );
+  const dashes = useMemo(() => (trail ? getUntraveledDashes(trail.sections) : []), [trail]);
 
   useEffect(() => {
     let timer;
@@ -108,7 +111,7 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Image source={mountainArtwork[scene]} style={styles.artwork} resizeMode="stretch" />
+        <Image source={mountainArtwork[scene]} style={styles.artwork} resizeMode="stretch" resizeMethod="resize" />
         {trail && (
           <>
             {dashes.map((dash, index) => (
@@ -142,7 +145,12 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
         <View style={styles.readout}>
           <Countdown target={deadline} label={countdownLabel} compact hero warnOnDeadline />
           {weather.enabled !== null && (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={weather.showSettings} style={styles.weatherButton}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={weather.showSettings}
+              style={styles.weatherButton}
+            >
               <Text style={styles.weatherText}>{weather.enabled ? 'Météo · Open-Meteo' : 'Météo locale'}</Text>
             </Pressable>
           )}

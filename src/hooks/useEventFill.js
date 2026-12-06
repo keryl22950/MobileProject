@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { subscribeToChallenges, subscribeToProgress } from '../services/challenges';
 import { getCurrentPeriod } from '../services/events';
 import { getEffectiveTarget } from '../services/dynamicTargets';
-import { getEventProgress } from '../utils/eventProgress';
+import { getChallengeFill, getEventProgress } from '../utils/eventProgress';
 
 export function useEventFill(groupId, eventId, event) {
   const [challenges, setChallenges] = useState([]);
@@ -62,14 +62,12 @@ export function useEventFill(groupId, eventId, event) {
 
       const unsub = subscribeToProgress(groupId, eventId, c.id, periodKey, (rows) => {
         if (cancelled) return;
-        const sum = rows.reduce((acc, r) => acc + (r.value || 0), 0);
-        const reached = target > 0 && sum >= target;
-        const pct = target > 0 ? Math.max(0, Math.min(reached ? 100 : 99, Math.round((sum / target) * 100))) : 0;
+        const fill = getChallengeFill(rows, target);
         setSnapshot((previous) => ({
           scope,
           fills: {
             ...(previous?.scope === scope ? previous.fills : {}),
-            [c.id]: { pct, sum, target, unit: c.unit, reached },
+            [c.id]: { ...fill, unit: c.unit },
           },
         }));
       });
