@@ -121,3 +121,18 @@ export function getUntraveledDashes(sections) {
 
   return dashes;
 }
+
+export function getTrailHighlight(sections) {
+  const strokes = [];
+  let distance = 0;
+  for (const section of sections) {
+    const pieces = Math.ceil(section.traveled / 8);
+    for (let index = 0; index < pieces; index += 1) {
+      const length = section.traveled / pieces;
+      const offset = index * length;
+      strokes.push({ section, offset, length, midpoint: distance + offset + length / 2 });
+    }
+    distance += section.traveled;
+  }
+  return { strokes, length: distance };
+}

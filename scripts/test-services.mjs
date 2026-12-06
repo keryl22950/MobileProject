@@ -121,6 +121,16 @@ test('Les pointillés commencent au marqueur et continuent dans les virages', as
   assert.deepEqual(getUntraveledDashes([{ length: 10, traveled: 10 }]), []);
 });
 
+test('La vague couvre uniquement la distance parcourue, y compris au milieu d’un segment', async () => {
+  const { getTrailHighlight } = await loadService('../utils/mountainTrail.js', {});
+  const sections = [{ length: 18, traveled: 18 }, { length: 20, traveled: 3 }, { length: 12, traveled: 0 }];
+  const { strokes, length } = getTrailHighlight(sections);
+  assert.equal(length, 21);
+  assert.deepEqual(strokes.map(({ midpoint }) => midpoint), [3, 9, 15, 19.5]);
+  assert.ok(strokes.every(({ section, offset, length }) => offset + length <= section.traveled));
+  assert.deepEqual(getTrailHighlight([{ length: 20, traveled: 0 }]), { strokes: [], length: 0 });
+});
+
 test('La montagne passe au jour à 7 h et à la nuit à 21 h, en heure locale', async () => {
   const { getMountainLighting, getNextMountainLightingChange } = await loadService('../utils/mountainLighting.js', {});
   const local = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute);

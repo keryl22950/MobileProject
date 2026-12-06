@@ -1,7 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { colors, spacing } from '../theme';
-import { createMountainWaypoints, getMountainTrail, getUntraveledDashes } from '../utils/mountainTrail';
+import {
+  createMountainWaypoints,
+  getMountainTrail,
+  getTrailHighlight,
+  getUntraveledDashes,
+} from '../utils/mountainTrail';
 import { getMountainScene, getNextMountainLightingChange } from '../utils/mountainLighting';
 import { useMountainWeather } from '../hooks/useMountainWeather';
 import Countdown from './Countdown';
@@ -26,12 +32,13 @@ const mountainArtwork = {
   'tonnerre-nuit': require('../../assets/mountains/tonnerre-nuit.png'),
 };
 
-function TrailSection({ section, offset = 0, length, color, thickness }) {
+function TrailSection({ section, offset = 0, length, color, thickness, opacity }) {
   if (length <= 0) return null;
+  const Stroke = opacity == null ? View : Animated.View;
   const width = length + thickness;
   const midpoint = (offset + length / 2) / section.length;
   return (
-    <View
+    <Stroke
       style={{
         position: 'absolute',
         width,
@@ -40,10 +47,78 @@ function TrailSection({ section, offset = 0, length, color, thickness }) {
         top: section.start.y + section.dy * midpoint - thickness / 2,
         borderRadius: thickness / 2,
         backgroundColor: color,
+        opacity,
         transform: [{ rotate: `${section.angle}rad` }],
       }}
     />
   );
+}
+
+function TrailHighlight({ sections, reached }) {
+  const focused = useIsFocused();
+  const [foreground, setForeground] = useState(
+    () => AppState.currentState == null || AppState.currentState === 'active'
+  );
+  const [reduceMotion, setReduceMotion] = useState(true);
+  const [phase] = useState(() => new Animated.Value(0));
+  const { strokes, length } = useMemo(() => getTrailHighlight(sections), [sections]);
+  const enabled = focused && foreground && !reduceMotion && length > 0;
+  const radius = 30;
+  const travel = length + 2 * radius;
+  const sweepMs = Math.max(1000, Math.min(2900, travel * 7));
+  const cycleMs = sweepMs + 1600;
+
+  useEffect(() => {
+    let mounted = true;
+    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduced) => {
+        if (mounted) setReduceMotion(reduced);
+      })
+      .catch(() => {});
+    const app = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
+    return () => {
+      mounted = false;
+      motion.remove();
+      app.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    phase.setValue(0);
+    const wave = Animated.loop(
+      Animated.timing(phase, {
+        toValue: 1,
+        duration: cycleMs,
+        easing: Easing.linear,
+        useNativeDriver: true,
+        isInteraction: false,
+      })
+    );
+    wave.start();
+    return () => wave.stop();
+  }, [cycleMs, enabled, phase]);
+
+  if (!enabled) return null;
+  const distanceToPhase = sweepMs / (cycleMs * travel);
+  const highlight = reached ? '#B9FBE0' : '#C1D8FF';
+
+  return strokes.map(({ section, offset, length: strokeLength, midpoint }, index) => (
+    <TrailSection
+      key={index}
+      section={section}
+      offset={offset}
+      length={strokeLength}
+      thickness={5}
+      color={highlight}
+      opacity={phase.interpolate({
+        inputRange: [midpoint, midpoint + radius, midpoint + 2 * radius].map((point) => point * distanceToPhase),
+        outputRange: [0, 0.95, 0],
+        extrapolate: 'clamp',
+      })}
+    />
+  ));
 }
 
 function CheckpointFlag({ checkpoint, passed, reached }) {
@@ -123,6 +198,7 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
             {trail.sections.map((section, index) => (
               <TrailSection key={index} section={section} length={section.traveled} color={accent} thickness={5} />
             ))}
+            {percent > 0 && <TrailHighlight sections={trail.sections} reached={reached} />}
             {trail.checkpoints.map((checkpoint) => (
               <CheckpointFlag
                 key={checkpoint.percent}
@@ -184,6 +260,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     minHeight: 300,
     aspectRatio: 1.24,
     maxHeight: 420,
