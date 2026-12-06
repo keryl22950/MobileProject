@@ -118,8 +118,48 @@ test('La montagne passe au jour à 7 h et à la nuit à 21 h, en heure locale', 
   assert.equal(getMountainLighting(local(6, 20, 59)), 'day');
   assert.equal(getMountainLighting(local(6, 21)), 'night');
   assert.deepEqual(getNextMountainLightingChange(local(6, 6, 59)), local(6, 7));
-  assert.deepEqual(getNextMountainLightingChange(local(6, 7)), local(6, 21));
+  assert.deepEqual(getNextMountainLightingChange(local(6, 7)), local(6, 7, 30));
+  assert.deepEqual(getNextMountainLightingChange(local(6, 20, 30)), local(6, 21));
   assert.deepEqual(getNextMountainLightingChange(local(6, 21)), local(7, 7));
+});
+
+test('Les fonds météo suivent le code WMO et l’heure locale, avec des scènes horaires en repli', async () => {
+  const { getMountainScene } = await loadService('../utils/mountainLighting.js', {});
+  const local = (hour, minute = 0) => new Date(2026, 11, 6, hour, minute);
+  const cases = [[45, 'brouillard'], [3, 'couvert'], [85, 'neige'], [66, 'pluie'], [99, 'tonnerre']];
+  for (const [code, scene] of cases) {
+    assert.equal(getMountainScene(local(7), code), `${scene}-jour`);
+    assert.equal(getMountainScene(local(21), code), `${scene}-nuit`);
+  }
+  assert.equal(getMountainScene(local(6, 59), null), 'nuit');
+  assert.equal(getMountainScene(local(7), 0), 'lever-soleil');
+  assert.equal(getMountainScene(local(7, 30), 1), 'matin');
+  assert.equal(getMountainScene(local(10), 0), 'jour');
+  assert.equal(getMountainScene(local(19), null), 'soiree');
+  assert.equal(getMountainScene(local(20, 30), 0), 'coucher-soleil');
+});
+
+test('La météo exige la permission et ne transmet que des coordonnées arrondies', async (t) => {
+  let granted = false;
+  const { getMountainWeather } = await loadService('mountainWeather.js', {
+    'expo-location': {
+      getForegroundPermissionsAsync: async () => ({ granted }),
+      getLastKnownPositionAsync: async () => ({ coords: { latitude: 48.8566, longitude: 2.3522 } }),
+    },
+  });
+  const request = t.mock.method(globalThis, 'fetch', async (endpoint) => {
+    const url = new URL(endpoint);
+    assert.equal(url.searchParams.get('latitude'), '48.9');
+    assert.equal(url.searchParams.get('longitude'), '2.4');
+    return { ok: true, json: async () => ({ current: { weather_code: 63 } }) };
+  });
+  const { signal } = new AbortController();
+  assert.equal(await getMountainWeather(signal), null);
+  assert.equal(request.mock.callCount(), 0);
+  granted = true;
+  assert.equal(await getMountainWeather(signal), 63);
+  assert.equal(await getMountainWeather(signal), 63);
+  assert.equal(request.mock.callCount(), 1);
 });
 
 test('Le GPS en arrière-plan ne mesure qu’une fois chaque point et arrête la collecte', async () => {

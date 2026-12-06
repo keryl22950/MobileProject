@@ -10,6 +10,11 @@ suivi GPS, import depuis une montre connectée, classement en temps réel et cha
 
 Le sommet représente l’objectif à atteindre ensemble.
 
+Le bouton « Météo locale » de la carte d’un événement permet d’utiliser les
+conditions actuelles pour choisir l’illustration. Après activation, CoPeak
+transmet à [Open-Meteo](https://open-meteo.com/) les coordonnées arrondies au
+dixième de degré. Sans données météo, le fond suit l’heure locale du téléphone.
+
 ## Concepts
 
 ```

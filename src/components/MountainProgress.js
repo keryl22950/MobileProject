@@ -1,14 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AppState, Image, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
 import { createMountainWaypoints, getMountainTrail, getUntraveledDashes } from '../utils/mountainTrail';
-import { getMountainLighting, getNextMountainLightingChange } from '../utils/mountainLighting';
+import { getMountainScene, getNextMountainLightingChange } from '../utils/mountainLighting';
+import { useMountainWeather } from '../hooks/useMountainWeather';
 import Countdown from './Countdown';
 
 // PNG copies of the supplied SVGs for the native image renderer.
 const mountainArtwork = {
-  day: require('../../assets/mountains/day.png'),
-  night: require('../../assets/mountains/night.png'),
+  jour: require('../../assets/mountains/jour.png'),
+  nuit: require('../../assets/mountains/nuit.png'),
+  'lever-soleil': require('../../assets/mountains/lever-soleil.png'),
+  matin: require('../../assets/mountains/matin.png'),
+  soiree: require('../../assets/mountains/soiree.png'),
+  'coucher-soleil': require('../../assets/mountains/coucher-soleil.png'),
+  'brouillard-jour': require('../../assets/mountains/brouillard-jour.png'),
+  'brouillard-nuit': require('../../assets/mountains/brouillard-nuit.png'),
+  'couvert-jour': require('../../assets/mountains/couvert-jour.png'),
+  'couvert-nuit': require('../../assets/mountains/couvert-nuit.png'),
+  'neige-jour': require('../../assets/mountains/neige-jour.png'),
+  'neige-nuit': require('../../assets/mountains/neige-nuit.png'),
+  'pluie-jour': require('../../assets/mountains/pluie-jour.png'),
+  'pluie-nuit': require('../../assets/mountains/pluie-nuit.png'),
+  'tonnerre-jour': require('../../assets/mountains/tonnerre-jour.png'),
+  'tonnerre-nuit': require('../../assets/mountains/tonnerre-nuit.png'),
 };
 
 function TrailSection({ section, offset = 0, length, color, thickness }) {
@@ -50,7 +65,9 @@ function CheckpointFlag({ checkpoint, passed, reached }) {
 
 export default function MountainProgress({ percent, reachedCount, goalCount, deadline, countdownLabel, trailSeed }) {
   const [size, setSize] = useState(null);
-  const [lighting, setLighting] = useState(() => getMountainLighting(new Date()));
+  const [sceneTime, setSceneTime] = useState(() => new Date());
+  const weather = useMountainWeather();
+  const scene = getMountainScene(sceneTime, weather.code);
   const reached = goalCount > 0 && reachedCount === goalCount;
   const accent = reached ? colors.success : colors.primary;
   const waypoints = useMemo(() => createMountainWaypoints(trailSeed), [trailSeed]);
@@ -62,7 +79,7 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
     function refreshLighting() {
       clearTimeout(timer);
       const now = new Date();
-      setLighting(getMountainLighting(now));
+      setSceneTime(now);
       timer = setTimeout(refreshLighting, getNextMountainLightingChange(now) - now);
     }
     refreshLighting();
@@ -91,7 +108,7 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Image source={mountainArtwork[lighting]} style={styles.artwork} resizeMode="stretch" />
+        <Image source={mountainArtwork[scene]} style={styles.artwork} resizeMode="stretch" />
         {trail && (
           <>
             {dashes.map((dash, index) => (
@@ -124,6 +141,11 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
       <View style={styles.header}>
         <View style={styles.readout}>
           <Countdown target={deadline} label={countdownLabel} compact hero warnOnDeadline />
+          {weather.enabled !== null && (
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={weather.showSettings} style={styles.weatherButton}>
+              <Text style={styles.weatherText}>{weather.enabled ? 'Météo · Open-Meteo' : 'Météo locale'}</Text>
+            </Pressable>
+          )}
         </View>
         <View
           style={styles.progress}
@@ -167,6 +189,8 @@ const styles = StyleSheet.create({
   },
   label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   readout: { padding: spacing.sm, backgroundColor: '#101827E8', borderRadius: 10, maxWidth: '64%' },
+  weatherButton: { marginTop: spacing.xs, alignSelf: 'flex-start' },
+  weatherText: { color: colors.text, fontSize: 11, textDecorationLine: 'underline' },
   progress: { alignItems: 'flex-end', padding: spacing.sm, backgroundColor: '#101827E8', borderRadius: 10 },
   percent: { fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
   scene: StyleSheet.absoluteFill,
