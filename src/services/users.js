@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocs,
   getDocsFromServer,
+  getCountFromServer,
   query,
   where,
   limit,
@@ -110,4 +111,9 @@ export async function getRecentProfileActivities(uid, since) {
 
 export function getUserActivityFeed(uid) {
   return createPagedFeed(collection(db, 'users', uid, 'activities'), 50);
+}
+
+export async function getUserActivityCount(uid) {
+  const snapshot = await getCountFromServer(collection(db, 'users', uid, 'activities'));
+  return snapshot.data().count;
 }

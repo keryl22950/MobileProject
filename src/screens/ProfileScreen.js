@@ -1,24 +1,46 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import Screen from '../components/Screen';
-import { subscribeToUserStats, getUserActivityFeed } from '../services/users';
+import { subscribeToUserStats, getUserActivityCount, getUserActivityFeed } from '../services/users';
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import FeedMore from '../components/FeedMore';
-import { getActivityStreak, getProfileBadges } from '../utils/profileAchievements';
+import ProfileMedals from '../components/ProfileMedals';
+import { getActivityStreak, getProfileBadges, getProfileMedals } from '../utils/profileAchievements';
 
 export default function ProfileScreen({ navigation }) {
   const { displayName, uid } = useAuth();
+  const focused = useIsFocused();
   const [stats, setStats] = useState([]);
+  const [historyCount, setHistoryCount] = useState(null);
   const feed = usePagedFeed(useMemo(() => getUserActivityFeed(uid), [uid]));
   const streak = getActivityStreak(feed.items, feed.hasMore);
-  const badges = getProfileBadges(stats, feed.items.length);
+  const badges = getProfileBadges(stats);
+  const serverCount = historyCount?.uid === uid ? historyCount.count : null;
+  const activityCount = Math.max(serverCount ?? 0, feed.items.length);
+  const medals = getProfileMedals(stats, activityCount);
 
   useEffect(() => {
     const unsubscribe = subscribeToUserStats(uid, setStats);
     return unsubscribe;
   }, [uid]);
+
+  useEffect(() => {
+    if (!uid || !focused) return;
+    let active = true;
+    getUserActivityCount(uid)
+      .then((count) => {
+        if (active) setHistoryCount({ uid, count });
+      })
+      .catch(() => {
+        // The visible history still provides a lower bound while offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, [uid, focused, stats]);
 
   return (
     <Screen style={styles.container}>
@@ -51,9 +73,14 @@ export default function ProfileScreen({ navigation }) {
                 </Text>
               </View>
             )}
+            <Text style={styles.sectionTitle}>Médailles</Text>
+            <ProfileMedals
+              medals={medals}
+              activityCountKnown={serverCount !== null && serverCount >= feed.items.length}
+            />
             {badges.length > 0 && (
               <>
-                <Text style={styles.sectionTitle}>Badges</Text>
+                <Text style={styles.sectionTitle}>Autres badges</Text>
                 <View style={styles.badges}>
                   {badges.map((badge) => (
                     <View key={badge.id} style={styles.badge}>

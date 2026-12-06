@@ -74,6 +74,11 @@ test('Une installation vierge récupère les groupes, amis, statistiques et impo
     externalId: 'hc_old',
     externalIds: ['hc_alias'],
   });
+  const history = firestore.writeBatch(db);
+  for (let index = 0; index < 50; index += 1) {
+    history.set(firestore.doc(db, 'users', uid, 'activities', `past-${index}`), { value: 1 });
+  }
+  await history.commit();
   await firestore.setDoc(firestore.doc(db, 'groups', 'restored-' + uid), {
     name: 'Groupe récupéré',
     ownerId: uid,
@@ -92,6 +97,7 @@ test('Une installation vierge récupère les groupes, amis, statistiques et impo
   });
   assert.equal(await restoredUsers.getUserDisplayName(uid), 'Profil récupéré');
   assert.deepEqual(await restoredUsers.getImportedExternalIds(uid), new Set(['hc_old', 'hc_alias']));
+  assert.equal(await restoredUsers.getUserActivityCount(uid), 51);
   assert.ok((await firestore.getDoc(firestore.doc(restoredDb, 'users', uid, 'friends', 'friend-one'))).exists());
   assert.equal((await firestore.getDoc(firestore.doc(restoredDb, 'users', uid, 'stats', 'running'))).data().total, 5);
   const groups = firestore.query(

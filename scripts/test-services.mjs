@@ -342,19 +342,31 @@ test('Les séries comptent les jours locaux consécutifs et signalent une limite
   assert.deepEqual(getActivityStreak([date(2)], false, today), { count: 0, incomplete: false });
 });
 
-test('Les badges utilisent les vrais totaux et ignorent les seuils dans une autre unité', async () => {
-  const { getProfileBadges } = await loadService('../utils/profileAchievements.js', {});
+test('Les médailles utilisent les vrais cumuls, les bonnes unités et le total de l’historique', async () => {
+  const { getProfileBadges, getProfileMedals } = await loadService('../utils/profileAchievements.js', {});
   const stats = [
-    { id: 'running', unit: 'km', total: 10 },
+    { id: 'running', unit: 'km', total: 25 },
     { id: 'cycling', unit: 'm', total: 50 },
+    { id: 'steps', unit: 'pas', total: 2000000 },
     { id: 'swimming', unit: 'km', total: 0.9 },
     { id: 'pushups', unit: 'reps', total: 100 },
   ];
+  const [activities, running, steps, cycling] = getProfileMedals(stats, 75);
+  assert.equal(activities.earned.id, 'quartz-rose');
+  assert.equal(activities.next.target, 150);
+  assert.equal(running.earned.id, 'argent');
+  assert.equal(running.next.target, 50);
+  assert.equal(cycling.earned, undefined);
+  assert.equal(cycling.next.id, 'bronze');
+  assert.equal(steps.earned.id, 'obsidienne');
+  assert.equal(steps.next, undefined);
+  assert.ok(steps.levels.every((level) => level.unlocked));
   assert.deepEqual(
-    getProfileBadges(stats, 1).map(({ id }) => id),
-    ['first', 'running', 'pushups']
+    getProfileBadges(stats).map(({ id }) => id),
+    ['pushups']
   );
-  assert.deepEqual(getProfileBadges([], 0), []);
+  assert.ok(getProfileMedals([], 0).every((medal) => medal.earned === undefined && medal.next.id === 'bronze'));
+  assert.equal(getProfileMedals([], 1)[0].earned.id, 'bronze');
 });
 
 test('Le routage serveur sélectionne le bon type, la bonne unité et les challenges déjà créés', async () => {

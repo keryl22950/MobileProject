@@ -1,0 +1,38 @@
+export const profileMedalArtwork = {
+  activites: {
+    bronze: require('../../assets/badges/activites/bronze.png'),
+    argent: require('../../assets/badges/activites/argent.png'),
+    or: require('../../assets/badges/activites/or.png'),
+    'quartz-rose': require('../../assets/badges/activites/quartz-rose.png'),
+    saphir: require('../../assets/badges/activites/saphir.png'),
+    rubis: require('../../assets/badges/activites/rubis.png'),
+    obsidienne: require('../../assets/badges/activites/obsidienne.png'),
+  },
+  course: {
+    bronze: require('../../assets/badges/course/bronze.png'),
+    argent: require('../../assets/badges/course/argent.png'),
+    or: require('../../assets/badges/course/or.png'),
+    'quartz-rose': require('../../assets/badges/course/quartz-rose.png'),
+    saphir: require('../../assets/badges/course/saphir.png'),
+    rubis: require('../../assets/badges/course/rubis.png'),
+    obsidienne: require('../../assets/badges/course/obsidienne.png'),
+  },
+  pas: {
+    bronze: require('../../assets/badges/pas/bronze.png'),
+    argent: require('../../assets/badges/pas/argent.png'),
+    or: require('../../assets/badges/pas/or.png'),
+    'quartz-rose': require('../../assets/badges/pas/quartz-rose.png'),
+    saphir: require('../../assets/badges/pas/saphir.png'),
+    rubis: require('../../assets/badges/pas/rubis.png'),
+    obsidienne: require('../../assets/badges/pas/obsidienne.png'),
+  },
+  velo: {
+    bronze: require('../../assets/badges/velo/bronze.png'),
+    argent: require('../../assets/badges/velo/argent.png'),
+    or: require('../../assets/badges/velo/or.png'),
+    'quartz-rose': require('../../assets/badges/velo/quartz-rose.png'),
+    saphir: require('../../assets/badges/velo/saphir.png'),
+    rubis: require('../../assets/badges/velo/rubis.png'),
+    obsidienne: require('../../assets/badges/velo/obsidienne.png'),
+  },
+};
