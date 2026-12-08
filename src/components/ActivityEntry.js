@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { UNSTABLE_usePreventRemove, useNavigation } from '@react-navigation/native';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import GpsBackgroundOption from './GpsBackgroundOption';
 import RouteMap from './RouteMap';
-import Screen from './Screen';
+import FormScreen from './FormScreen';
 import { useForegroundGps } from '../hooks/useForegroundGps';
 import { useAuth } from '../context/AuthContext';
 import { parseActivityValue } from '../data/presets';
@@ -84,66 +84,62 @@ export default function ActivityEntry({ activity, onDone, target }) {
 
   const manualDisabled = starting || isTracking || saving || savedTrack;
   return (
-    <Screen style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>
-          {activity.icon} {activity.label}
-        </Text>
-        {!target && (
-          <Text style={styles.hint}>L’activité comptera dans ton profil et dans les challenges compatibles.</Text>
-        )}
-        {activity.usesGPS && (
-          <View style={styles.card}>
-            <Text style={styles.label}>Suivi GPS</Text>
-            <GpsBackgroundOption value={background} onChange={setBackground} disabled={manualDisabled} />
-            <Text style={styles.distance}>{trackedDistance.toFixed(2)} km</Text>
-            {isTracking ? (
-              <Button label="Arrêter et enregistrer" onPress={() => record(true)} disabled={saving} loading={saving} />
-            ) : (
-              !savedTrack && (
-                <Button
-                  label="Démarrer le GPS"
-                  onPress={() => startTracking(background)}
-                  disabled={starting || saving}
-                  loading={starting}
-                />
-              )
-            )}
-            {!starting && !isTracking && <RouteMap points={routePoints} />}
-          </View>
-        )}
-        {savedTrack ? (
-          <Button label="Séance enregistrée · Terminer" onPress={onDone} />
-        ) : (
-          <View style={styles.card}>
-            <Text style={styles.label}>Saisie manuelle en {activity.unit}</Text>
-            <TextInput
-              style={styles.input}
-              accessibilityLabel={`Valeur en ${activity.unit}`}
-              placeholder="Ex. 10"
-              placeholderTextColor={colors.muted}
-              keyboardType={activity.unit === 'pas' ? 'number-pad' : 'decimal-pad'}
-              editable={!manualDisabled}
-              value={value}
-              onChangeText={setValue}
-            />
-            <Button
-              label="Enregistrer"
-              onPress={() => record(false)}
-              disabled={manualDisabled}
-              loading={saving}
-              variant={activity.usesGPS ? 'secondary' : 'primary'}
-            />
-          </View>
-        )}
-      </ScrollView>
-    </Screen>
+    <FormScreen>
+      <Text style={styles.title}>
+        {activity.icon} {activity.label}
+      </Text>
+      {!target && (
+        <Text style={styles.hint}>L’activité comptera dans ton profil et dans les challenges compatibles.</Text>
+      )}
+      {activity.usesGPS && (
+        <View style={styles.card}>
+          <Text style={styles.label}>Suivi GPS</Text>
+          <GpsBackgroundOption value={background} onChange={setBackground} disabled={manualDisabled} />
+          <Text style={styles.distance}>{trackedDistance.toFixed(2)} km</Text>
+          {isTracking ? (
+            <Button label="Arrêter et enregistrer" onPress={() => record(true)} disabled={saving} loading={saving} />
+          ) : (
+            !savedTrack && (
+              <Button
+                label="Démarrer le GPS"
+                onPress={() => startTracking(background)}
+                disabled={starting || saving}
+                loading={starting}
+              />
+            )
+          )}
+          {!starting && !isTracking && <RouteMap points={routePoints} />}
+        </View>
+      )}
+      {savedTrack ? (
+        <Button label="Séance enregistrée · Terminer" onPress={onDone} />
+      ) : (
+        <View style={styles.card}>
+          <Text style={styles.label}>Saisie manuelle en {activity.unit}</Text>
+          <TextInput
+            style={styles.input}
+            accessibilityLabel={`Valeur en ${activity.unit}`}
+            placeholder="Ex. 10"
+            placeholderTextColor={colors.muted}
+            keyboardType={activity.unit === 'pas' ? 'number-pad' : 'decimal-pad'}
+            editable={!manualDisabled}
+            value={value}
+            onChangeText={setValue}
+          />
+          <Button
+            label="Enregistrer"
+            onPress={() => record(false)}
+            disabled={manualDisabled}
+            loading={saving}
+            variant={activity.usesGPS ? 'secondary' : 'primary'}
+          />
+        </View>
+      )}
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.md },
   title: { color: colors.text, fontSize: 20, fontWeight: '700' },
   hint: { color: colors.muted },
   card: { backgroundColor: colors.card, borderRadius: 12, padding: spacing.md, gap: spacing.sm },

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import Button from './Button';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useIsFocused } from '@react-navigation/native';
 import { colors, spacing } from '../theme';
 import {
@@ -60,7 +61,7 @@ function TrailHighlight({ sections, reached }) {
   const [foreground, setForeground] = useState(
     () => AppState.currentState == null || AppState.currentState === 'active'
   );
-  const [reduceMotion, setReduceMotion] = useState(true);
+  const reduceMotion = useReducedMotion();
   const [phase] = useState(() => new Animated.Value(0));
   const { strokes, length } = useMemo(() => getTrailHighlight(sections), [sections]);
   const enabled = focused && foreground && !reduceMotion && length > 0;
@@ -70,19 +71,8 @@ function TrailHighlight({ sections, reached }) {
   const cycleMs = sweepMs + 1600;
 
   useEffect(() => {
-    let mounted = true;
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduced) => {
-        if (mounted) setReduceMotion(reduced);
-      })
-      .catch(() => {});
     const app = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
-    return () => {
-      mounted = false;
-      motion.remove();
-      app.remove();
-    };
+    return () => app.remove();
   }, []);
 
   useEffect(() => {

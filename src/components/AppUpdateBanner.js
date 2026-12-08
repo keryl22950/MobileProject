@@ -99,7 +99,12 @@ export default function AppUpdateBanner() {
             ? 'La mise à jour est prête. Un redémarrage suffit, sans réinstallation.'
             : 'Des améliorations sont disponibles, sans réinstaller l’application.'}
       </Text>
-      <Pressable accessibilityRole={native ? 'link' : 'button'} disabled={actionBusy} onPress={handlePress}>
+      <Pressable
+        accessibilityRole={native ? 'link' : 'button'}
+        disabled={actionBusy}
+        onPress={handlePress}
+        style={{ minHeight: 48, justifyContent: 'center' }}
+      >
         <Text style={{ color: colors.primary, fontWeight: '700' }}>
           {actionBusy
             ? 'Patiente…'

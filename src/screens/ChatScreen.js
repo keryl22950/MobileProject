@@ -59,6 +59,7 @@ export default function ChatScreen({ groupId }) {
       />
       <View style={styles.inputRow}>
         <TextInput
+          accessibilityLabel="Message"
           style={styles.input}
           placeholder="Écrire un message..."
           placeholderTextColor={colors.muted}

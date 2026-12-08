@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
 import Button from '../components/Button';
+import FormScreen from '../components/FormScreen';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { createGroup, updateGroup, subscribeToGroup } from '../services/groups';
@@ -57,9 +58,10 @@ export default function CreateGroupScreen({ navigation, route }) {
   }
 
   return (
-    <View style={styles.container}>
+    <FormScreen>
       <Text style={styles.label}>Nom du groupe</Text>
       <TextInput
+        accessibilityLabel="Nom du groupe"
         style={styles.input}
         placeholder="Ex : Famille Dupont"
         placeholderTextColor={colors.muted}
@@ -79,7 +81,7 @@ export default function CreateGroupScreen({ navigation, route }) {
         disabled={saving}
         loading={saving}
       />
-    </View>
+    </FormScreen>
   );
 }
 

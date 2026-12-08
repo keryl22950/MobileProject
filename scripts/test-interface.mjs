@@ -72,3 +72,46 @@ test('Un bouton garde son libellé accessible et attend la fin de la validation 
   assert.equal(loading.props.accessibilityState.busy, true);
   await loading.props.onPress();
 });
+
+test('La préférence de réduction des animations suit le réglage le plus récent du système', async () => {
+  let cleanup;
+  let changePreference;
+  let resolveInitial;
+  let unsubscribed = false;
+  const updates = [];
+  const { useReducedMotion } = await loadService('../hooks/useReducedMotion.js', {
+    react: {
+      useState: (initial) => [initial, (value) => updates.push(value)],
+      useEffect: (effect) => {
+        cleanup = effect();
+      },
+    },
+    'react-native': {
+      AccessibilityInfo: {
+        addEventListener: (event, listener) => {
+          assert.equal(event, 'reduceMotionChanged');
+          changePreference = listener;
+          return {
+            remove: () => {
+              unsubscribed = true;
+            },
+          };
+        },
+        isReduceMotionEnabled: () =>
+          new Promise((resolve) => {
+            resolveInitial = resolve;
+          }),
+      },
+    },
+  });
+  assert.equal(useReducedMotion(), true);
+  changePreference(false);
+  resolveInitial(true);
+  await Promise.resolve();
+  assert.deepEqual(updates, [false]);
+  changePreference(true);
+  cleanup();
+  changePreference(false);
+  assert.equal(unsubscribed, true);
+  assert.deepEqual(updates, [false, true]);
+});

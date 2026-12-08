@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Alert } from 'react-native';
+import { Text, StyleSheet, TextInput, Alert } from 'react-native';
 import Button from '../components/Button';
+import FormScreen from '../components/FormScreen';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { joinGroupByCode } from '../services/groups';
@@ -29,9 +30,10 @@ export default function JoinGroupScreen({ navigation, route }) {
   }
 
   return (
-    <View style={styles.container}>
+    <FormScreen>
       <Text style={styles.label}>Code d'invitation</Text>
       <TextInput
+        accessibilityLabel="Code d’invitation"
         style={styles.input}
         placeholder="Ex : AB2CD3EF4G"
         placeholderTextColor={colors.muted}
@@ -49,12 +51,11 @@ export default function JoinGroupScreen({ navigation, route }) {
         loading={joining}
         style={{ marginTop: spacing.md }}
       />
-    </View>
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: spacing.md, gap: spacing.md },
   label: { color: colors.text, fontSize: 15, fontWeight: '600' },
   input: {
     backgroundColor: colors.card,

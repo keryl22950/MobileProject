@@ -6,7 +6,7 @@
 
 CoPeak permet à des proches de se challenger dans des groupes : événements ponctuels ou récurrents, objectifs chiffrés et dynamiques, classements en temps réel et discussion. Une activité peut être saisie dans un challenge, enregistrée via QuickLog et le GPS au premier plan, ou importée depuis Health Connect sur Android.
 
-La navigation comprend 21 écrans. Les services séparent notamment Firebase, les groupes, les événements, les challenges, les activités, les comptes, la pagination et les intégrations natives. Le contexte d’authentification gère l’UID et le pseudo. Les calculs GPS sont dans `src/utils/geo.js`.
+La navigation s’organise autour des onglets Accueil, Groupes, Amis et Profil. Une pile commune ouvre les détails, formulaires et parcours d’activité. Les services séparent notamment Firebase, les groupes, les événements, les challenges, les activités, les comptes, la pagination et les intégrations natives. Le contexte d’authentification gère l’UID et le pseudo. Les calculs GPS sont dans `src/utils/geo.js`.
 
 Stack déclarée : Expo 57, React Native 0.86, React 19, Firebase Auth/Firestore et React Navigation. La version 1.2.0 de `app.config.js` correspond aux nouvelles permissions GPS et à la carte. EAS dispose de profils développement, preview et production et des mises à jour OTA.
 
@@ -178,11 +178,16 @@ Critère de fin : titres, progression, détails et actions se distinguent au pre
 
 #### Étape 5 — Finitions et validation de la refonte
 
-- [ ] Ajouter des retours visuels discrets à l’appui, à la réussite d’un enregistrement et à la progression, en respectant la préférence de réduction des animations.
+- [x] Ajouter les retours à l’appui, l’indication de réussite et la transition des barres de progression. Respecter le réglage de réduction des animations pour les barres, la montagne et les fenêtres de réussite et de médailles.
+- [x] Adapter la hauteur de la barre d’onglets et la largeur des choix d’activité à la taille du texte. Permettre le défilement des formulaires lorsque le clavier est ouvert et réserver de l’espace pour la zone sûre.
 - [ ] Vérifier sur Android et iOS les petits écrans, les grandes tailles de texte, les zones de sécurité, le clavier et les libellés des commandes avec lecteur d’écran.
 - [ ] Réaliser les parcours complets : créer/rejoindre un groupe, accepter une invitation, ouvrir un événement et un challenge, enregistrer une activité, retrouver sa progression, discuter et consulter un profil.
 - [ ] Vérifier chargement, absence de données, erreur réseau, reprise d’activité, GPS et import Android après la réorganisation, ainsi que l’absence d’import Android sur iOS.
-- [ ] Exécuter le lint et les tests existants pertinents, ajouter des régressions ciblées si la navigation modifie le cycle de vie des activités, puis vérifier les exports Android et iOS avant distribution.
+- [x] Vérifier le lint, les tests locaux et Firebase, et les exports Android et iOS. Ajouter un test qui vérifie la prise en compte d’un changement de préférence de réduction des animations.
+
+Validation du 9 décembre 2026 : lint sans avertissement, 66 tests locaux, 20 tests Auth/Firestore sur émulateur et exports Android et iOS réussis.
+
+**À valider sur téléphone.** Aucun appareil Android n’est connecté à ADB et aucun simulateur iOS n’est disponible dans cet environnement Windows. Les exports vérifient l’assemblage de l’application. Les trois cases ci-dessus couvrent les vérifications d’interface et d’intégrations natives qui restent à faire sur un appareil, notamment les liens à froid, le retour pendant le GPS, Health Connect, le clavier et TalkBack ou VoiceOver.
 
 Critère de fin du lot : navigation et composants cohérents sur tous les écrans, parcours essentiels validés sur appareil et aucune perte d’accès aux fonctionnalités existantes.
 

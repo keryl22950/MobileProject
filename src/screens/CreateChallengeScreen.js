@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Alert } from 'react-native';
 import Button from '../components/Button';
+import FormScreen from '../components/FormScreen';
 import { colors, spacing } from '../theme';
 import { CHALLENGE_PRESETS, parseActivityValue } from '../data/presets';
 import PresetPicker from '../components/PresetPicker';
@@ -53,7 +54,7 @@ export default function CreateChallengeScreen({ navigation, route }) {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: spacing.md, gap: spacing.lg }}>
+    <FormScreen contentStyle={{ gap: spacing.lg }}>
       <PresetPicker selected={selectedPreset.id} onSelect={handleSelectPreset} allowCustom />
 
       {isCustom && (
@@ -77,12 +78,11 @@ export default function CreateChallengeScreen({ navigation, route }) {
       <Text style={styles.hint}>La deadline de ce challenge est celle de l'événement.</Text>
 
       <Button label="Créer le challenge" onPress={handleCreate} disabled={creating} loading={creating} />
-    </ScrollView>
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
   sectionTitle: { color: colors.text, fontSize: 15, fontWeight: '600', marginBottom: spacing.sm },
   input: {
     backgroundColor: colors.card,

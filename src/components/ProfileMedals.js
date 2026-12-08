@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Button from './Button';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { profileMedalArtwork } from '../data/profileMedalArtwork';
 import { colors, spacing } from '../theme';
@@ -11,6 +12,7 @@ function amount(value, unit) {
 }
 
 export default function ProfileMedals({ medals, activityCountKnown }) {
+  const reduced = useReducedMotion();
   const [selectedId, setSelectedId] = useState(null);
   const selected = medals.find(({ id }) => id === selectedId);
   const close = () => setSelectedId(null);
@@ -50,7 +52,7 @@ export default function ProfileMedals({ medals, activityCountKnown }) {
       </View>
 
       {selected && (
-        <Modal transparent animationType="fade" onRequestClose={close}>
+        <Modal transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
           <View style={styles.overlay}>
             <View style={styles.dialog} accessibilityViewIsModal>
               <View style={styles.dialogHeader}>

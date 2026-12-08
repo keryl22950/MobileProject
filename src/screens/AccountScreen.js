@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { Alert, StyleSheet, Text, TextInput } from 'react-native';
 import { auth } from '../services/firebase';
 import {
   accountErrorMessage,
@@ -10,6 +10,7 @@ import {
   signOutOfAccount,
 } from '../services/accounts';
 import Button from '../components/Button';
+import FormScreen from '../components/FormScreen';
 import { colors, spacing } from '../theme';
 
 export default function AccountScreen({ recover = false, onCancel }) {
@@ -34,7 +35,7 @@ export default function AccountScreen({ recover = false, onCancel }) {
   }
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <FormScreen contentStyle={styles.content}>
       {accountEmail ? (
         <>
           <Text style={styles.text}>Compte associé à {accountEmail}.</Text>
@@ -131,7 +132,7 @@ export default function AccountScreen({ recover = false, onCancel }) {
           )}
         </>
       )}
-    </ScrollView>
+    </FormScreen>
   );
 }
 

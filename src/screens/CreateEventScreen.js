@@ -1,17 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TextInput,
-  Pressable,
-  Alert,
-  ActivityIndicator,
-  Switch,
-} from 'react-native';
+import { View, Text, StyleSheet, TextInput, Pressable, Alert, ActivityIndicator, Switch } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import Button from '../components/Button';
+import FormScreen from '../components/FormScreen';
 import { colors, spacing, switchTrackColors } from '../theme';
 import { DURATION_PRESETS, RECURRENCE_PRESETS } from '../data/presets';
 import { useAuth } from '../context/AuthContext';
@@ -140,7 +131,7 @@ export default function CreateEventScreen({ navigation, route }) {
   const setSelected = recurring ? setSelectedRecurrence : setSelectedDuration;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: spacing.md, gap: spacing.lg }}>
+    <FormScreen contentStyle={{ gap: spacing.lg }}>
       <View>
         <Text style={styles.sectionTitle}>Nom de l'événement</Text>
         <TextInput
@@ -177,6 +168,8 @@ export default function CreateEventScreen({ navigation, route }) {
           {presets.map((p) => (
             <Pressable
               key={p.label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selected.label === p.label }}
               onPress={() => setSelected(p)}
               style={[styles.chip, selected.label === p.label && styles.chipSelected]}
             >
@@ -221,6 +214,8 @@ export default function CreateEventScreen({ navigation, route }) {
                 {[5, 10, 20].map((s) => (
                   <Pressable
                     key={s}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: adaptStep === s }}
                     onPress={() => setAdaptStep(s)}
                     style={[styles.chip, adaptStep === s && styles.chipSelected]}
                   >
@@ -240,10 +235,20 @@ export default function CreateEventScreen({ navigation, route }) {
             Ex : pour un hebdo qui tombe chaque dimanche à minuit, choisis le prochain dimanche à 00:00.
           </Text>
           <View style={styles.row}>
-            <Pressable style={[styles.input, { flex: 1 }]} onPress={() => setShowDatePicker(true)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Date de départ, ${startDate.toLocaleDateString('fr-FR')}`}
+              style={[styles.input, { flex: 1 }]}
+              onPress={() => setShowDatePicker(true)}
+            >
               <Text style={styles.dateText}>{startDate.toLocaleDateString('fr-FR')}</Text>
             </Pressable>
-            <Pressable style={[styles.input, { flex: 1 }]} onPress={() => setShowTimePicker(true)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Heure de départ, ${startDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
+              style={[styles.input, { flex: 1 }]}
+              onPress={() => setShowTimePicker(true)}
+            >
               <Text style={styles.dateText}>
                 {startDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
               </Text>
@@ -264,12 +269,11 @@ export default function CreateEventScreen({ navigation, route }) {
         disabled={saving}
         loading={saving}
       />
-    </ScrollView>
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
   sectionTitle: { color: colors.text, fontSize: 15, fontWeight: '600', marginBottom: spacing.sm },
   hint: { color: colors.muted, fontSize: 12, marginTop: 2, marginBottom: spacing.sm },
   input: {
@@ -285,6 +289,9 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: spacing.md,
     borderRadius: 20,
@@ -293,5 +300,5 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   chipSelected: { borderColor: colors.primary, backgroundColor: `${colors.primary}26` },
-  chipText: { color: colors.text, fontSize: 13 },
+  chipText: { color: colors.text, fontSize: 14 },
 });

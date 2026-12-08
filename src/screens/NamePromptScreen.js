@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Text, StyleSheet, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { Text, StyleSheet, TextInput, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from '../components/Button';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import AccountScreen from './AccountScreen';
-import Screen from '../components/Screen';
+import FormScreen from '../components/FormScreen';
 
 export default function NamePromptScreen() {
   const { setDisplayName } = useAuth();
@@ -26,38 +27,40 @@ export default function NamePromptScreen() {
 
   if (recovering) {
     return (
-      <Screen style={{ flex: 1 }}>
+      <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
         <AccountScreen recover onCancel={() => setRecovering(false)} />
-      </Screen>
+      </SafeAreaView>
     );
   }
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Text style={styles.brand}>CoPeak</Text>
-      <Text style={styles.tagline} accessibilityLanguage="en">
-        together we rise
-      </Text>
-      <Text style={styles.title}>Comment tu t'appelles ?</Text>
-      <Text style={styles.subtitle}>C'est ce nom qui sera affiché aux autres membres de tes groupes.</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Ton prénom"
-        placeholderTextColor={colors.muted}
-        value={name}
-        onChangeText={setName}
-        autoFocus
-      />
-      <Button label="C'est parti" onPress={handleConfirm} disabled={saving} loading={saving} />
-      <Button label="J’ai déjà un compte" onPress={() => setRecovering(true)} disabled={saving} variant="quiet" />
-    </KeyboardAvoidingView>
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <FormScreen contentStyle={styles.container}>
+        <Text style={styles.brand}>CoPeak</Text>
+        <Text style={styles.tagline} accessibilityLanguage="en">
+          together we rise
+        </Text>
+        <Text style={styles.title}>Comment tu t'appelles ?</Text>
+        <Text style={styles.subtitle}>C'est ce nom qui sera affiché aux autres membres de tes groupes.</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Ton prénom"
+          placeholderTextColor={colors.muted}
+          value={name}
+          onChangeText={setName}
+          autoFocus
+        />
+        <Button label="C'est parti" onPress={handleConfirm} disabled={saving} loading={saving} />
+        <Button label="J’ai déjà un compte" onPress={() => setRecovering(true)} disabled={saving} variant="quiet" />
+      </FormScreen>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
   container: {
-    flex: 1,
-    backgroundColor: colors.background,
+    flexGrow: 1,
     padding: spacing.lg,
     justifyContent: 'center',
     gap: spacing.sm,
