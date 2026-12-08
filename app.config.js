@@ -5,7 +5,7 @@ module.exports = {
         name: IS_DEV ? 'CoPeak (Dev)' : 'CoPeak',
         slug: 'challenge-app',
         scheme: 'challengeapp',
-        version: '1.3.3',
+        version: '1.4.0',
         icon: './assets/icon.png',
         orientation: 'portrait',
         splash: { backgroundColor: '#101827' },
@@ -26,7 +26,7 @@ module.exports = {
         },
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
-            versionCode: 5,
+            versionCode: 6,
             permissions: [
                 'ACCESS_FINE_LOCATION',
                 'ACCESS_COARSE_LOCATION',
