@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Button from './Button';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../theme';
 
@@ -33,14 +33,17 @@ export default function ActionMenu({ title, actions, onClose }) {
               {title}
             </Text>
             {actions.map(({ label, icon, destructive, onPress }) => (
-              <Pressable key={label} accessibilityRole="button" style={styles.item} onPress={() => close(onPress)}>
-                <Ionicons name={icon} size={20} color={destructive ? colors.danger : colors.primary} />
-                <Text style={[styles.label, destructive && styles.danger]}>{label}</Text>
-              </Pressable>
+              <Button
+                key={label}
+                label={label}
+                icon={icon}
+                variant={destructive ? 'danger' : 'quiet'}
+                align="start"
+                compact
+                onPress={() => close(onPress)}
+              />
             ))}
-            <Pressable accessibilityRole="button" style={styles.item} onPress={() => close()}>
-              <Text style={styles.label}>Fermer</Text>
-            </Pressable>
+            <Button label="Fermer" variant="secondary" compact onPress={() => close()} />
           </ScrollView>
         </View>
       </View>
@@ -58,7 +61,4 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   title: { color: colors.text, fontSize: 20, fontWeight: '800', padding: spacing.sm },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, minHeight: 48 },
-  label: { color: colors.text, flex: 1, fontSize: 16 },
-  danger: { color: colors.danger },
 });

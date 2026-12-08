@@ -152,11 +152,13 @@ Critère de fin : l’utilisateur repère les défis en cours et l’enregistrem
 
 #### Étape 3 — Boutons et icônes (priorité visuelle forte)
 
-- [ ] Faire évoluer le composant partagé en une famille de boutons : principal, secondaire, discret et destructif. Centraliser dimensions, arrondis, typographie et espacements dans le thème et les composants.
-- [ ] Réserver le traitement principal à l’action prioritaire de chaque écran. Prévoir une hauteur habituelle de 48 à 52 unités, extensible pour les grands textes, et des zones tactiles d’au moins 48 × 48 pour les commandes, y compris les icônes.
-- [ ] Uniformiser les états appuyé, chargement et désactivé, les libellés accessibles et la prévention des doubles validations.
-- [ ] Remplacer les emojis des commandes de navigation et de gestion par une famille d’icônes cohérente. Conserver les illustrations expressives pour les activités, la montagne et les récompenses.
-- [ ] Appliquer les composants aux écrans existants, notamment formulaires, saisie d’activité, import, profil et compte.
+- [x] Partager quatre variantes de boutons avec dimensions, arrondis, typographie et espacements centralisés.
+- [x] Donner la priorité à l’action principale et utiliser des commandes d’au moins 48 × 48 unités, extensibles avec la taille du texte.
+- [x] Uniformiser les états appuyé, chargement et désactivé, les libellés accessibles et le verrou des actions asynchrones.
+- [x] Utiliser Ionicons pour la navigation et la gestion, et conserver les illustrations des activités et des récompenses.
+- [x] Appliquer le composant aux formulaires, à la saisie d’activité, à l’import, au profil et au compte.
+
+Choix retenu : des boutons bleus pleins pour les actions principales et des boutons de contour ou de texte pour les autres. Une variante à revoir serait d’utiliser des boutons plus arrondis dans les parcours d’enregistrement. Le test du composant vérifie les libellés accessibles, le chargement et le blocage d’un second appui.
 
 Critère de fin : les mêmes actions utilisent les mêmes styles dans toute l’application ; les commandes restent lisibles et faciles à toucher sur petit écran et avec une taille de texte agrandie.
 

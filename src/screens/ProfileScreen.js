@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
+import Button from '../components/Button';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
@@ -56,12 +57,18 @@ export default function ProfileScreen({ navigation }) {
               <Text style={styles.name}>{displayName}</Text>
             </View>
 
-            <Pressable style={styles.friendsButton} onPress={() => navigation.navigate('Friends')}>
-              <Text style={styles.buttonText}>👥 Amis</Text>
-            </Pressable>
-            <Pressable style={styles.friendsButton} onPress={() => navigation.navigate('Account')}>
-              <Text style={styles.buttonText}>Mon compte</Text>
-            </Pressable>
+            <Button
+              label="Amis"
+              onPress={() => navigation.navigate('Friends')}
+              variant="secondary"
+              icon="people-outline"
+            />
+            <Button
+              label="Mon compte"
+              onPress={() => navigation.navigate('Account')}
+              variant="secondary"
+              icon="settings-outline"
+            />
 
             {streak.count > 0 && (
               <View style={[styles.row, styles.streak]}>
@@ -139,15 +146,7 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', marginBottom: spacing.md },
   avatar: { fontSize: 48 },
   name: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: spacing.sm },
-  friendsButton: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
+
   sectionTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm, textTransform: 'uppercase' },
   empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg },
   row: {
@@ -174,7 +173,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   badgeText: { color: colors.text, fontWeight: '600' },
-  buttonText: { color: colors.text, fontWeight: '600', fontSize: 14 },
+
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',

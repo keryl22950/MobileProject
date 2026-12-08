@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { getLatestSavedActivity } from '../services/activities';
 import { retryAutomaticActivities } from '../services/pendingActivities';
 import { syncHealthActivities } from '../services/healthAutoSync';
-import PrimaryButton from './PrimaryButton';
+import Button from './Button';
 import { colors, spacing } from '../theme';
 
 const formatted = (value) => value.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
@@ -90,9 +90,7 @@ export default function RecentActivitySummary({ uid, userName }) {
                 ))}
             </ScrollView>
           )}
-          <PrimaryButton accessibilityRole="button" onPress={dismiss} style={styles.button}>
-            <Text style={styles.buttonText}>Fermer</Text>
-          </PrimaryButton>
+          <Button label="Fermer" onPress={dismiss} style={{ marginTop: spacing.sm }} />
         </View>
       </View>
     </Modal>
@@ -108,12 +106,4 @@ const styles = StyleSheet.create({
   details: { color: colors.muted },
   contributions: { color: colors.text, fontWeight: '600', marginTop: spacing.sm },
   targets: { maxHeight: 140 },
-  button: {
-    marginTop: spacing.sm,
-    alignItems: 'center',
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: spacing.md,
-  },
-  buttonText: { color: colors.onPrimary, fontWeight: '700' },
 });

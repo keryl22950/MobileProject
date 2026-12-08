@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert } from 'react-native';
 import { colors, spacing } from '../theme';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToMembers } from '../services/groups';
 import { subscribeToEvent, startEvent } from '../services/events';
@@ -15,9 +15,7 @@ function EventRetry({ message, onRetry }) {
   return (
     <View style={styles.retry}>
       <Text style={styles.hint}>{message}</Text>
-      <PrimaryButton style={styles.button} onPress={onRetry}>
-        <Text style={[styles.buttonText, styles.primaryLabel]}>Réessayer</Text>
-      </PrimaryButton>
+      <Button label="Réessayer" onPress={onRetry} />
     </View>
   );
 }
@@ -159,30 +157,34 @@ function EventContent({ navigation, route }) {
             )}
 
             {isPending && isAdmin && (
-              <PrimaryButton style={styles.startButton} onPress={handleStart} disabled={starting}>
-                {starting ? (
-                  <ActivityIndicator color={colors.onPrimary} />
-                ) : (
-                  <Text style={[styles.buttonText, styles.primaryLabel]}>▶ Démarrer l'événement</Text>
-                )}
-              </PrimaryButton>
+              <Button
+                label="Démarrer l'événement"
+                onPress={handleStart}
+                disabled={starting}
+                icon="play-outline"
+                loading={starting}
+              />
             )}
             {isPending && !isAdmin && <Text style={styles.hint}>En attente qu'un admin démarre cet événement.</Text>}
 
             <View style={styles.actionsRow}>
-              <Pressable
-                style={[styles.button, styles.buttonSecondary, { flex: 1 }]}
+              <Button
+                label="Stats cumulées"
                 onPress={() => navigation.navigate('Stats', { groupId, eventId })}
-              >
-                <Text style={styles.buttonText}>📊 Stats cumulées</Text>
-              </Pressable>
+                variant="secondary"
+                compact
+                icon="stats-chart-outline"
+                style={{ flex: 1 }}
+              />
               {isAdmin && (
-                <Pressable
-                  style={[styles.button, styles.buttonSecondary, { flex: 1 }]}
+                <Button
+                  label="Modifier"
                   onPress={() => navigation.navigate('CreateEvent', { groupId, eventId })}
-                >
-                  <Text style={styles.buttonText}>✏️ Modifier</Text>
-                </Pressable>
+                  variant="quiet"
+                  compact
+                  icon="create-outline"
+                  style={{ flex: 1 }}
+                />
               )}
             </View>
             <Text style={styles.sectionTitle}>Challenges</Text>
@@ -191,12 +193,12 @@ function EventContent({ navigation, route }) {
         ListEmptyComponent={<Text style={styles.empty}>Aucun challenge pour l'instant.</Text>}
         ListFooterComponent={
           isAdmin ? (
-            <PrimaryButton
-              style={styles.button}
+            <Button
+              label="Nouveau challenge"
               onPress={() => navigation.navigate('CreateChallenge', { groupId, eventId })}
-            >
-              <Text style={[styles.buttonText, styles.primaryLabel]}>+ Nouveau challenge</Text>
-            </PrimaryButton>
+              icon="add-outline"
+              variant={isPending ? 'secondary' : 'primary'}
+            />
           ) : null
         }
         renderItem={({ item }) => {
@@ -279,11 +281,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     minHeight: 112,
   },
-  startButton: {
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
+
   actionsRow: { flexDirection: 'row', gap: spacing.sm },
   sectionTitle: { color: colors.muted, fontSize: 13, textTransform: 'uppercase' },
   empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg },
@@ -311,8 +309,4 @@ const styles = StyleSheet.create({
   challengeIcon: { fontSize: 26 },
   challengeLabel: { color: colors.text, fontSize: 14, fontWeight: '600' },
   challengeSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  button: { paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
-  buttonSecondary: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  buttonText: { color: colors.text, fontWeight: '600', fontSize: 13 },
-  primaryLabel: { color: colors.onPrimary },
 });

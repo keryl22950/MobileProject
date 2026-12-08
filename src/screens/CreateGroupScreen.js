@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { createGroup, updateGroup, subscribeToGroup } from '../services/groups';
@@ -50,37 +50,36 @@ export default function CreateGroupScreen({ navigation, route }) {
 
   if (!loaded) {
     return (
-        <View style={[styles.container, { justifyContent: 'center' }]}>
-          <ActivityIndicator color={colors.primary} size="large" />
-        </View>
+      <View style={[styles.container, { justifyContent: 'center' }]}>
+        <ActivityIndicator color={colors.primary} size="large" />
+      </View>
     );
   }
 
   return (
-      <View style={styles.container}>
-        <Text style={styles.label}>Nom du groupe</Text>
-        <TextInput
-            style={styles.input}
-            placeholder="Ex : Famille Dupont"
-            placeholderTextColor={colors.muted}
-            value={name}
-            onChangeText={setName}
-            autoFocus
-        />
-        {!isEditing && (
-            <Text style={styles.hint}>
-              Tu pourras inviter tes proches avec un code, et créer plusieurs événements dans ce groupe au fil du temps.
-              Tu en seras le créateur (rôle admin).
-            </Text>
-        )}
-        <PrimaryButton style={styles.button} onPress={handleSave} disabled={saving}>
-          {saving ? (
-              <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-              <Text style={styles.buttonText}>{isEditing ? 'Enregistrer' : 'Créer le groupe'}</Text>
-          )}
-        </PrimaryButton>
-      </View>
+    <View style={styles.container}>
+      <Text style={styles.label}>Nom du groupe</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Ex : Famille Dupont"
+        placeholderTextColor={colors.muted}
+        value={name}
+        onChangeText={setName}
+        autoFocus
+      />
+      {!isEditing && (
+        <Text style={styles.hint}>
+          Tu pourras inviter tes proches avec un code, et créer plusieurs événements dans ce groupe au fil du temps. Tu
+          en seras le créateur (rôle admin).
+        </Text>
+      )}
+      <Button
+        label={isEditing ? 'Enregistrer' : 'Créer le groupe'}
+        onPress={handleSave}
+        disabled={saving}
+        loading={saving}
+      />
+    </View>
   );
 }
 
@@ -97,6 +96,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  button: { borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: spacing.md },
-  buttonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

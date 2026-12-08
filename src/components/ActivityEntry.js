@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { parseActivityValue } from '../data/presets';
 import { createActivityId } from '../services/activities';
 import { savePendingActivity } from '../services/pendingActivities';
-import PrimaryButton from './PrimaryButton';
+import Button from './Button';
 import { colors, spacing } from '../theme';
 
 export default function ActivityEntry({ activity, onDone, target }) {
@@ -98,35 +98,22 @@ export default function ActivityEntry({ activity, onDone, target }) {
             <GpsBackgroundOption value={background} onChange={setBackground} disabled={manualDisabled} />
             <Text style={styles.distance}>{trackedDistance.toFixed(2)} km</Text>
             {isTracking ? (
-              <PrimaryButton
-                accessibilityRole="button"
-                style={styles.button}
-                onPress={() => record(true)}
-                disabled={saving}
-              >
-                <Text style={styles.buttonText}>Arrêter et enregistrer</Text>
-              </PrimaryButton>
+              <Button label="Arrêter et enregistrer" onPress={() => record(true)} disabled={saving} loading={saving} />
             ) : (
               !savedTrack && (
-                <PrimaryButton
-                  accessibilityRole="button"
-                  style={styles.button}
+                <Button
+                  label="Démarrer le GPS"
                   onPress={() => startTracking(background)}
                   disabled={starting || saving}
-                >
-                  <Text style={styles.buttonText}>
-                    {starting ? 'Démarrage…' : saving ? 'Enregistrement…' : 'Démarrer le GPS'}
-                  </Text>
-                </PrimaryButton>
+                  loading={starting}
+                />
               )
             )}
             {!starting && !isTracking && <RouteMap points={routePoints} />}
           </View>
         )}
         {savedTrack ? (
-          <PrimaryButton accessibilityRole="button" style={styles.button} onPress={onDone}>
-            <Text style={styles.buttonText}>Séance enregistrée · Terminer</Text>
-          </PrimaryButton>
+          <Button label="Séance enregistrée · Terminer" onPress={onDone} />
         ) : (
           <View style={styles.card}>
             <Text style={styles.label}>Saisie manuelle en {activity.unit}</Text>
@@ -140,14 +127,13 @@ export default function ActivityEntry({ activity, onDone, target }) {
               value={value}
               onChangeText={setValue}
             />
-            <PrimaryButton
-              accessibilityRole="button"
-              style={styles.button}
+            <Button
+              label="Enregistrer"
               onPress={() => record(false)}
               disabled={manualDisabled}
-            >
-              <Text style={styles.buttonText}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Text>
-            </PrimaryButton>
+              loading={saving}
+              variant={activity.usesGPS ? 'secondary' : 'primary'}
+            />
           </View>
         )}
       </ScrollView>
@@ -164,6 +150,4 @@ const styles = StyleSheet.create({
   label: { color: colors.text, fontWeight: '600' },
   distance: { color: colors.text, fontSize: 30, fontWeight: '700', textAlign: 'center' },
   input: { padding: spacing.md, borderRadius: 10, backgroundColor: colors.background, color: colors.text },
-  button: { padding: spacing.md, borderRadius: 10, alignItems: 'center' },
-  buttonText: { color: colors.onPrimary, fontWeight: '700' },
 });

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Button from './Button';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { profileMedalArtwork } from '../data/profileMedalArtwork';
 import { colors, spacing } from '../theme';
@@ -56,9 +57,7 @@ export default function ProfileMedals({ medals, activityCountKnown }) {
                 <Text accessibilityRole="header" style={styles.title}>
                   {selected.label}
                 </Text>
-                <Pressable accessibilityRole="button" onPress={close} hitSlop={8}>
-                  <Text style={styles.level}>Fermer</Text>
-                </Pressable>
+                <Button label="Fermer" variant="quiet" compact onPress={close} />
               </View>
               <ScrollView style={styles.levelScroll} contentContainerStyle={styles.levels}>
                 {selected.levels.map((level) => (

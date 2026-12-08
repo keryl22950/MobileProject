@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CommonActions, TabActions, TabRouter, getStateFromPath } from '@react-navigation/core';
+import { transformSync } from '@babel/core';
 import { loadService } from './load-service.mjs';
 
 const { linking, tabs } = await loadService('../navigation/routes.js', {});
@@ -23,4 +24,51 @@ test('Revenir après un changement d’onglet retrouve la même route et ses par
   state = router.getStateForAction(state, TabActions.jumpTo('Profile'), options);
   state = router.getStateForAction(state, CommonActions.goBack(), options);
   assert.equal(state.routes[state.index], groups);
+});
+
+test('Un bouton garde son libellé accessible et attend la fin de la validation avant un nouvel appui', async () => {
+  const createElement = (type, props, ...children) => ({ type, props, children });
+  const { default: Button } = await loadService(
+    '../components/Button.js',
+    {
+      react: { default: { createElement }, useRef: (current) => ({ current }) },
+      'react-native': {
+        ActivityIndicator: 'Spinner',
+        Pressable: 'Pressable',
+        StyleSheet: { create: (s) => s },
+        Text: 'Text',
+      },
+      '@expo/vector-icons/Ionicons': { default: 'Icon' },
+    },
+    (source) =>
+      transformSync(source, { babelrc: false, configFile: false, plugins: ['@babel/plugin-transform-react-jsx'] }).code
+  );
+  let calls = 0;
+  let finish;
+  const button = Button({
+    label: 'Envoyer le message',
+    icon: 'send-outline',
+    iconOnly: true,
+    onPress: () => {
+      calls += 1;
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    },
+  });
+  assert.equal(button.props.accessibilityLabel, 'Envoyer le message');
+  const first = button.props.onPress();
+  await button.props.onPress();
+  assert.equal(calls, 1);
+  finish();
+  await first;
+  const next = button.props.onPress();
+  assert.equal(calls, 2);
+  finish();
+  await next;
+
+  const loading = Button({ label: 'Enregistrer', loading: true, onPress: () => assert.fail('Le bouton est occupé') });
+  assert.equal(loading.props.disabled, true);
+  assert.equal(loading.props.accessibilityState.busy, true);
+  await loading.props.onPress();
 });

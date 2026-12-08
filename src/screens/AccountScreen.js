@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { auth } from '../services/firebase';
 import {
   accountErrorMessage,
@@ -9,7 +9,7 @@ import {
   sendAccountVerification,
   signOutOfAccount,
 } from '../services/accounts';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import { colors, spacing } from '../theme';
 
 export default function AccountScreen({ recover = false, onCancel }) {
@@ -38,31 +38,29 @@ export default function AccountScreen({ recover = false, onCancel }) {
       {accountEmail ? (
         <>
           <Text style={styles.text}>Compte associé à {accountEmail}.</Text>
-          <PrimaryButton
-            accessibilityRole="button"
-            disabled={busy}
-            style={styles.button}
+          <Button
+            label="Envoyer un e-mail de vérification"
             onPress={() =>
               run(async () => {
                 await sendAccountVerification();
                 Alert.alert('E-mail envoyé', 'Ouvre le lien reçu pour confirmer ton adresse.');
               })
             }
-          >
-            <Text style={styles.buttonText}>Envoyer un e-mail de vérification</Text>
-          </PrimaryButton>
-          <Pressable
-            accessibilityRole="button"
             disabled={busy}
+            loading={busy}
+          />
+          <Button
+            label="Se déconnecter"
             onPress={() =>
               Alert.alert('Se déconnecter ?', 'Tu pourras te reconnecter avec ton adresse e-mail.', [
                 { text: 'Annuler', style: 'cancel' },
                 { text: 'Se déconnecter', onPress: () => run(signOutOfAccount) },
               ])
             }
-          >
-            <Text style={styles.link}>Se déconnecter</Text>
-          </Pressable>
+            disabled={busy}
+            variant="danger"
+            icon="log-out-outline"
+          />
         </>
       ) : (
         <>
@@ -95,10 +93,8 @@ export default function AccountScreen({ recover = false, onCancel }) {
             secureTextEntry
             autoComplete={recover ? 'current-password' : 'new-password'}
           />
-          <PrimaryButton
-            accessibilityRole="button"
-            style={styles.button}
-            disabled={busy}
+          <Button
+            label={recover ? 'Se connecter' : 'Associer cette adresse'}
             onPress={() =>
               run(async () => {
                 if (recover) {
@@ -111,16 +107,13 @@ export default function AccountScreen({ recover = false, onCancel }) {
                 setPassword('');
               })
             }
-          >
-            <Text style={styles.buttonText}>
-              {busy ? 'Patiente…' : recover ? 'Se connecter' : 'Associer cette adresse'}
-            </Text>
-          </PrimaryButton>
+            disabled={busy}
+            loading={busy}
+          />
           {recover && (
             <>
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
+              <Button
+                label="Mot de passe oublié"
                 onPress={() =>
                   run(async () => {
                     await requestPasswordReset(email);
@@ -130,12 +123,10 @@ export default function AccountScreen({ recover = false, onCancel }) {
                     );
                   })
                 }
-              >
-                <Text style={styles.link}>Mot de passe oublié</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel}>
-                <Text style={styles.link}>Retour</Text>
-              </Pressable>
+                disabled={busy}
+                variant="quiet"
+              />
+              <Button label="Retour" onPress={onCancel} disabled={busy} variant="quiet" />
             </>
           )}
         </>
@@ -155,7 +146,4 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: spacing.md,
   },
-  button: { padding: spacing.md, borderRadius: 10, alignItems: 'center' },
-  buttonText: { color: colors.onPrimary, fontWeight: '700' },
-  link: { color: colors.primary, fontWeight: '700', paddingVertical: spacing.sm },
 });

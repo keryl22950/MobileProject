@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { View, Text, StyleSheet, FlatList, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { getMessageFeed, sendMessage } from '../services/groups';
@@ -66,14 +66,15 @@ export default function ChatScreen({ groupId }) {
           editable={!sending}
           onChangeText={setText}
         />
-        <PrimaryButton
-          style={styles.sendButton}
+        <Button
+          label="Envoyer le message"
           onPress={handleSend}
           disabled={sending || !text.trim()}
           accessibilityLabel="Envoyer le message"
-        >
-          <Text style={styles.sendText}>➤</Text>
-        </PrimaryButton>
+          icon="send-outline"
+          iconOnly
+          loading={sending}
+        />
       </View>
     </KeyboardAvoidingView>
   );
@@ -112,6 +113,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  sendButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  sendText: { color: colors.onPrimary, fontSize: 16 },
 });

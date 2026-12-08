@@ -11,7 +11,7 @@ import {
   Switch,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import { colors, spacing, switchTrackColors } from '../theme';
 import { DURATION_PRESETS, RECURRENCE_PRESETS } from '../data/presets';
 import { useAuth } from '../context/AuthContext';
@@ -258,13 +258,12 @@ export default function CreateEventScreen({ navigation, route }) {
         </View>
       )}
 
-      <PrimaryButton style={styles.button} onPress={handleSave} disabled={saving}>
-        {saving ? (
-          <ActivityIndicator color={colors.onPrimary} />
-        ) : (
-          <Text style={styles.buttonText}>{isEditing ? 'Enregistrer' : "Créer l'événement"}</Text>
-        )}
-      </PrimaryButton>
+      <Button
+        label={isEditing ? 'Enregistrer' : "Créer l'événement"}
+        onPress={handleSave}
+        disabled={saving}
+        loading={saving}
+      />
     </ScrollView>
   );
 }
@@ -295,6 +294,4 @@ const styles = StyleSheet.create({
   },
   chipSelected: { borderColor: colors.primary, backgroundColor: `${colors.primary}26` },
   chipText: { color: colors.text, fontSize: 13 },
-  button: { borderRadius: 12, paddingVertical: 16, alignItems: 'center' },
-  buttonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import Button from './Button';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import {
   acceptGroupInvitation,
@@ -44,12 +45,20 @@ export default function GroupInvitations({ navigation }) {
           <Text style={styles.name}>{invitation.groupName}</Text>
           <Text style={styles.sender}>Invitation de {invitation.senderName}</Text>
           <View style={styles.actions}>
-            <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => respond(invitation, false)}>
-              <Text style={styles.sender}>Ignorer</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => respond(invitation, true)}>
-              <Text style={styles.join}>{busy === invitation.id ? 'En cours…' : 'Rejoindre'}</Text>
-            </Pressable>
+            <Button
+              label="Ignorer"
+              onPress={() => respond(invitation, false)}
+              disabled={!!busy}
+              variant="quiet"
+              compact
+            />
+            <Button
+              label="Rejoindre"
+              compact
+              loading={busy === invitation.id}
+              disabled={!!busy}
+              onPress={() => respond(invitation, true)}
+            />
           </View>
         </View>
       ))}
@@ -70,5 +79,4 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontWeight: '700' },
   sender: { color: colors.muted },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.md, marginTop: spacing.sm },
-  join: { color: colors.primary, fontWeight: '700' },
 });

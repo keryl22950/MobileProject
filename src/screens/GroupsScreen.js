@@ -2,7 +2,7 @@ import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMyGroups } from '../hooks/useMyGroups';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import { colors, spacing } from '../theme';
 
 export default function GroupsScreen({ navigation }) {
@@ -15,17 +15,14 @@ export default function GroupsScreen({ navigation }) {
       keyExtractor={({ id }) => id}
       ListHeaderComponent={
         <View style={styles.actions}>
-          <PrimaryButton style={styles.create} onPress={() => navigation.navigate('CreateGroup')}>
-            <Text style={styles.createLabel}>+ Créer un groupe</Text>
-          </PrimaryButton>
-          <Pressable style={styles.join} accessibilityRole="button" onPress={() => navigation.navigate('JoinGroup')}>
-            <Text style={styles.joinLabel}>Rejoindre avec un code</Text>
-          </Pressable>
-          {error && (
-            <Pressable style={styles.join} accessibilityRole="button" onPress={retry}>
-              <Text style={styles.joinLabel}>Impossible de charger les groupes. Réessayer</Text>
-            </Pressable>
-          )}
+          <Button label="Créer un groupe" onPress={() => navigation.navigate('CreateGroup')} icon="add-outline" />
+          <Button
+            label="Rejoindre avec un code"
+            onPress={() => navigation.navigate('JoinGroup')}
+            variant="secondary"
+            icon="key-outline"
+          />
+          {error && <Button label="Impossible de charger les groupes. Réessayer" onPress={retry} variant="quiet" />}
         </View>
       }
       ListEmptyComponent={
@@ -59,10 +56,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, gap: spacing.sm },
   actions: { gap: spacing.sm, marginBottom: spacing.md },
-  create: { padding: spacing.md, borderRadius: 12, alignItems: 'center' },
-  createLabel: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
-  join: { minHeight: 48, padding: spacing.sm, justifyContent: 'center', alignItems: 'center' },
-  joinLabel: { color: colors.primary, textAlign: 'center', fontWeight: '700' },
+
   hint: { color: colors.muted, fontSize: 14 },
   card: {
     flexDirection: 'row',

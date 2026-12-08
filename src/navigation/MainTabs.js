@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import HomeScreen from '../screens/HomeScreen';
@@ -10,21 +10,22 @@ import { colors, spacing } from '../theme';
 import { tabs } from './routes';
 import { useAuth } from '../context/AuthContext';
 import RecentActivitySummary from '../components/RecentActivitySummary';
+import Button from '../components/Button';
 
 const Tab = createBottomTabNavigator();
 const screens = { Home: HomeScreen, Groups: GroupsScreen, Friends: FriendsScreen, Profile: ProfileScreen };
 
 function AddActivity({ navigation }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Button
+      label="Activité"
       accessibilityLabel="Enregistrer une activité"
+      icon="add-outline"
+      compact
+      variant="quiet"
       onPress={() => navigation.navigate('QuickLog')}
-      style={({ pressed }) => [styles.add, pressed && styles.pressed]}
-    >
-      <Ionicons name="add" size={20} color={colors.primary} />
-      <Text style={styles.addLabel}>Activité</Text>
-    </Pressable>
+      style={styles.add}
+    />
   );
 }
 
@@ -73,7 +74,5 @@ const styles = StyleSheet.create({
   bar: { backgroundColor: colors.background, borderTopColor: colors.border },
   item: { borderRadius: 12, marginHorizontal: 2 },
   label: { fontSize: 12, fontWeight: '600' },
-  add: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: spacing.md },
-  addLabel: { color: colors.primary, fontWeight: '700' },
-  pressed: { opacity: 0.7 },
+  add: { marginRight: spacing.sm },
 });

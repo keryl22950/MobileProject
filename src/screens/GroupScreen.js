@@ -8,7 +8,7 @@ import { subscribeToEvents, deleteEvent } from '../services/events';
 import { useEventFill } from '../hooks/useEventFill';
 import Screen from '../components/Screen';
 import ActionMenu from '../components/ActionMenu';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import ChatScreen from './ChatScreen';
 import MembersScreen from './MembersScreen';
 
@@ -34,14 +34,13 @@ function EventCard({ groupId, event, onPress, onMenu }) {
         <Ionicons name="chevron-forward" color={colors.muted} size={18} />
       </Pressable>
       {onMenu && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Actions pour ${event.name}`}
+        <Button
+          label={`Actions pour ${event.name}`}
+          iconOnly
+          icon="ellipsis-horizontal"
+          variant="quiet"
           onPress={onMenu}
-          style={styles.iconButton}
-        >
-          <Ionicons name="ellipsis-horizontal" size={22} color={colors.text} />
-        </Pressable>
+        />
       )}
     </View>
   );
@@ -149,9 +148,7 @@ function GroupContent({ groupId, navigation }) {
         {error.group ? (
           <>
             <Text style={styles.hint}>Ce groupe est indisponible.</Text>
-            <Pressable style={styles.invite} accessibilityRole="button" onPress={retry}>
-              <Text style={styles.link}>Réessayer</Text>
-            </Pressable>
+            <Button label="Réessayer" onPress={retry} variant="quiet" />
           </>
         ) : (
           <ActivityIndicator size="large" color={colors.primary} />
@@ -170,17 +167,14 @@ function GroupContent({ groupId, navigation }) {
             </Text>
             <Text style={styles.hint}>{group.memberIds?.length ?? members.length} membre(s)</Text>
           </View>
-          <Pressable style={styles.invite} accessibilityRole="button" onPress={handleShare}>
-            <Text style={styles.link}>Inviter</Text>
-          </Pressable>
-          <Pressable
-            style={styles.iconButton}
-            accessibilityRole="button"
-            accessibilityLabel="Options du groupe"
+          <Button label="Inviter" onPress={handleShare} variant="quiet" compact />
+          <Button
+            label="Options du groupe"
+            iconOnly
+            icon="ellipsis-horizontal"
+            variant="quiet"
             onPress={() => setMenu('group')}
-          >
-            <Ionicons name="ellipsis-horizontal" color={colors.text} size={24} />
-          </Pressable>
+          />
         </View>
         <View style={styles.tabs} accessibilityRole="tablist">
           {sections.map((label, index) => (
@@ -212,15 +206,14 @@ function GroupContent({ groupId, navigation }) {
                 Événements
               </Text>
               {isAdmin && (
-                <PrimaryButton style={styles.create} onPress={() => navigation.navigate('CreateEvent', { groupId })}>
-                  <Text style={styles.createLabel}>+ Créer un événement</Text>
-                </PrimaryButton>
+                <Button
+                  label="Créer un événement"
+                  onPress={() => navigation.navigate('CreateEvent', { groupId })}
+                  icon="add-outline"
+                  compact
+                />
               )}
-              {error.events && (
-                <Pressable style={styles.invite} accessibilityRole="button" onPress={retry}>
-                  <Text style={styles.link}>Événements indisponibles. Réessayer</Text>
-                </Pressable>
-              )}
+              {error.events && <Button label="Événements indisponibles. Réessayer" onPress={retry} variant="quiet" />}
             </View>
           }
           ListEmptyComponent={
@@ -247,9 +240,7 @@ function GroupContent({ groupId, navigation }) {
       )}
       {section === 2 &&
         (error.members ? (
-          <Pressable style={styles.invite} accessibilityRole="button" onPress={retry}>
-            <Text style={styles.link}>Membres indisponibles. Réessayer</Text>
-          </Pressable>
+          <Button label="Membres indisponibles. Réessayer" onPress={retry} variant="quiet" />
         ) : (
           <MembersScreen groupId={groupId} members={members} />
         ))}
@@ -308,8 +299,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 24, fontWeight: '800' },
   hint: { color: colors.muted, fontSize: 14 },
   link: { color: colors.primary, fontWeight: '700' },
-  invite: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm },
-  iconButton: { width: 48, minHeight: 48, justifyContent: 'center', alignItems: 'center' },
+
   tabs: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 12, padding: 2 },
   tab: {
     flex: 1,
@@ -330,8 +320,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '700' },
-  create: { minHeight: 48, borderRadius: 12, padding: spacing.sm, justifyContent: 'center' },
-  createLabel: { color: colors.onPrimary, fontWeight: '700' },
+
   card: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: colors.card },
   cardLink: { flex: 1, flexDirection: 'row', alignItems: 'center', padding: spacing.md, gap: spacing.sm },
   cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },

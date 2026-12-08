@@ -12,7 +12,7 @@ import { colors, spacing } from '../theme';
 import AppUpdateBanner from '../components/AppUpdateBanner';
 import GroupInvitations from '../components/GroupInvitations';
 import PendingActivities from '../components/PendingActivities';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 
 function ActiveEvent({ group, event, navigation }) {
   const { overallPct, period } = useEventFill(group.id, event.id, event);
@@ -49,9 +49,12 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <PrimaryButton style={styles.add} onPress={() => navigation.navigate('QuickLog')}>
-        <Text style={styles.addLabel}>+ Enregistrer une activité</Text>
-      </PrimaryButton>
+      <Button
+        label="Enregistrer une activité"
+        onPress={() => navigation.navigate('QuickLog')}
+        icon="add-outline"
+        style={{ marginBottom: spacing.sm }}
+      />
       <AppUpdateBanner />
       <GroupInvitations navigation={navigation} />
       <PendingActivities uid={uid} />
@@ -113,8 +116,7 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, gap: spacing.sm },
-  add: { borderRadius: 12, padding: spacing.md, alignItems: 'center', marginBottom: spacing.sm },
-  addLabel: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
+
   section: { gap: spacing.sm, marginTop: spacing.md },
   title: { color: colors.text, fontSize: 20, fontWeight: '700' },
   card: { backgroundColor: colors.card, borderRadius: 14, padding: spacing.md, gap: spacing.sm },

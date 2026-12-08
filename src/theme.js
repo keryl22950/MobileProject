@@ -15,6 +15,7 @@ export const colors = {
 };
 
 export const switchTrackColors = { false: colors.border, true: colors.primary };
+export const controls = { touchTarget: 48, height: 52, radius: 12, labelSize: 16, compactLabelSize: 14 };
 export const deadlineWarningMs = 24 * 60 * 60 * 1000;
 
 export const spacing = {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, FlatList, Alert } from 'react-native';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { searchUsersByName, addFriend, removeFriend, subscribeToFriends } from '../services/users';
@@ -72,9 +72,7 @@ export default function FriendsScreen({ navigation }) {
           onChangeText={setQuery}
           onSubmitEditing={handleSearch}
         />
-        <PrimaryButton style={styles.searchButton} onPress={handleSearch}>
-          <Text style={styles.buttonText}>🔍</Text>
-        </PrimaryButton>
+        <Button label="Rechercher des amis" onPress={handleSearch} icon="search-outline" iconOnly />
       </View>
       {results.length > 0 && (
         <FlatList
@@ -87,9 +85,13 @@ export default function FriendsScreen({ navigation }) {
               {friendIds.includes(item.id) ? (
                 <Text style={styles.already}>Déjà ami</Text>
               ) : (
-                <PrimaryButton style={styles.smallButton} onPress={() => handleAdd(item.id)}>
-                  <Text style={styles.buttonText}>+ Ajouter</Text>
-                </PrimaryButton>
+                <Button
+                  label="Ajouter"
+                  onPress={() => handleAdd(item.id)}
+                  icon="add-outline"
+                  variant="secondary"
+                  compact
+                />
               )}
             </View>
           )}
@@ -130,7 +132,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  searchButton: { borderRadius: 10, paddingHorizontal: spacing.md, justifyContent: 'center' },
+
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -144,7 +146,6 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontWeight: '600' },
   already: { color: colors.muted, fontSize: 12 },
   chevron: { color: colors.muted, fontSize: 18 },
-  smallButton: { borderRadius: 8, paddingVertical: 6, paddingHorizontal: spacing.sm },
-  buttonText: { color: colors.onPrimary, fontWeight: '600', fontSize: 13 },
+
   empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.md },
 });

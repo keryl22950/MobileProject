@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { SourceTextModule, SyntheticModule } from 'node:vm';
 import { posix } from 'node:path';
 
-export async function loadService(file, dependencies) {
+export async function loadService(file, dependencies, transform = (source) => source) {
   const source = await readFile(new URL(`../src/services/${file}`, import.meta.url), 'utf8');
-  const module = new SourceTextModule(source);
+  const module = new SourceTextModule(transform(source));
   await module.link(async (name) => {
     const values =
       dependencies[name] ??

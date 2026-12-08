@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { colors, deadlineWarningMs, spacing } from '../theme';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToChallenge, subscribeToProgress, getChallengeActivityFeed } from '../services/challenges';
 import { usePagedFeed } from '../hooks/usePagedFeed';
@@ -131,12 +131,13 @@ export default function ChallengeScreen({ navigation, route }) {
 
       {!readOnly && isAdmin && (
         <View style={styles.adminRow}>
-          <Pressable
-            style={styles.smallButton}
+          <Button
+            label="Modifier"
             onPress={() => navigation.navigate('CreateChallenge', { groupId, eventId, challengeId })}
-          >
-            <Text style={styles.buttonText}>✏️ Modifier</Text>
-          </Pressable>
+            variant="quiet"
+            compact
+            icon="create-outline"
+          />
         </View>
       )}
 
@@ -213,12 +214,11 @@ export default function ChallengeScreen({ navigation, route }) {
           />
 
           {!finished && (
-            <PrimaryButton
-              style={styles.button}
+            <Button
+              label="Enregistrer une activité"
               onPress={() => navigation.navigate('LogActivity', { groupId, eventId, challengeId, periodKey })}
-            >
-              <Text style={[styles.buttonText, styles.primaryLabel]}>+ Enregistrer une activité</Text>
-            </PrimaryButton>
+              icon="add-outline"
+            />
           )}
         </>
       )}
@@ -243,15 +243,7 @@ const styles = StyleSheet.create({
   resultTitle: { color: colors.primary, fontWeight: '700' },
   resultText: { color: colors.text, marginTop: spacing.sm },
   adminRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  smallButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+
   totalCard: {
     backgroundColor: colors.card,
     borderRadius: 12,
@@ -298,12 +290,4 @@ const styles = StyleSheet.create({
   activityName: { color: colors.text, fontSize: 13, fontWeight: '600' },
   activityDate: { color: colors.muted, fontSize: 11, marginTop: 2 },
   activityValue: { color: colors.primary, fontWeight: '700' },
-  button: {
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  buttonText: { color: colors.text, fontWeight: '600', fontSize: 14 },
-  primaryLabel: { color: colors.onPrimary },
 });

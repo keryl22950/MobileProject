@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert, Switch } from 'react-native';
+import Button from '../components/Button';
+import { View, Text, TextInput, StyleSheet, FlatList, ActivityIndicator, Alert, Switch } from 'react-native';
 import { colors, spacing, switchTrackColors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { ensureHealthConnectReady, readRecentSessions, requestStepsPermission } from '../services/healthConnect';
@@ -189,9 +190,7 @@ export default function ImportHealthConnectScreen() {
                   Les pas sont ajoutés à ton profil et aux challenges à la fin de chaque journée.
                 </Text>
                 {!hasSteps && (
-                  <Pressable accessibilityRole="button" onPress={allowSteps}>
-                    <Text style={styles.action}>Autoriser la lecture des pas</Text>
-                  </Pressable>
+                  <Button label="Autoriser la lecture des pas" onPress={allowSteps} variant="quiet" compact />
                 )}
               </View>
               {(hasSteps || stepsEnabled) && (
@@ -227,27 +226,27 @@ export default function ImportHealthConnectScreen() {
               </View>
             )}
             {(autoEnabled || stepsEnabled) && (
-              <Pressable accessibilityRole="button" onPress={syncNow} disabled={syncing || expanding || !!importingId}>
-                <Text style={[styles.action, { marginBottom: spacing.sm }]}>
-                  {syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}
-                </Text>
-              </Pressable>
+              <Button
+                label="Synchroniser maintenant"
+                variant="secondary"
+                onPress={syncNow}
+                loading={syncing}
+                disabled={expanding || !!importingId}
+              />
             )}
             {hasExercise && days === 7 && (
-              <Pressable
-                accessibilityRole="button"
+              <Button
+                label="Voir jusqu’à 30 jours"
+                variant="quiet"
                 onPress={expandHistory}
-                disabled={expanding || syncing || !!importingId}
-              >
-                <Text style={[styles.action, { marginBottom: spacing.md }]}>
-                  {expanding ? 'Chargement…' : 'Voir jusqu’à 30 jours'}
-                </Text>
-              </Pressable>
+                disabled={syncing || !!importingId}
+                loading={expanding}
+              />
             )}
             {hasExercise && !hasDistance && (
               <Text style={styles.warning}>
-                L’accès aux relevés de distance est désactivé. Tu peux l’autoriser dans les réglages Health Connect
-                de CoPeak ou compléter les distances manquantes à la main.
+                L’accès aux relevés de distance est désactivé. Tu peux l’autoriser dans les réglages Health Connect de
+                CoPeak ou compléter les distances manquantes à la main.
               </Text>
             )}
             {history.incomplete && (
@@ -302,9 +301,13 @@ export default function ImportHealthConnectScreen() {
               {importingId === item.id ? (
                 <ActivityIndicator color={colors.primary} />
               ) : (
-                <Pressable onPress={() => handleImport(item, value)} disabled={!canImport}>
-                  <Text style={[styles.action, !canImport && { opacity: 0.4 }]}>Importer</Text>
-                </Pressable>
+                <Button
+                  label="Importer"
+                  onPress={() => handleImport(item, value)}
+                  disabled={!canImport}
+                  compact
+                  icon="download-outline"
+                />
               )}
             </View>
           );
@@ -341,7 +344,7 @@ const styles = StyleSheet.create({
   icon: { fontSize: 26 },
   label: { color: colors.text, fontWeight: '600' },
   sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  action: { color: colors.primary, fontWeight: '700' },
+
   input: {
     backgroundColor: colors.background,
     borderRadius: 8,

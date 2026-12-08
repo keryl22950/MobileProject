@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import Button from './Button';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   listPendingActivities,
@@ -65,12 +66,16 @@ export default function PendingActivities({ uid }) {
               {new Date(item.date).toLocaleString('fr-FR')}
             </Text>
             <View style={{ flexDirection: 'row', gap: spacing.lg }}>
-              <Pressable disabled={busy} onPress={() => run(() => savePendingActivity(item))}>
-                <Text style={{ color: colors.primary }}>{busy ? 'Patiente…' : 'Réessayer'}</Text>
-              </Pressable>
+              <Button
+                label="Réessayer"
+                variant="secondary"
+                compact
+                disabled={busy}
+                onPress={() => run(() => savePendingActivity(item))}
+              />
               {!item.startedOnServer && (
-                <Pressable
-                  disabled={busy}
+                <Button
+                  label="Retirer"
                   onPress={() =>
                     Alert.alert(
                       'Retirer cette reprise ?',
@@ -85,9 +90,10 @@ export default function PendingActivities({ uid }) {
                       ]
                     )
                   }
-                >
-                  <Text style={{ color: colors.danger }}>Retirer</Text>
-                </Pressable>
+                  disabled={busy}
+                  variant="danger"
+                  compact
+                />
               )}
             </View>
           </View>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Text, StyleSheet, TextInput, Pressable, KeyboardAvoidingView, Platform, Alert } from 'react-native';
-import PrimaryButton from '../components/PrimaryButton';
+import { Text, StyleSheet, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import Button from '../components/Button';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import AccountScreen from './AccountScreen';
@@ -35,7 +35,9 @@ export default function NamePromptScreen() {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Text style={styles.brand}>CoPeak</Text>
-      <Text style={styles.tagline} accessibilityLanguage="en">together we rise</Text>
+      <Text style={styles.tagline} accessibilityLanguage="en">
+        together we rise
+      </Text>
       <Text style={styles.title}>Comment tu t'appelles ?</Text>
       <Text style={styles.subtitle}>C'est ce nom qui sera affiché aux autres membres de tes groupes.</Text>
       <TextInput
@@ -46,12 +48,8 @@ export default function NamePromptScreen() {
         onChangeText={setName}
         autoFocus
       />
-      <PrimaryButton style={styles.button} disabled={saving} onPress={handleConfirm}>
-        <Text style={styles.buttonText}>C'est parti</Text>
-      </PrimaryButton>
-      <Pressable disabled={saving} onPress={() => setRecovering(true)}>
-        <Text style={styles.subtitle}>J’ai déjà un compte</Text>
-      </Pressable>
+      <Button label="C'est parti" onPress={handleConfirm} disabled={saving} loading={saving} />
+      <Button label="J’ai déjà un compte" onPress={() => setRecovering(true)} disabled={saving} variant="quiet" />
     </KeyboardAvoidingView>
   );
 }
@@ -77,6 +75,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  button: { borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: spacing.md },
-  buttonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });
