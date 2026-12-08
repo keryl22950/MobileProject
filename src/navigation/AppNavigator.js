@@ -4,7 +4,6 @@ import MainTabs from './MainTabs';
 import CreateGroupScreen from '../screens/CreateGroupScreen';
 import JoinGroupScreen from '../screens/JoinGroupScreen';
 import GroupScreen from '../screens/GroupScreen';
-import MembersScreen from '../screens/MembersScreen';
 import CreateEventScreen from '../screens/CreateEventScreen';
 import EventScreen from '../screens/EventScreen';
 import StatsScreen from '../screens/StatsScreen';
@@ -13,7 +12,6 @@ import EventHistoryScreen from '../screens/EventHistoryScreen';
 import CreateChallengeScreen from '../screens/CreateChallengeScreen';
 import ChallengeScreen from '../screens/ChallengeScreen';
 import LogActivityScreen from '../screens/LogActivityScreen';
-import ChatScreen from '../screens/ChatScreen';
 import QuickLogScreen from '../screens/QuickLogScreen';
 import AccountScreen from '../screens/AccountScreen';
 import FriendProfileScreen from '../screens/FriendProfileScreen';
@@ -37,7 +35,6 @@ export default function AppNavigator() {
       <Stack.Screen name="CreateGroup" component={CreateGroupScreen} options={{ title: 'Créer un groupe' }} />
       <Stack.Screen name="JoinGroup" component={JoinGroupScreen} options={{ title: 'Rejoindre un groupe' }} />
       <Stack.Screen name="Group" component={GroupScreen} options={{ title: 'Groupe' }} />
-      <Stack.Screen name="Members" component={MembersScreen} options={{ title: 'Membres' }} />
       <Stack.Screen name="CreateEvent" component={CreateEventScreen} options={{ title: 'Événement' }} />
       <Stack.Screen name="Event" component={EventScreen} options={{ title: 'Événement' }} />
       <Stack.Screen name="Stats" component={StatsScreen} options={{ title: 'Statistiques' }} />
@@ -50,7 +47,6 @@ export default function AppNavigator() {
         component={LogActivityScreen}
         options={{ title: 'Enregistrer une activité', headerBackButtonMenuEnabled: false }}
       />
-      <Stack.Screen name="Chat" component={ChatScreen} options={{ title: 'Discussion' }} />
       <Stack.Screen
         name="QuickLog"
         component={QuickLogScreen}

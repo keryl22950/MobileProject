@@ -109,8 +109,8 @@ export async function getRecentProfileActivities(uid, since) {
   return snap.docs.map((entry) => ({ ...entry.data(), id: entry.id }));
 }
 
-export function getUserActivityFeed(uid) {
-  return createPagedFeed(collection(db, 'users', uid, 'activities'), 50);
+export function getUserActivityFeed(uid, pageSize = 50) {
+  return createPagedFeed(collection(db, 'users', uid, 'activities'), pageSize);
 }
 
 export async function getUserActivityCount(uid) {

@@ -137,12 +137,16 @@ Critère de fin : les quatre rubriques sont accessibles directement depuis la na
 
 #### Étape 2 — Accueil et groupes (priorité forte)
 
-- [ ] Recentrer l’accueil sur l’action d’enregistrement, les défis actifs avec leur progression et les activités récentes. Préserver les encarts utiles de reprise d’activité, d’invitation et de mise à jour sans masquer le contenu principal.
-- [ ] Déplacer la liste des groupes et les actions « Créer » et « Rejoindre » dans la rubrique Groupes.
-- [ ] Intégrer l’import depuis une montre au parcours d’ajout d’activité sur Android, en conservant l’accès aux réglages de synchronisation et à la saisie manuelle.
-- [ ] Réorganiser un groupe avec son nom et l’accès « Inviter » en tête, puis trois onglets locaux : Événements, Discussion et Membres.
-- [ ] Regrouper modification, historique et départ du groupe dans un menu visible. Placer « Créer un événement » près du titre de la liste pour les administrateurs.
-- [ ] Ajouter un menu visible sur les cartes d’événements pour les actions autorisées, dont la suppression avec confirmation, sans dépendre uniquement de l’appui long.
+- [x] Recentrer l’accueil sur l’enregistrement, les défis actifs et les activités récentes. Les reprises, invitations et annonces de mise à jour restent dans la page défilante.
+- [x] Déplacer la liste et les actions de création et d’adhésion dans la rubrique Groupes.
+- [x] Intégrer l’import montre et les réglages de synchronisation au parcours d’ajout d’activité sur Android.
+- [x] Réorganiser un groupe avec son nom, « Inviter » et trois onglets locaux : Événements, Discussion et Membres. Le brouillon de discussion est conservé entre ces onglets.
+- [x] Regrouper modification, historique et départ dans le menu du groupe. Afficher la création d’événement près du titre pour les admins.
+- [x] Afficher un menu d’actions pour les événements accessibles aux admins, avec confirmation avant suppression.
+
+Choix retenus : présenter jusqu’à quatre événements actifs par échéance et trois activités récentes, et ouvrir les options dans une feuille en bas de l’écran. Variantes à revoir : épingler un événement, proposer un filtre par groupe ou placer l’historique dans un quatrième onglet local.
+
+Recette sur appareil à compléter : préserver un brouillon en passant par les onglets du groupe et vérifier le clavier, les menus et confirmations, l’acceptation d’une invitation et l’accès à l’import Android.
 
 Critère de fin : l’utilisateur repère les défis en cours et l’enregistrement dès l’accueil ; les actions de gestion d’un groupe sont accessibles sans surcharger sa partie supérieure. Les droits des participants et administrateurs sont conservés.
 

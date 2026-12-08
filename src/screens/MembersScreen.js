@@ -1,19 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, Alert } from 'react-native';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
-import { subscribeToMembers, updateMemberRole, roleLabel } from '../services/groups';
+import { updateMemberRole, roleLabel } from '../services/groups';
 
-export default function MembersScreen({ route }) {
-  const { groupId } = route.params;
+export default function MembersScreen({ groupId, members }) {
   const { uid } = useAuth();
-  const [members, setMembers] = useState([]);
-
-  useEffect(() => {
-    const unsubscribe = subscribeToMembers(groupId, setMembers);
-    return unsubscribe;
-  }, [groupId]);
-
   const me = members.find((m) => m.id === uid);
   const isAdmin = me?.role === 'creator' || me?.role === 'admin';
 

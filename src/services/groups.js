@@ -134,11 +134,12 @@ export function subscribeToMyGroups(uid, callback, onError) {
   );
 }
 
-export function subscribeToGroup(groupId, callback, onError) {
+export function subscribeToGroup(groupId, callback, onError, onMissing) {
   return onSnapshot(
     doc(db, 'groups', groupId),
     (snap) => {
       if (snap.exists()) callback({ id: snap.id, ...snap.data() });
+      else if (!snap.metadata.fromCache) onMissing?.();
     },
     subscriptionErrors('groupe', onError)
   );

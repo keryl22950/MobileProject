@@ -8,12 +8,13 @@ import { getChallengeFill, getEventProgress } from '../utils/eventProgress';
 export function useEventFill(groupId, eventId, event) {
   const [challenges, setChallenges] = useState([]);
   const [snapshot, setSnapshot] = useState(null);
-  const [, refreshPeriod] = useState(0);
-  const period = getCurrentPeriod(event);
+  const [now, setNow] = useState(() => new Date());
+  const period = getCurrentPeriod(event, now);
   const periodKey = period?.periodKey;
   const scope = periodKey ? JSON.stringify([groupId, eventId, periodKey, period.periodStart.getTime()]) : null;
   const fills = snapshot?.scope === scope ? snapshot.fills : {};
-  const rolloverAt = period?.notStarted || event?.recurring ? period?.periodEnd.getTime() : null;
+  const ended = !!period && period.periodEnd <= now;
+  const rolloverAt = ended ? null : period?.periodEnd.getTime();
 
   useEffect(() => subscribeToChallenges(groupId, eventId, setChallenges), [groupId, eventId]);
 
@@ -23,7 +24,7 @@ export function useEventFill(groupId, eventId, event) {
     const schedule = () => {
       timer = setTimeout(
         () => {
-          if (Date.now() >= rolloverAt) refreshPeriod((revision) => revision + 1);
+          if (Date.now() >= rolloverAt) setNow(new Date());
           else schedule();
         },
         Math.min(2147483647, Math.max(0, rolloverAt - Date.now()))
@@ -31,7 +32,7 @@ export function useEventFill(groupId, eventId, event) {
     };
     schedule();
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && Date.now() >= rolloverAt) refreshPeriod((revision) => revision + 1);
+      if (state === 'active' && Date.now() >= rolloverAt) setNow(new Date());
     });
     return () => {
       clearTimeout(timer);
@@ -81,5 +82,5 @@ export function useEventFill(groupId, eventId, event) {
     };
   }, [challenges, event, groupId, eventId, periodKey, scope]);
 
-  return { challenges, fills, period, ...getEventProgress(challenges, fills) };
+  return { challenges, fills, period, ended, ...getEventProgress(challenges, fills) };
 }

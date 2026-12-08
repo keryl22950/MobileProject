@@ -8,6 +8,8 @@ import FriendsScreen from '../screens/FriendsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { colors, spacing } from '../theme';
 import { tabs } from './routes';
+import { useAuth } from '../context/AuthContext';
+import RecentActivitySummary from '../components/RecentActivitySummary';
 
 const Tab = createBottomTabNavigator();
 const screens = { Home: HomeScreen, Groups: GroupsScreen, Friends: FriendsScreen, Profile: ProfileScreen };
@@ -27,37 +29,41 @@ function AddActivity({ navigation }) {
 }
 
 export default function MainTabs() {
+  const { uid, displayName } = useAuth();
   return (
-    <Tab.Navigator
-      initialRouteName="Home"
-      backBehavior="history"
-      screenOptions={({ navigation, route }) => ({
-        headerStyle: styles.header,
-        headerTintColor: colors.text,
-        headerTitleStyle: styles.title,
-        headerRight: route.name === 'Home' ? undefined : () => <AddActivity navigation={navigation} />,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarActiveBackgroundColor: colors.card,
-        tabBarItemStyle: styles.item,
-        tabBarLabelStyle: styles.label,
-        tabBarStyle: styles.bar,
-        tabBarHideOnKeyboard: true,
-      })}
-    >
-      {tabs.map(({ name, title, icon }) => (
-        <Tab.Screen
-          key={name}
-          name={name}
-          component={screens[name]}
-          options={{
-            title,
-            tabBarAccessibilityLabel: title,
-            tabBarIcon: ({ color, size }) => <Ionicons name={icon} color={color} size={size} />,
-          }}
-        />
-      ))}
-    </Tab.Navigator>
+    <>
+      <Tab.Navigator
+        initialRouteName="Home"
+        backBehavior="history"
+        screenOptions={({ navigation, route }) => ({
+          headerStyle: styles.header,
+          headerTintColor: colors.text,
+          headerTitleStyle: styles.title,
+          headerRight: route.name === 'Home' ? undefined : () => <AddActivity navigation={navigation} />,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.muted,
+          tabBarActiveBackgroundColor: colors.card,
+          tabBarItemStyle: styles.item,
+          tabBarLabelStyle: styles.label,
+          tabBarStyle: styles.bar,
+          tabBarHideOnKeyboard: true,
+        })}
+      >
+        {tabs.map(({ name, title, icon }) => (
+          <Tab.Screen
+            key={name}
+            name={name}
+            component={screens[name]}
+            options={{
+              title,
+              tabBarAccessibilityLabel: title,
+              tabBarIcon: ({ color, size }) => <Ionicons name={icon} color={color} size={size} />,
+            }}
+          />
+        ))}
+      </Tab.Navigator>
+      <RecentActivitySummary uid={uid} userName={displayName} />
+    </>
   );
 }
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { View, Text, StyleSheet, FlatList, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
@@ -8,14 +8,13 @@ import { getMessageFeed, sendMessage } from '../services/groups';
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import FeedMore from '../components/FeedMore';
 
-export default function ChatScreen({ route }) {
-  const { groupId } = route.params;
+export default function ChatScreen({ groupId }) {
   const { uid, displayName } = useAuth();
   const feed = usePagedFeed(useMemo(() => getMessageFeed(groupId), [groupId]));
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const sendLock = useRef(false);
-  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
 
   async function handleSend() {
     if (!text.trim() || sendLock.current) return;
@@ -34,7 +33,11 @@ export default function ChatScreen({ route }) {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={headerHeight}
+    >
       <FlatList
         data={feed.items}
         inverted
@@ -54,7 +57,7 @@ export default function ChatScreen({ route }) {
           );
         }}
       />
-      <View style={[styles.inputRow, { paddingBottom: spacing.sm + insets.bottom }]}>
+      <View style={styles.inputRow}>
         <TextInput
           style={styles.input}
           placeholder="Écrire un message..."

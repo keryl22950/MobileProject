@@ -123,10 +123,17 @@ test('Les pointillés commencent au marqueur et continuent dans les virages', as
 
 test('La vague couvre uniquement la distance parcourue, y compris au milieu d’un segment', async () => {
   const { getTrailHighlight } = await loadService('../utils/mountainTrail.js', {});
-  const sections = [{ length: 18, traveled: 18 }, { length: 20, traveled: 3 }, { length: 12, traveled: 0 }];
+  const sections = [
+    { length: 18, traveled: 18 },
+    { length: 20, traveled: 3 },
+    { length: 12, traveled: 0 },
+  ];
   const { strokes, length } = getTrailHighlight(sections);
   assert.equal(length, 21);
-  assert.deepEqual(strokes.map(({ midpoint }) => midpoint), [3, 9, 15, 19.5]);
+  assert.deepEqual(
+    strokes.map(({ midpoint }) => midpoint),
+    [3, 9, 15, 19.5]
+  );
   assert.ok(strokes.every(({ section, offset, length }) => offset + length <= section.traveled));
   assert.deepEqual(getTrailHighlight([{ length: 20, traveled: 0 }]), { strokes: [], length: 0 });
 });
@@ -147,7 +154,13 @@ test('La montagne passe au jour à 7 h et à la nuit à 21 h, en heure locale', 
 test('Les fonds météo suivent le code WMO et l’heure locale, avec des scènes horaires en repli', async () => {
   const { getMountainScene } = await loadService('../utils/mountainLighting.js', {});
   const local = (hour, minute = 0) => new Date(2026, 11, 6, hour, minute);
-  const cases = [[45, 'brouillard'], [3, 'couvert'], [85, 'neige'], [66, 'pluie'], [99, 'tonnerre']];
+  const cases = [
+    [45, 'brouillard'],
+    [3, 'couvert'],
+    [85, 'neige'],
+    [66, 'pluie'],
+    [99, 'tonnerre'],
+  ];
   for (const [code, scene] of cases) {
     assert.equal(getMountainScene(local(7), code), `${scene}-jour`);
     assert.equal(getMountainScene(local(21), code), `${scene}-nuit`);
@@ -298,6 +311,26 @@ test('Une période invalide ne produit pas de classement et le dernier instant d
   assert.equal(api.getCurrentPeriod(recurrent, new Date(startedAt.getTime() + 3600000)).periodKey, 'P1');
   assert.equal(api.getCurrentPeriod({ ...recurrent, recurrenceHours: 0 }), null);
   assert.equal(api.getCurrentPeriod({ ...recurrent, startedAt: 'invalide' }), null);
+  const { selectActiveEvents } = await loadService('../utils/dashboardEvents.js', { '../services/events': api });
+  const groups = [{ id: 'a' }, { id: 'b' }];
+  const now = new Date(startedAt.getTime() + 3600000);
+  const snapshots = {
+    a: {
+      events: [
+        { id: 'terminé', startedAt, durationHours: 1 },
+        { id: 'à venir', ...recurrent, startedAt: new Date(now.getTime() + 1) },
+        { id: 'en attente' },
+        { id: 'récurrent', ...recurrent },
+      ],
+    },
+    b: { events: [{ id: 'bientôt', startedAt, durationHours: 1.5 }] },
+    removed: { events: [{ id: 'autre groupe', startedAt, durationHours: 1.2 }] },
+  };
+  assert.deepEqual(
+    selectActiveEvents(groups, snapshots, now).map(({ event }) => event.id),
+    ['bientôt', 'récurrent']
+  );
+  assert.equal(selectActiveEvents(groups, snapshots, now, 1)[0].group.id, 'b');
 });
 
 test('Le calcul GPS garde zéro, la distance entre deux longitudes et les antipodes', async () => {
