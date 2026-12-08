@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import Button from './Button';
 import { useIsFocused } from '@react-navigation/native';
 import { colors, spacing } from '../theme';
 import {
@@ -179,75 +180,77 @@ export default function MountainProgress({ percent, reachedCount, goalCount, dea
   }
 
   return (
-    <View style={styles.card}>
-      <View
-        style={styles.scene}
-        onLayout={measure}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Image source={mountainArtwork[scene]} style={styles.artwork} resizeMode="stretch" resizeMethod="resize" />
-        {trail && (
-          <>
-            {dashes.map((dash, index) => (
-              <TrailSection key={index} {...dash} color={colors.background} thickness={5} />
-            ))}
-            {dashes.map((dash, index) => (
-              <TrailSection key={index} {...dash} color={colors.text} thickness={3} />
-            ))}
-            {trail.sections.map((section, index) => (
-              <TrailSection key={index} section={section} length={section.traveled} color={accent} thickness={5} />
-            ))}
-            {percent > 0 && <TrailHighlight sections={trail.sections} reached={reached} />}
-            {trail.checkpoints.map((checkpoint) => (
-              <CheckpointFlag
-                key={checkpoint.percent}
-                checkpoint={checkpoint}
-                passed={percent >= checkpoint.percent}
-                reached={reached}
+    <View>
+      <View style={styles.card}>
+        <View
+          style={styles.scene}
+          onLayout={measure}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Image source={mountainArtwork[scene]} style={styles.artwork} resizeMode="stretch" resizeMethod="resize" />
+          {trail && (
+            <>
+              {dashes.map((dash, index) => (
+                <TrailSection key={index} {...dash} color={colors.background} thickness={5} />
+              ))}
+              {dashes.map((dash, index) => (
+                <TrailSection key={index} {...dash} color={colors.text} thickness={3} />
+              ))}
+              {trail.sections.map((section, index) => (
+                <TrailSection key={index} section={section} length={section.traveled} color={accent} thickness={5} />
+              ))}
+              {percent > 0 && <TrailHighlight sections={trail.sections} reached={reached} />}
+              {trail.checkpoints.map((checkpoint) => (
+                <CheckpointFlag
+                  key={checkpoint.percent}
+                  checkpoint={checkpoint}
+                  passed={percent >= checkpoint.percent}
+                  reached={reached}
+                />
+              ))}
+              <View style={[styles.flag, { left: trail.summit.x, top: trail.summit.y - 22, borderColor: colors.text }]}>
+                <View style={[styles.flagCloth, { backgroundColor: reached ? accent : colors.text }]} />
+              </View>
+              <View style={[styles.halo, { left: trail.marker.x - 12, top: trail.marker.y - 12 }]} />
+              <View
+                style={[styles.marker, { left: trail.marker.x - 7, top: trail.marker.y - 7, backgroundColor: accent }]}
               />
-            ))}
-            <View style={[styles.flag, { left: trail.summit.x, top: trail.summit.y - 22, borderColor: colors.text }]}>
-              <View style={[styles.flagCloth, { backgroundColor: reached ? accent : colors.text }]} />
-            </View>
-            <View style={[styles.halo, { left: trail.marker.x - 12, top: trail.marker.y - 12 }]} />
-            <View
-              style={[styles.marker, { left: trail.marker.x - 7, top: trail.marker.y - 7, backgroundColor: accent }]}
-            />
-          </>
-        )}
-      </View>
-      <View style={styles.header}>
-        <View style={styles.readout}>
-          <Countdown target={deadline} label={countdownLabel} compact hero warnOnDeadline />
-          {weather.enabled !== null && (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={weather.showSettings}
-              style={styles.weatherButton}
-            >
-              <Text style={styles.weatherText}>{weather.enabled ? 'Météo · Open-Meteo' : 'Météo locale'}</Text>
-            </Pressable>
+            </>
           )}
         </View>
-        <View
-          style={styles.progress}
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel="Progression globale"
-          accessibilityValue={{ min: 0, max: 100, now: percent }}
-        >
-          <Text style={[styles.percent, { color: accent }]}>{percent} %</Text>
-          <Text style={styles.label}>Progression</Text>
+        <View style={styles.header}>
+          <View style={styles.readout}>
+            <Countdown target={deadline} label={countdownLabel} compact hero warnOnDeadline />
+          </View>
+          <View
+            style={styles.progress}
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Progression globale"
+            accessibilityValue={{ min: 0, max: 100, now: percent }}
+          >
+            <Text style={[styles.percent, { color: accent }]}>{percent} %</Text>
+            <Text style={styles.label}>Progression</Text>
+          </View>
+        </View>
+        <View style={styles.footer}>
+          {reached && <Text style={[styles.footerText, styles.reached]}>Sommet atteint</Text>}
+          <Text style={styles.footerText}>
+            {reachedCount}/{goalCount} {goalCount === 1 ? 'objectif atteint' : 'objectifs atteints'}
+          </Text>
         </View>
       </View>
-      <View style={styles.footer}>
-        {reached && <Text style={[styles.footerText, styles.reached]}>Sommet atteint</Text>}
-        <Text style={styles.footerText}>
-          {reachedCount}/{goalCount} {goalCount === 1 ? 'objectif atteint' : 'objectifs atteints'}
-        </Text>
-      </View>
+      {weather.enabled !== null && (
+        <Button
+          label={weather.enabled ? 'Météo · Open-Meteo' : 'Météo locale'}
+          variant="quiet"
+          icon="partly-sunny-outline"
+          compact
+          onPress={weather.showSettings}
+          style={styles.weatherButton}
+        />
+      )}
     </View>
   );
 }
@@ -273,11 +276,16 @@ const styles = StyleSheet.create({
     columnGap: spacing.sm,
     padding: spacing.sm,
   },
-  label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+  label: { color: colors.muted, fontSize: 14, fontWeight: '600' },
   readout: { padding: spacing.sm, backgroundColor: '#101827E8', borderRadius: 10, maxWidth: '64%' },
-  weatherButton: { marginTop: spacing.xs, alignSelf: 'flex-start' },
-  weatherText: { color: colors.text, fontSize: 11, textDecorationLine: 'underline' },
-  progress: { alignItems: 'flex-end', padding: spacing.sm, backgroundColor: '#101827E8', borderRadius: 10 },
+  weatherButton: { alignSelf: 'flex-start' },
+  progress: {
+    alignItems: 'flex-end',
+    flexShrink: 1,
+    padding: spacing.sm,
+    backgroundColor: '#101827E8',
+    borderRadius: 10,
+  },
   percent: { fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
   scene: StyleSheet.absoluteFill,
   artwork: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
@@ -310,7 +318,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     color: colors.text,
-    fontSize: 12,
+    fontSize: 14,
     backgroundColor: '#101827E8',
     borderRadius: 8,
     overflow: 'hidden',

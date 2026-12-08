@@ -1,189 +1,112 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Button from '../components/Button';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
-import { colors, spacing } from '../theme';
-import { useAuth } from '../context/AuthContext';
-import Screen from '../components/Screen';
-import { subscribeToUserStats, getUserActivityCount, getUserActivityFeed } from '../services/users';
-import { usePagedFeed } from '../hooks/usePagedFeed';
-import FeedMore from '../components/FeedMore';
 import ProfileMedals from '../components/ProfileMedals';
-import { getActivityStreak, getProfileBadges, getProfileMedals } from '../utils/profileAchievements';
+import { useAuth } from '../context/AuthContext';
+import { useProfileOverview } from '../hooks/useProfileOverview';
+import { colors, spacing, typography, surfaces } from '../theme';
+import { getProfileMedalHighlights } from '../utils/profileAchievements';
 
 export default function ProfileScreen({ navigation }) {
   const { displayName, uid } = useAuth();
-  const focused = useIsFocused();
-  const [stats, setStats] = useState([]);
-  const [historyCount, setHistoryCount] = useState(null);
-  const feed = usePagedFeed(useMemo(() => getUserActivityFeed(uid), [uid]));
-  const streak = getActivityStreak(feed.items, feed.hasMore);
-  const badges = getProfileBadges(stats);
-  const serverCount = historyCount?.uid === uid ? historyCount.count : null;
-  const activityCount = Math.max(serverCount ?? 0, feed.items.length);
-  const medals = getProfileMedals(stats, activityCount);
-
-  useEffect(() => {
-    const unsubscribe = subscribeToUserStats(uid, setStats);
-    return unsubscribe;
-  }, [uid]);
-
-  useEffect(() => {
-    if (!uid || !focused) return;
-    let active = true;
-    getUserActivityCount(uid)
-      .then((count) => {
-        if (active) setHistoryCount({ uid, count });
-      })
-      .catch(() => {
-        // The visible history still provides a lower bound while offline.
-      });
-    return () => {
-      active = false;
-    };
-  }, [uid, focused, stats]);
+  const { activityCount, countKnown, streak, medals, statsError, feed } = useProfileOverview(uid);
+  const highlights = getProfileMedalHighlights(medals);
+  const countLabel = countKnown
+    ? activityCount.toLocaleString('fr-FR')
+    : activityCount > 0
+      ? `≥ ${activityCount}`
+      : '—';
 
   return (
-    <Screen style={styles.container}>
-      <FlatList
-        data={feed.items}
-        keyExtractor={(item) => item.id}
-        ListFooterComponent={<FeedMore {...feed} />}
-        ListEmptyComponent={<Text style={styles.empty}>Aucune activité enregistrée encore.</Text>}
-        ListHeaderComponent={
-          <>
-            <View style={styles.header}>
-              <Text style={styles.avatar}>👤</Text>
-              <Text style={styles.name}>{displayName}</Text>
-            </View>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.hero}>
+        <View style={styles.avatar}>
+          <Ionicons name="person-outline" size={26} color={colors.primary} />
+        </View>
+        <Text style={styles.name} accessibilityRole="header">
+          {displayName}
+        </Text>
+        <View style={styles.metrics}>
+          <View style={styles.metric}>
+            <Text style={styles.metricValue}>{countLabel}</Text>
+            <Text style={styles.detail}>Activités</Text>
+          </View>
+          <View style={styles.metric}>
+            <Text style={styles.metricValue}>
+              {streak.incomplete ? '≥ ' : ''}
+              {feed.feed && !feed.error ? streak.count : '—'}
+            </Text>
+            <Text style={styles.detail}>Jours de suite</Text>
+          </View>
+        </View>
+        <Button
+          label="Mon compte"
+          icon="settings-outline"
+          variant="quiet"
+          compact
+          onPress={() => navigation.navigate('Account')}
+        />
+      </View>
 
-            <Button
-              label="Amis"
-              onPress={() => navigation.navigate('Friends')}
-              variant="secondary"
-              icon="people-outline"
-            />
-            <Button
-              label="Mon compte"
-              onPress={() => navigation.navigate('Account')}
-              variant="secondary"
-              icon="settings-outline"
-            />
-
-            {streak.count > 0 && (
-              <View style={[styles.row, styles.streak]}>
-                <Text style={styles.icon}>🔥</Text>
-                <Text style={styles.label}>Série d’activité</Text>
-                <Text style={styles.value}>
-                  {streak.incomplete ? 'Au moins ' : ''}
-                  {streak.count} {streak.count === 1 ? 'jour' : 'jours'}
-                </Text>
-              </View>
-            )}
-            <Text style={styles.sectionTitle}>Médailles</Text>
-            <ProfileMedals
-              medals={medals}
-              activityCountKnown={serverCount !== null && serverCount >= feed.items.length}
-            />
-            {badges.length > 0 && (
-              <>
-                <Text style={styles.sectionTitle}>Autres badges</Text>
-                <View style={styles.badges}>
-                  {badges.map((badge) => (
-                    <View key={badge.id} style={styles.badge}>
-                      <Text style={styles.badgeText}>
-                        {badge.icon} {badge.label}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </>
-            )}
-            <Text style={styles.sectionTitle}>Accomplissements cumulés</Text>
-            {stats.length === 0 ? (
-              <Text style={styles.empty}>Aucune activité enregistrée encore.</Text>
-            ) : (
-              <View style={{ gap: spacing.sm }}>
-                {stats.map((item) => (
-                  <View key={item.id} style={styles.row}>
-                    <Text style={styles.icon}>{item.icon}</Text>
-                    <Text style={styles.label}>{item.label}</Text>
-                    <Text style={styles.value}>
-                      {(item.total || 0).toFixed(1)} {item.unit}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-            <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>Historique</Text>
-          </>
-        }
-        renderItem={({ item: a }) => {
-          const date = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt);
-          return (
-            <View key={a.id} style={styles.historyRow}>
-              <Text style={styles.icon}>{a.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.label}>{a.label}</Text>
-                <Text style={styles.historyDate}>
-                  {date.toLocaleDateString('fr-FR')} à{' '}
-                  {date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-                </Text>
-              </View>
-              <Text style={styles.value}>
-                +{a.value} {a.unit}
-              </Text>
-            </View>
-          );
-        }}
-      />
-    </Screen>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Médailles
+        </Text>
+        {highlights.length ? (
+          <ProfileMedals medals={highlights} activityCountKnown={countKnown} />
+        ) : (
+          <Text style={styles.detail}>
+            {statsError
+              ? 'Les médailles sont indisponibles pour le moment.'
+              : 'Tes médailles apparaîtront ici au fil de tes activités.'}
+          </Text>
+        )}
+        <Button
+          label="Voir la collection"
+          icon="medal-outline"
+          variant="secondary"
+          onPress={() => navigation.navigate('ProfileDetails', { section: 'medals' })}
+        />
+      </View>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Mon activité
+        </Text>
+        <Button
+          label="Statistiques détaillées"
+          icon="stats-chart-outline"
+          variant="secondary"
+          onPress={() => navigation.navigate('ProfileDetails', { section: 'stats' })}
+        />
+        <Button
+          label="Historique complet"
+          icon="time-outline"
+          variant="secondary"
+          onPress={() => navigation.navigate('ProfileHistory')}
+        />
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
-  header: { alignItems: 'center', marginBottom: spacing.md },
-  avatar: { fontSize: 48 },
-  name: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: spacing.sm },
-
-  sectionTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm, textTransform: 'uppercase' },
-  empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg },
-  row: {
-    flexDirection: 'row',
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md, gap: spacing.lg },
+  hero: { ...surfaces.card, alignItems: 'center', padding: spacing.md, gap: spacing.sm },
+  avatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    justifyContent: 'center',
+    backgroundColor: colors.background,
   },
-  icon: { fontSize: 24 },
-  label: { color: colors.text, flex: 1, fontWeight: '600' },
-  value: { color: colors.primary, fontWeight: '700' },
-  streak: { marginBottom: spacing.md },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
-  badge: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  badgeText: { color: colors.text, fontWeight: '600' },
-
-  historyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.sm,
-  },
-  historyDate: { color: colors.muted, fontSize: 11, marginTop: 2 },
+  name: { ...typography.page, color: colors.text, textAlign: 'center' },
+  metrics: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
+  metric: { flex: 1, alignItems: 'center', backgroundColor: colors.background, borderRadius: 12, padding: spacing.sm },
+  metricValue: { ...typography.metric, color: colors.primary, textAlign: 'center' },
+  detail: { ...typography.detail, color: colors.muted },
+  section: { gap: spacing.sm },
+  sectionTitle: { ...typography.section, color: colors.text },
 });

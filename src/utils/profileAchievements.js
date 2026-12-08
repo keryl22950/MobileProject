@@ -80,3 +80,11 @@ export function getProfileBadges(stats) {
       : [];
   });
 }
+
+export function getProfileMedalHighlights(medals) {
+  const rank = (medal) => medal.levels.findIndex((level) => level.id === medal.earned.id);
+  return medals
+    .filter((medal) => medal.earned)
+    .sort((a, b) => rank(b) - rank(a))
+    .slice(0, 2);
+}

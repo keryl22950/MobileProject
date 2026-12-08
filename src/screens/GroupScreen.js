@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, Share, ActivityIndicator, Alert, Keyboard } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, spacing } from '../theme';
+import { colors, spacing, surfaces, typography } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToGroup, subscribeToMembers, leaveGroup } from '../services/groups';
 import { subscribeToEvents, deleteEvent } from '../services/events';
@@ -9,6 +9,8 @@ import { useEventFill } from '../hooks/useEventFill';
 import Screen from '../components/Screen';
 import ActionMenu from '../components/ActionMenu';
 import Button from '../components/Button';
+import Countdown from '../components/Countdown';
+import ProgressTrack from '../components/ProgressTrack';
 import ChatScreen from './ChatScreen';
 import MembersScreen from './MembersScreen';
 
@@ -22,7 +24,7 @@ function EventCard({ groupId, event, onPress, onMenu }) {
       ? `Débute le ${period.periodEnd.toLocaleDateString('fr-FR')}`
       : ended
         ? 'Terminé'
-        : `${event.recurring ? 'Récurrent' : 'Ponctuel'} · ${overallPct} %`;
+        : `${overallPct === 100 ? 'Objectifs atteints' : `${overallPct} %`} · ${event.recurring ? 'Récurrent' : 'Ponctuel'}`;
   return (
     <View style={styles.card}>
       <Pressable accessibilityRole="button" onPress={onPress} style={styles.cardLink}>
@@ -30,6 +32,12 @@ function EventCard({ groupId, event, onPress, onMenu }) {
         <View style={styles.grow}>
           <Text style={styles.cardTitle}>{event.name}</Text>
           <Text style={styles.hint}>{subtitle}</Text>
+          {period && !period.notStarted && (
+            <View style={styles.progress}>
+              <ProgressTrack percent={overallPct} />
+              {!ended && <Countdown target={period.periodEnd} summary warnOnDeadline />}
+            </View>
+          )}
         </View>
         <Ionicons name="chevron-forward" color={colors.muted} size={18} />
       </Pressable>
@@ -296,8 +304,8 @@ const styles = StyleSheet.create({
   center: { justifyContent: 'center', alignItems: 'center', padding: spacing.md },
   header: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.sm },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800' },
-  hint: { color: colors.muted, fontSize: 14 },
+  title: { ...typography.page, color: colors.text },
+  hint: { ...typography.detail, color: colors.muted },
   link: { color: colors.primary, fontWeight: '700' },
 
   tabs: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 12, padding: 2 },
@@ -310,7 +318,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   tabSelected: { backgroundColor: colors.background },
-  tabLabel: { color: colors.muted, fontSize: 13, textAlign: 'center', fontWeight: '600' },
+  tabLabel: { ...typography.detail, color: colors.muted, textAlign: 'center', fontWeight: '600' },
   list: { padding: spacing.md, gap: spacing.sm },
   sectionHeader: {
     flexDirection: 'row',
@@ -319,9 +327,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: '700' },
+  sectionTitle: { ...typography.section, color: colors.text },
 
-  card: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: colors.card },
+  card: { ...surfaces.card, flexDirection: 'row', alignItems: 'center' },
   cardLink: { flex: 1, flexDirection: 'row', alignItems: 'center', padding: spacing.md, gap: spacing.sm },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  cardTitle: { ...typography.label, color: colors.text },
+  progress: { marginTop: spacing.sm, gap: spacing.xs },
 });

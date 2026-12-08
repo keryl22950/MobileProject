@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, FlatList, Alert } from 'react-native';
 import Button from '../components/Button';
-import { colors, spacing } from '../theme';
+import { colors, spacing, typography } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { searchUsersByName, addFriend, removeFriend, subscribeToFriends } from '../services/users';
 
@@ -121,7 +121,7 @@ export default function FriendsScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
-  sectionTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm, textTransform: 'uppercase' },
+  sectionTitle: { ...typography.section, color: colors.text, marginBottom: spacing.sm },
   searchRow: { flexDirection: 'row', gap: spacing.sm },
   input: {
     flex: 1,

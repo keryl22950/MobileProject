@@ -15,6 +15,8 @@ import LogActivityScreen from '../screens/LogActivityScreen';
 import QuickLogScreen from '../screens/QuickLogScreen';
 import AccountScreen from '../screens/AccountScreen';
 import FriendProfileScreen from '../screens/FriendProfileScreen';
+import ProfileDetailsScreen from '../screens/ProfileDetailsScreen';
+import ProfileHistoryScreen from '../screens/ProfileHistoryScreen';
 import InviteFriendScreen from '../screens/InviteFriendScreen';
 import ImportHealthConnectScreen from '../screens/ImportHealthConnectScreen';
 import { colors } from '../theme';
@@ -54,6 +56,18 @@ export default function AppNavigator() {
       />
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Mon compte' }} />
       <Stack.Screen name="FriendProfile" component={FriendProfileScreen} options={{ title: 'Profil' }} />
+      <Stack.Screen
+        name="ProfileDetails"
+        component={ProfileDetailsScreen}
+        options={({ route }) => ({
+          title: route.params.section === 'medals' ? 'Collection de médailles' : 'Statistiques personnelles',
+        })}
+      />
+      <Stack.Screen
+        name="ProfileHistory"
+        component={ProfileHistoryScreen}
+        options={{ title: 'Historique d’activité' }}
+      />
       <Stack.Screen name="InviteFriend" component={InviteFriendScreen} options={{ title: 'Inviter un ami' }} />
       <Stack.Screen
         name="ImportHealthConnect"

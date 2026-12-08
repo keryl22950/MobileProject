@@ -8,11 +8,14 @@ import { useDashboardEvents } from '../hooks/useDashboardEvents';
 import { useEventFill } from '../hooks/useEventFill';
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import { getUserActivityFeed } from '../services/users';
-import { colors, spacing } from '../theme';
+import { colors, spacing, surfaces, typography } from '../theme';
 import AppUpdateBanner from '../components/AppUpdateBanner';
 import GroupInvitations from '../components/GroupInvitations';
 import PendingActivities from '../components/PendingActivities';
 import Button from '../components/Button';
+import ActivityRow from '../components/ActivityRow';
+import Countdown from '../components/Countdown';
+import ProgressTrack from '../components/ProgressTrack';
 
 function ActiveEvent({ group, event, navigation }) {
   const { overallPct, period } = useEventFill(group.id, event.id, event);
@@ -29,13 +32,11 @@ function ActiveEvent({ group, event, navigation }) {
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </View>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${overallPct}%` }]} />
+      <ProgressTrack percent={overallPct} />
+      <View style={styles.progressMeta}>
+        <Text style={styles.progressLabel}>{overallPct === 100 ? 'Objectifs atteints' : `${overallPct} %`}</Text>
+        <Countdown target={period?.periodEnd} summary warnOnDeadline />
       </View>
-      <Text style={styles.detail}>
-        {overallPct} % · Échéance{' '}
-        {period?.periodEnd.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
-      </Text>
     </Pressable>
   );
 }
@@ -84,21 +85,9 @@ export default function HomeScreen({ navigation }) {
         <Text accessibilityRole="header" style={styles.title}>
           Activités récentes
         </Text>
-        {recent.items.map((item) => {
-          const date = item.createdAt?.toDate?.() ?? new Date(item.createdAt);
-          return (
-            <View style={[styles.card, styles.row]} key={item.id}>
-              <Text style={styles.activityIcon}>{item.icon}</Text>
-              <View style={styles.grow}>
-                <Text style={styles.name}>{item.label}</Text>
-                <Text style={styles.detail}>{date.toLocaleDateString('fr-FR')}</Text>
-              </View>
-              <Text style={styles.value}>
-                {item.value} {item.unit}
-              </Text>
-            </View>
-          );
-        })}
+        {recent.items.map((item) => (
+          <ActivityRow key={item.id} item={item} />
+        ))}
         {recent.error ? (
           <Text style={styles.detail}>{recent.error}</Text>
         ) : (
@@ -118,15 +107,13 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, gap: spacing.sm },
 
   section: { gap: spacing.sm, marginTop: spacing.md },
-  title: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  card: { backgroundColor: colors.card, borderRadius: 14, padding: spacing.md, gap: spacing.sm },
+  title: { ...typography.section, color: colors.text },
+  card: { ...surfaces.card, padding: spacing.md, gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   grow: { flex: 1 },
-  name: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  detail: { color: colors.muted, fontSize: 14 },
-  value: { color: colors.primary, fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: colors.primary },
-  activityIcon: { fontSize: 22 },
+  name: { ...typography.label, color: colors.text },
+  detail: { ...typography.detail, color: colors.muted },
+  progressMeta: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.xs },
+  progressLabel: { ...typography.detail, color: colors.text, fontWeight: '700' },
   pressed: { opacity: 0.8 },
 });

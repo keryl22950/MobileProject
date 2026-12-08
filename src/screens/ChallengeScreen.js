@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
-import { colors, deadlineWarningMs, spacing } from '../theme';
+import { View, Text, StyleSheet, SectionList, ActivityIndicator } from 'react-native';
+import { colors, deadlineWarningMs, spacing, surfaces, typography } from '../theme';
 import Button from '../components/Button';
+import ProgressTrack from '../components/ProgressTrack';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToChallenge, subscribeToProgress, getChallengeActivityFeed } from '../services/challenges';
 import { usePagedFeed } from '../hooks/usePagedFeed';
@@ -11,6 +12,7 @@ import { getCurrentPeriod, subscribeToEvent } from '../services/events';
 import { getEffectiveTarget } from '../services/dynamicTargets';
 import Screen from '../components/Screen';
 import { rankProgress } from '../utils/challengeRanking';
+import { getChallengeFill } from '../utils/eventProgress';
 
 function formatTimeLeft(deadline, now) {
   if (!Number.isFinite(deadline)) return '';
@@ -109,185 +111,155 @@ export default function ChallengeScreen({ navigation, route }) {
   const isAdmin = me?.role === 'creator' || me?.role === 'admin';
   const effectiveTarget = target ?? challenge.target;
   const sorted = rankProgress(progress);
-  const total = sorted.reduce((acc, row) => acc + row.value, 0);
-  const pct = effectiveTarget ? Math.min(100, Math.round((total / effectiveTarget) * 100)) : 0;
+  const { sum: total, pct, reached: goalReached } = getChallengeFill(sorted, effectiveTarget);
   const remaining = Math.max(0, effectiveTarget - total);
-  const goalReached = effectiveTarget > 0 && total >= effectiveTarget;
   const winners = finished ? sorted.filter((row) => row.rank === 1 && row.score > 0) : [];
+  const sections = periodKey
+    ? [
+        { key: 'ranking', title: finished ? 'Contributions (historique)' : 'Contributions', data: sorted },
+        { key: 'activities', title: 'Activités récentes', data: feed.items },
+      ]
+    : [];
 
   return (
     <Screen style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.challengeTitle}>
-          {challenge.icon} {challenge.label}
-        </Text>
-        {!finished && periodKey && (
-          <Text style={[styles.timeLeft, deadline - now <= deadlineWarningMs && styles.deadlineWarning]}>
-            ⏳ {formatTimeLeft(deadline, now)}
-          </Text>
-        )}
-        {event?.dynamicTarget && <Text style={styles.timeLeft}>🎯 Objectif dynamique</Text>}
-      </View>
-
-      {!readOnly && isAdmin && (
-        <View style={styles.adminRow}>
-          <Button
-            label="Modifier"
-            onPress={() => navigation.navigate('CreateChallenge', { groupId, eventId, challengeId })}
-            variant="quiet"
-            compact
-            icon="create-outline"
-          />
-        </View>
-      )}
-
-      {periodKey && (
-        <View style={styles.totalCard}>
-          <View style={styles.totalBarBg}>
-            <View
-              style={[
-                styles.totalBarFill,
-                { width: `${pct}%`, backgroundColor: goalReached ? colors.success : colors.primary },
-              ]}
-            />
-          </View>
-          <Text style={styles.totalText}>
-            {total.toFixed(1)} / {effectiveTarget} {challenge.unit} — reste {remaining.toFixed(1)} {challenge.unit}
-          </Text>
-        </View>
-      )}
-
-      {winners.length > 0 && (
-        <View style={styles.resultCard}>
-          <Text style={styles.resultTitle}>{winners.length === 1 ? '🏆 Première place' : '🏆 Ex æquo en tête'}</Text>
-          <Text style={styles.resultText}>
-            {winners.map((winner) => winner.name).join(', ')} · {winners[0].score.toLocaleString('fr-FR')}{' '}
-            {challenge.unit}
-          </Text>
-        </View>
-      )}
-
-      {!periodKey ? (
-        <Text style={styles.empty}>Cet événement n'a pas encore démarré — reviens une fois qu'il aura débuté !</Text>
-      ) : (
-        <>
-          <Text style={styles.sectionTitle}>Contributions{finished ? ' (historique)' : ''}</Text>
-          <FlatList
-            data={sorted}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ gap: spacing.sm }}
-            ListEmptyComponent={<Text style={styles.empty}>Personne n'a encore enregistré d'activité.</Text>}
-            renderItem={({ item }) => {
-              const isMe = item.id === uid;
-              return (
-                <View style={[styles.memberRow, isMe && styles.memberRowMe]}>
-                  <Text style={styles.rank}>#{item.rank}</Text>
-                  <Text style={styles.memberName}>
-                    {item.name}
-                    {isMe ? ' (toi)' : ''}
-                  </Text>
-                  <Text style={styles.memberValue}>
-                    {item.score.toLocaleString('fr-FR')} {challenge.unit}
-                  </Text>
-                </View>
-              );
-            }}
-          />
-
-          <Text style={[styles.sectionTitle, { marginTop: spacing.md }]}>Activités récentes</Text>
-          <FlatList
-            data={feed.items}
-            keyExtractor={(item) => item.id}
-            ListFooterComponent={<FeedMore {...feed} />}
-            ListEmptyComponent={<Text style={styles.empty}>Aucune activité enregistrée.</Text>}
-            renderItem={({ item: a }) => (
-              <View key={a.id} style={styles.activityRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.activityName}>{a.userName}</Text>
-                  <Text style={styles.activityDate}>{formatDate(a.createdAt)}</Text>
-                </View>
-                <Text style={styles.activityValue}>
-                  +{a.value} {challenge.unit}
+      <SectionList
+        sections={sections}
+        stickySectionHeadersEnabled={false}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={styles.challengeTitle}>
+              {challenge.icon} {challenge.label}
+            </Text>
+            {periodKey && (
+              <Text
+                style={[styles.timeLeft, !finished && deadline - now <= deadlineWarningMs && styles.deadlineWarning]}
+              >
+                {finished ? 'Terminé' : formatTimeLeft(deadline, now)}
+              </Text>
+            )}
+            {event?.dynamicTarget && <Text style={styles.detail}>Objectif dynamique</Text>}
+            {!readOnly && isAdmin && (
+              <Button
+                label="Modifier"
+                onPress={() => navigation.navigate('CreateChallenge', { groupId, eventId, challengeId })}
+                variant="quiet"
+                compact
+                icon="create-outline"
+                style={styles.edit}
+              />
+            )}
+            {periodKey ? (
+              <View style={styles.totalCard}>
+                <Text style={styles.metric}>{pct} %</Text>
+                <ProgressTrack percent={pct} />
+                <Text style={styles.totalText}>
+                  {total.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / {effectiveTarget} {challenge.unit}
+                </Text>
+                <Text style={styles.detail}>
+                  {goalReached
+                    ? 'Objectif atteint'
+                    : 'Reste ' + remaining.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ' + challenge.unit}
+                </Text>
+              </View>
+            ) : (
+              <Text style={styles.detail}>Cet événement n’a pas encore démarré.</Text>
+            )}
+            {!!winners.length && (
+              <View style={styles.resultCard}>
+                <Text style={styles.resultTitle}>
+                  {winners.length === 1 ? '🏆 Première place' : '🏆 Ex æquo en tête'}
+                </Text>
+                <Text style={styles.detail}>
+                  {winners.map((winner) => winner.name).join(', ')} · {winners[0].score.toLocaleString('fr-FR')}{' '}
+                  {challenge.unit}
                 </Text>
               </View>
             )}
+          </View>
+        }
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {section.title}
+          </Text>
+        )}
+        renderSectionFooter={({ section }) => {
+          if (section.key === 'activities' && (feed.hasMore || feed.error)) return <FeedMore {...feed} />;
+          if (section.data.length) return null;
+          return (
+            <Text style={styles.empty}>
+              {section.key === 'ranking' ? 'Aucune contribution.' : 'Aucune activité enregistrée.'}
+            </Text>
+          );
+        }}
+        renderItem={({ item, section }) =>
+          section.key === 'ranking' ? (
+            <View style={[styles.row, item.id === uid && styles.memberRowMe]}>
+              <Text style={styles.rank}>#{item.rank}</Text>
+              <Text style={styles.memberName}>
+                {item.name}
+                {item.id === uid ? ' (toi)' : ''}
+              </Text>
+              <Text style={styles.value}>
+                {item.score.toLocaleString('fr-FR')} {challenge.unit}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>{item.userName}</Text>
+                <Text style={styles.detail}>{formatDate(item.createdAt)}</Text>
+              </View>
+              <Text style={styles.value}>
+                +{item.value} {challenge.unit}
+              </Text>
+            </View>
+          )
+        }
+      />
+      {periodKey && !finished && (
+        <View style={styles.footer}>
+          <Button
+            label="Enregistrer une activité"
+            onPress={() => navigation.navigate('LogActivity', { groupId, eventId, challengeId, periodKey })}
+            icon="add-outline"
           />
-
-          {!finished && (
-            <Button
-              label="Enregistrer une activité"
-              onPress={() => navigation.navigate('LogActivity', { groupId, eventId, challengeId, periodKey })}
-              icon="add-outline"
-            />
-          )}
-        </>
+        </View>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
-  header: { marginBottom: spacing.sm },
-  challengeTitle: { color: colors.text, fontSize: 18, fontWeight: '700' },
-  timeLeft: { color: colors.primary, fontSize: 13, fontWeight: '600', marginTop: 4 },
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md },
+  header: { gap: spacing.sm },
+  challengeTitle: { ...typography.page, color: colors.text },
+  timeLeft: { ...typography.detail, color: colors.primary, fontWeight: '700' },
   deadlineWarning: { color: colors.warning },
-  resultCard: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  resultTitle: { color: colors.primary, fontWeight: '700' },
-  resultText: { color: colors.text, marginTop: spacing.sm },
-  adminRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-
-  totalCard: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
-  },
-  totalBarBg: {
-    height: 10,
-    backgroundColor: colors.border,
-    borderRadius: 5,
-    overflow: 'hidden',
-    marginBottom: spacing.sm,
-  },
-  totalBarFill: { height: 10, borderRadius: 5 },
-  totalText: { color: colors.text, fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  sectionTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm, textTransform: 'uppercase' },
-  empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg },
-  memberRow: {
+  edit: { alignSelf: 'flex-start' },
+  resultCard: { ...surfaces.card, padding: spacing.md, gap: spacing.xs },
+  resultTitle: { ...typography.label, color: colors.success },
+  totalCard: { ...surfaces.card, padding: spacing.md, gap: spacing.sm },
+  metric: { ...typography.metric, color: colors.primary },
+  totalText: { ...typography.label, color: colors.text },
+  sectionTitle: { ...typography.section, color: colors.text, marginTop: spacing.lg, marginBottom: spacing.sm },
+  empty: { ...typography.detail, color: colors.muted },
+  row: {
+    ...surfaces.card,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  memberRowMe: { borderColor: colors.primary },
-  rank: { color: colors.muted, width: 28, fontWeight: '700' },
-  memberName: { color: colors.text, fontSize: 14, fontWeight: '600', flex: 1 },
-  memberValue: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  activityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
+    padding: spacing.md,
     marginBottom: spacing.xs,
   },
-  activityName: { color: colors.text, fontSize: 13, fontWeight: '600' },
-  activityDate: { color: colors.muted, fontSize: 11, marginTop: 2 },
-  activityValue: { color: colors.primary, fontWeight: '700' },
+  memberRowMe: { borderWidth: 1, borderColor: colors.primary },
+  rank: { ...typography.label, color: colors.muted },
+  memberName: { ...typography.label, color: colors.text, flex: 1 },
+  value: { ...typography.label, color: colors.primary, flexShrink: 1 },
+  label: { ...typography.label, color: colors.text },
+  detail: { ...typography.detail, color: colors.muted },
+  footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
 });

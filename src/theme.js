@@ -25,3 +25,15 @@ export const spacing = {
   lg: 24,
   xl: 32,
 };
+
+export const typography = {
+  page: { fontSize: 26, fontWeight: '800' },
+  section: { fontSize: 20, fontWeight: '700' },
+  label: { fontSize: 16, fontWeight: '600' },
+  detail: { fontSize: 14 },
+  metric: { fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] },
+};
+
+export const surfaces = {
+  card: { backgroundColor: colors.card, borderRadius: 16 },
+};

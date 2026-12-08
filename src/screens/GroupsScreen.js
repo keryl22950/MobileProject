@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMyGroups } from '../hooks/useMyGroups';
 import Button from '../components/Button';
-import { colors, spacing } from '../theme';
+import { colors, spacing, surfaces, typography } from '../theme';
 
 export default function GroupsScreen({ navigation }) {
   const { groups, loading, error, retry } = useMyGroups();
@@ -59,12 +59,11 @@ const styles = StyleSheet.create({
 
   hint: { color: colors.muted, fontSize: 14 },
   card: {
+    ...surfaces.card,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    backgroundColor: colors.card,
-    borderRadius: 14,
   },
   icon: {
     width: 40,
@@ -75,6 +74,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   info: { flex: 1 },
-  name: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  name: { ...typography.label, color: colors.text },
   pressed: { opacity: 0.8 },
 });

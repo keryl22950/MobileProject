@@ -376,7 +376,10 @@ test('Les séries comptent les jours locaux consécutifs et signalent une limite
 });
 
 test('Les médailles utilisent les vrais cumuls, les bonnes unités et le total de l’historique', async () => {
-  const { getProfileBadges, getProfileMedals } = await loadService('../utils/profileAchievements.js', {});
+  const { getProfileBadges, getProfileMedals, getProfileMedalHighlights } = await loadService(
+    '../utils/profileAchievements.js',
+    {}
+  );
   const stats = [
     { id: 'running', unit: 'km', total: 25 },
     { id: 'cycling', unit: 'm', total: 50 },
@@ -400,6 +403,19 @@ test('Les médailles utilisent les vrais cumuls, les bonnes unités et le total 
   );
   assert.ok(getProfileMedals([], 0).every((medal) => medal.earned === undefined && medal.next.id === 'bronze'));
   assert.equal(getProfileMedals([], 1)[0].earned.id, 'bronze');
+  const collection = getProfileMedals(stats, 75);
+  const highlights = getProfileMedalHighlights(collection);
+  assert.equal(highlights.length, 2);
+  assert.ok(highlights.every((medal) => medal.earned));
+  assert.deepEqual(
+    highlights.map(({ id }) => id),
+    ['pas', 'activites']
+  );
+  assert.deepEqual(
+    collection.map(({ id }) => id),
+    ['activites', 'course', 'pas', 'velo']
+  );
+  assert.deepEqual(getProfileMedalHighlights(getProfileMedals([], 0)), []);
 });
 
 test('Le routage serveur sélectionne le bon type, la bonne unité et les challenges déjà créés', async () => {

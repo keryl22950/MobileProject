@@ -164,11 +164,15 @@ Critère de fin : les mêmes actions utilisent les mêmes styles dans toute l’
 
 #### Étape 4 — Typographie, cartes et profil
 
-- [ ] Définir une échelle typographique commune : titres de page affirmés, sections lisibles, corps de texte et détails secondaires. Revoir les informations utiles actuellement en taille 11–13 et réduire les petites capitales systématiques.
-- [ ] Harmoniser les marges, espacements et arrondis ; distinguer les sections par leur organisation et alléger les contours systématiques des blocs.
-- [ ] Mettre en avant objectif, progression et temps restant sur les cartes de défis et d’événements. Vérifier la visibilité des barres de progression et les contrastes sur téléphone, sans dépendre de la couleur seule pour exprimer un état.
-- [ ] Conserver la montagne comme élément fort des événements, en préservant la lisibilité des informations et des actions.
-- [ ] Réorganiser le profil autour de quelques chiffres clés et des dernières médailles, avec des accès explicites aux collections, statistiques détaillées et à l’historique complet.
+- [x] Partager une échelle typographique pour les titres, libellés, détails et chiffres clés. Agrandir les détails utiles des cartes et réduire les titres de section en capitales.
+- [x] Harmoniser les marges, espacements, surfaces et arrondis sur les écrans principaux et les cartes de progression.
+- [x] Afficher un objectif, une barre de progression contrastée, un pourcentage ou un état textuel et, lorsque pertinent, le temps restant.
+- [x] Conserver la montagne au centre du détail de l’événement. Placer l’action météo sous la carte pour libérer de l’espace sur l’illustration.
+- [x] Présenter les chiffres clés et un aperçu des médailles dans le profil. Ajouter des accès distincts à la collection, aux statistiques détaillées et à l’historique complet.
+
+Choix retenu pour l’aperçu : les deux médailles obtenues de plus haut niveau. Les données actuelles ne contiennent pas de date d’obtention par médaille. Un tri par date reste possible si ces dates sont enregistrées, ou si une règle de reconstruction à partir de l’historique est définie. Les tests couvrent le classement des médailles de l’aperçu et le maintien de la collection complète.
+
+Recette sur appareil à compléter : vérifier les contrastes avec les illustrations claires et sombres, les noms longs, les grands textes et le défilement des listes du challenge et du profil.
 
 Critère de fin : titres, progression, détails et actions se distinguent au premier regard ; les noms longs, listes vides et contenus volumineux restent lisibles.
 

@@ -15,19 +15,35 @@ function pad(n) {
   return String(n).padStart(2, '0');
 }
 
-export default function Countdown({ target, label, warnOnDeadline = false, compact = false, hero = false }) {
+export default function Countdown({
+  target,
+  label,
+  warnOnDeadline = false,
+  compact = false,
+  hero = false,
+  summary = false,
+}) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 1000);
+    const interval = setInterval(() => setNow(Date.now()), summary ? 30000 : 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [summary]);
 
   if (!target) return null;
   const diff = target.getTime() - now;
   const ended = diff <= 0;
   const warningStyle = warnOnDeadline && diff <= deadlineWarningMs && styles.warning;
   const { days, hours, minutes, seconds } = splitDuration(diff);
+
+  if (summary) {
+    const time = days
+      ? `${days} j ${hours} h`
+      : hours
+        ? `${hours} h ${minutes} min`
+        : `${Math.max(1, Math.ceil(diff / 60000))} min`;
+    return <Text style={[styles.summary, !ended && warningStyle]}>{ended ? 'Terminé' : `Reste ${time}`}</Text>;
+  }
 
   if (compact) {
     const time = `${days ? `${days} j ` : ''}${pad(hours)} h ${pad(minutes)} min ${pad(seconds)} s`;
@@ -81,6 +97,7 @@ export default function Countdown({ target, label, warnOnDeadline = false, compa
 }
 
 const styles = StyleSheet.create({
+  summary: { color: colors.muted, fontSize: 14, fontVariant: ['tabular-nums'] },
   container: { alignItems: 'center', marginVertical: 12 },
   label: { color: colors.muted, fontSize: 12, textTransform: 'uppercase', marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },

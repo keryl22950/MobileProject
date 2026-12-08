@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert } from 'react-native';
-import { colors, spacing } from '../theme';
+import { colors, spacing, surfaces, typography } from '../theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import ProgressTrack from '../components/ProgressTrack';
 import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToMembers } from '../services/groups';
@@ -206,7 +208,8 @@ function EventContent({ navigation, route }) {
           const pct = fill?.pct || 0;
           return (
             <Pressable
-              style={styles.challengeCard}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.challengeCard, pressed && styles.pressed]}
               onPress={() =>
                 navigation.navigate('Challenge', {
                   groupId,
@@ -237,25 +240,20 @@ function EventContent({ navigation, route }) {
                   : undefined
               }
             >
-              {started && (
-                <View style={styles.challengeCardClip}>
-                  <View
-                    style={[
-                      styles.challengeFill,
-                      { width: `${pct}%`, backgroundColor: fill?.reached ? colors.success : colors.primary },
-                    ]}
-                  />
+              <View style={styles.challengeHeading}>
+                <Text style={styles.challengeIcon}>{item.icon}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.challengeLabel}>{item.label}</Text>
+                  <Text style={styles.challengeSub}>
+                    {started && fill
+                      ? `${fill.sum.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / ${fill.target || '—'} ${item.unit}`
+                      : `Objectif : ${item.target} ${item.unit}`}
+                  </Text>
                 </View>
-              )}
-              <Text style={styles.challengeIcon}>{item.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.challengeLabel}>{item.label}</Text>
-                <Text style={styles.challengeSub}>
-                  {started && fill
-                    ? `${fill.sum.toFixed(1)}/${fill.target || '—'} ${item.unit}`
-                    : `Objectif : ${item.target} ${item.unit}`}
-                </Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
               </View>
+              {started && <ProgressTrack percent={pct} />}
+              {started && <Text style={styles.challengeSub}>{fill?.reached ? 'Objectif atteint' : `${pct} %`}</Text>}
             </Pressable>
           );
         }}
@@ -268,11 +266,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   listContent: { padding: spacing.md, gap: spacing.sm },
   listHeader: { gap: spacing.md },
-  header: { alignItems: 'center' },
-  title: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  subtitle: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  pending: { color: colors.muted, fontSize: 13, fontWeight: '600', marginTop: 4 },
-  hint: { color: colors.muted, fontSize: 12, textAlign: 'center' },
+  header: { gap: spacing.xs },
+  title: { ...typography.page, color: colors.text },
+  subtitle: { ...typography.detail, color: colors.muted },
+  pending: { ...typography.detail, color: colors.muted, fontWeight: '600' },
+  hint: { ...typography.detail, color: colors.muted },
   retry: {
     backgroundColor: colors.background,
     alignItems: 'center',
@@ -282,31 +280,17 @@ const styles = StyleSheet.create({
     minHeight: 112,
   },
 
-  actionsRow: { flexDirection: 'row', gap: spacing.sm },
-  sectionTitle: { color: colors.muted, fontSize: 13, textTransform: 'uppercase' },
+  actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  sectionTitle: { ...typography.section, color: colors.text },
   empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg },
   challengeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...surfaces.card,
     gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    position: 'relative',
+    padding: spacing.md,
   },
-  challengeCardClip: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  challengeFill: { position: 'absolute', left: 0, top: 0, bottom: 0, opacity: 0.06 },
+  challengeHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  pressed: { opacity: 0.8 },
   challengeIcon: { fontSize: 26 },
-  challengeLabel: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  challengeSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  challengeLabel: { ...typography.label, color: colors.text },
+  challengeSub: { ...typography.detail, color: colors.muted, marginTop: 2 },
 });
