@@ -10,7 +10,8 @@ import GroupInvitations from '../components/GroupInvitations';
 import RecentActivitySummary from '../components/RecentActivitySummary';
 import PrimaryButton from '../components/PrimaryButton';
 
-export default function HomeScreen({ navigation }) {
+export default function HomeScreen({ navigation, route }) {
+  const isGroups = route.name === 'Groups';
   const { uid, displayName } = useAuth();
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,26 +56,23 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <Screen style={styles.container}>
-      <View style={styles.topRow}>
-        <Text style={styles.title}>Mes groupes</Text>
-        <Pressable onPress={() => navigation.navigate('Profile')}>
-          <Text style={styles.profileIcon}>👤</Text>
-        </Pressable>
-      </View>
+      {!isGroups && (
+        <>
+          <PrimaryButton style={styles.quickLogButton} onPress={() => navigation.navigate('QuickLog')}>
+            <Text style={[styles.buttonText, styles.primaryLabel]}>⚡ Enregistrer une activité</Text>
+          </PrimaryButton>
 
-      <PrimaryButton style={styles.quickLogButton} onPress={() => navigation.navigate('QuickLog')}>
-        <Text style={[styles.buttonText, styles.primaryLabel]}>⚡ Enregistrer une activité</Text>
-      </PrimaryButton>
+          {Platform.OS === 'android' && (
+            <Pressable style={styles.watchButton} onPress={() => navigation.navigate('ImportHealthConnect')}>
+              <Text style={styles.buttonText}>⌚ Importer depuis ma montre</Text>
+            </Pressable>
+          )}
 
-      {Platform.OS === 'android' && (
-        <Pressable style={styles.watchButton} onPress={() => navigation.navigate('ImportHealthConnect')}>
-          <Text style={styles.buttonText}>⌚ Importer depuis ma montre</Text>
-        </Pressable>
+          {uid && <AppUpdateBanner />}
+          {uid && <RecentActivitySummary key={`summary-${uid}`} uid={uid} userName={displayName} />}
+          {uid && <PendingActivities key={uid} uid={uid} />}
+        </>
       )}
-
-      {uid && <AppUpdateBanner />}
-      {uid && <RecentActivitySummary key={`summary-${uid}`} uid={uid} userName={displayName} />}
-      {uid && <PendingActivities key={uid} uid={uid} />}
 
       <FlatList
         data={groups}
@@ -121,9 +119,6 @@ export default function HomeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  profileIcon: { fontSize: 26 },
   quickLogButton: {
     borderRadius: 12,
     paddingVertical: 14,

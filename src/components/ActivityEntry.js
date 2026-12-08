@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { UNSTABLE_usePreventRemove, useNavigation } from '@react-navigation/native';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import GpsBackgroundOption from './GpsBackgroundOption';
 import RouteMap from './RouteMap';
@@ -12,6 +13,7 @@ import PrimaryButton from './PrimaryButton';
 import { colors, spacing } from '../theme';
 
 export default function ActivityEntry({ activity, onDone, target }) {
+  const navigation = useNavigation();
   const { uid, displayName } = useAuth();
   const { isTracking, starting, trackedDistance, routePoints, startTracking, stopTracking } = useForegroundGps();
   const [background, setBackground] = useState(false);
@@ -20,6 +22,20 @@ export default function ActivityEntry({ activity, onDone, target }) {
   const [savedTrack, setSavedTrack] = useState(false);
   const lock = useRef(false);
   const submission = useRef(null);
+
+  UNSTABLE_usePreventRemove(starting || isTracking, ({ data }) => {
+    Alert.alert('Quitter le suivi GPS ?', 'Le suivi sera arrêté et cette séance ne sera pas enregistrée.', [
+      { text: 'Continuer le suivi', style: 'cancel' },
+      {
+        text: 'Arrêter et quitter',
+        style: 'destructive',
+        onPress: () => {
+          void stopTracking().catch(() => {});
+          navigation.dispatch(data.action);
+        },
+      },
+    ]);
+  });
 
   async function record(capture) {
     if (lock.current) return;

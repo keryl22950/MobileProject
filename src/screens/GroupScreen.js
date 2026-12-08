@@ -92,7 +92,7 @@ export default function GroupScreen({ navigation, route }) {
           onPress: async () => {
             try {
               await leaveGroup({ groupId, uid });
-              navigation.navigate('Home');
+              navigation.navigate('Main', { screen: 'Groups' });
             } catch (err) {
               Alert.alert('Erreur', err.message);
             }

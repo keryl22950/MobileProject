@@ -26,7 +26,9 @@ export function useForegroundGps() {
   useFocusEffect(
     useCallback(
       () => () => {
-        void stopTracking();
+        if (!session.current) return;
+        void stopTracking().catch(() => {});
+        Alert.alert('Suivi GPS interrompu', 'La séance a été arrêtée en quittant l’écran et n’a pas été enregistrée.');
       },
       [stopTracking]
     )

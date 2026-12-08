@@ -118,6 +118,64 @@ actuelle reste utilisable en attendant un canal de distribution iPhone.
 
 À ordonner selon les retours d’usage après stabilisation : notifications de deadline/activité/classement, rappels locaux, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
 
+### Lot 8 — Refonte de la navigation et de l’interface — 8 décembre 2026
+
+Travaux issus de la revue du frontend. La refonte conserve l’identité CoPeak, sa palette bleu nuit, la montagne et les médailles. L’ordre de réalisation va de la navigation aux finitions. Les recettes et actions de fiabilisation encore ouvertes dans les lots précédents restent à effectuer.
+
+#### Étape 1 — Navigation principale et accès aux activités (priorité maximale)
+
+- [x] Ajouter une barre inférieure à quatre destinations : Accueil, Groupes, Amis et Profil, avec icônes, libellés et état sélectionné explicite.
+- [x] Conserver la position et le parcours de chaque onglet lors des changements de rubrique. Adapter les routes existantes, les retours arrière et les liens d’invitation à cette navigation.
+- [x] Garder une action « Enregistrer une activité » sur l’accueil et un raccourci « Activité » dans l’en-tête des autres rubriques.
+- [x] Ouvrir la saisie GPS dans un écran dédié et demander confirmation avant de quitter un suivi en cours. Un lien externe qui interrompt le suivi déclenche un message.
+
+Choix retenu pour les détails et formulaires : une pile commune au-dessus des onglets. Variantes à revoir : garder la barre visible dans certains détails, déplacer le raccourci de saisie dans un bouton flottant ou présenter le choix d’activité dans une feuille modale.
+
+Recette sur appareil à compléter : ouvrir un lien d’invitation à froid et à chaud, vérifier le retour Android et tenter de quitter un suivi GPS sur Android et iOS. Les tests de navigation couvrent la lecture du lien et la conservation de l’onglet lors du retour.
+
+Critère de fin : les quatre rubriques sont accessibles directement depuis la navigation principale ; changer d’onglet puis revenir conserve le contexte. Les invitations, les retours Android et les parcours d’enregistrement restent fonctionnels.
+
+#### Étape 2 — Accueil et groupes (priorité forte)
+
+- [ ] Recentrer l’accueil sur l’action d’enregistrement, les défis actifs avec leur progression et les activités récentes. Préserver les encarts utiles de reprise d’activité, d’invitation et de mise à jour sans masquer le contenu principal.
+- [ ] Déplacer la liste des groupes et les actions « Créer » et « Rejoindre » dans la rubrique Groupes.
+- [ ] Intégrer l’import depuis une montre au parcours d’ajout d’activité sur Android, en conservant l’accès aux réglages de synchronisation et à la saisie manuelle.
+- [ ] Réorganiser un groupe avec son nom et l’accès « Inviter » en tête, puis trois onglets locaux : Événements, Discussion et Membres.
+- [ ] Regrouper modification, historique et départ du groupe dans un menu visible. Placer « Créer un événement » près du titre de la liste pour les administrateurs.
+- [ ] Ajouter un menu visible sur les cartes d’événements pour les actions autorisées, dont la suppression avec confirmation, sans dépendre uniquement de l’appui long.
+
+Critère de fin : l’utilisateur repère les défis en cours et l’enregistrement dès l’accueil ; les actions de gestion d’un groupe sont accessibles sans surcharger sa partie supérieure. Les droits des participants et administrateurs sont conservés.
+
+#### Étape 3 — Boutons et icônes (priorité visuelle forte)
+
+- [ ] Faire évoluer le composant partagé en une famille de boutons : principal, secondaire, discret et destructif. Centraliser dimensions, arrondis, typographie et espacements dans le thème et les composants.
+- [ ] Réserver le traitement principal à l’action prioritaire de chaque écran. Prévoir une hauteur habituelle de 48 à 52 unités, extensible pour les grands textes, et des zones tactiles d’au moins 48 × 48 pour les commandes, y compris les icônes.
+- [ ] Uniformiser les états appuyé, chargement et désactivé, les libellés accessibles et la prévention des doubles validations.
+- [ ] Remplacer les emojis des commandes de navigation et de gestion par une famille d’icônes cohérente. Conserver les illustrations expressives pour les activités, la montagne et les récompenses.
+- [ ] Appliquer les composants aux écrans existants, notamment formulaires, saisie d’activité, import, profil et compte.
+
+Critère de fin : les mêmes actions utilisent les mêmes styles dans toute l’application ; les commandes restent lisibles et faciles à toucher sur petit écran et avec une taille de texte agrandie.
+
+#### Étape 4 — Typographie, cartes et profil
+
+- [ ] Définir une échelle typographique commune : titres de page affirmés, sections lisibles, corps de texte et détails secondaires. Revoir les informations utiles actuellement en taille 11–13 et réduire les petites capitales systématiques.
+- [ ] Harmoniser les marges, espacements et arrondis ; distinguer les sections par leur organisation et alléger les contours systématiques des blocs.
+- [ ] Mettre en avant objectif, progression et temps restant sur les cartes de défis et d’événements. Vérifier la visibilité des barres de progression et les contrastes sur téléphone, sans dépendre de la couleur seule pour exprimer un état.
+- [ ] Conserver la montagne comme élément fort des événements, en préservant la lisibilité des informations et des actions.
+- [ ] Réorganiser le profil autour de quelques chiffres clés et des dernières médailles, avec des accès explicites aux collections, statistiques détaillées et à l’historique complet.
+
+Critère de fin : titres, progression, détails et actions se distinguent au premier regard ; les noms longs, listes vides et contenus volumineux restent lisibles.
+
+#### Étape 5 — Finitions et validation de la refonte
+
+- [ ] Ajouter des retours visuels discrets à l’appui, à la réussite d’un enregistrement et à la progression, en respectant la préférence de réduction des animations.
+- [ ] Vérifier sur Android et iOS les petits écrans, les grandes tailles de texte, les zones de sécurité, le clavier et les libellés des commandes avec lecteur d’écran.
+- [ ] Réaliser les parcours complets : créer/rejoindre un groupe, accepter une invitation, ouvrir un événement et un challenge, enregistrer une activité, retrouver sa progression, discuter et consulter un profil.
+- [ ] Vérifier chargement, absence de données, erreur réseau, reprise d’activité, GPS et import Android après la réorganisation, ainsi que l’absence d’import Android sur iOS.
+- [ ] Exécuter le lint et les tests existants pertinents, ajouter des régressions ciblées si la navigation modifie le cycle de vie des activités, puis vérifier les exports Android et iOS avant distribution.
+
+Critère de fin du lot : navigation et composants cohérents sur tous les écrans, parcours essentiels validés sur appareil et aucune perte d’accès aux fonctionnalités existantes.
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026

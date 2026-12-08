@@ -5,18 +5,9 @@ import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import AppNavigator from './src/navigation/AppNavigator';
+import { linking } from './src/navigation/routes';
 import NamePromptScreen from './src/screens/NamePromptScreen';
 import { colors, spacing } from './src/theme';
-
-const linking = {
-  prefixes: ['challengeapp://'],
-  config: {
-    screens: {
-      Home: 'home',
-      JoinGroup: 'join/:code',
-    },
-  },
-};
 
 const navigationTheme = {
   ...DarkTheme,

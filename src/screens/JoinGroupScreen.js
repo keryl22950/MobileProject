@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
 import PrimaryButton from '../components/PrimaryButton';
 import { colors, spacing } from '../theme';
@@ -7,11 +7,15 @@ import { joinGroupByCode } from '../services/groups';
 
 export default function JoinGroupScreen({ navigation, route }) {
   const { uid, displayName } = useAuth();
-  const [code, setCode] = useState(route.params?.code ?? '');
+  const [draft, setDraft] = useState(null);
   const [joining, setJoining] = useState(false);
+  const lock = useRef(false);
+  const inviteCode = route.params?.code ?? '';
+  const code = draft?.inviteCode === inviteCode ? draft.value : inviteCode;
 
   async function handleJoin() {
-    if (!code.trim()) return;
+    if (!code.trim() || lock.current) return;
+    lock.current = true;
     setJoining(true);
     try {
       const groupId = await joinGroupByCode({ uid, userName: displayName, code });
@@ -19,6 +23,7 @@ export default function JoinGroupScreen({ navigation, route }) {
     } catch (err) {
       Alert.alert('Impossible de rejoindre', err.message);
     } finally {
+      lock.current = false;
       setJoining(false);
     }
   }
@@ -32,11 +37,12 @@ export default function JoinGroupScreen({ navigation, route }) {
         placeholderTextColor={colors.muted}
         autoCapitalize="characters"
         value={code}
-        onChangeText={setCode}
+        editable={!joining}
+        onChangeText={(value) => setDraft({ inviteCode, value })}
       />
       <Text style={styles.hint}>Demande le code (ou le lien) à la personne qui a créé le groupe.</Text>
 
-      <PrimaryButton style={styles.button} onPress={handleJoin} disabled={joining}>
+      <PrimaryButton style={styles.button} onPress={handleJoin} disabled={joining || !code.trim()}>
         {joining ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.buttonText}>Rejoindre</Text>}
       </PrimaryButton>
     </View>
