@@ -252,3 +252,5 @@ Les 53 tests locaux, les 20 tests Firebase sur émulateur et les exports Android
 ### CoPeak 1.4.0 — 9 décembre 2026
 
 L’APK Android preview du commit `b04459c` contient la refonte du lot 8. Le contrôle de l’APK confirme la version et le runtime 1.4.0, le code Android 6, les permissions Health Connect et la même signature et le même identifiant que la 1.3.3. Le lint et les 66 tests locaux passent sur ce commit. Ouvrir le lien sur Android et installer l’APK par-dessus CoPeak pour conserver le compte et les données de l’app. [Build Android 1.4.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/4d8f1a75-476e-4fbb-8f96-f366624e82ec)
+
+Le 9 décembre, l’annonce `appReleases/preview_android` dans Firestore est passée de la 1.3.3 à la 1.4.0. La relecture confirme la nouvelle version et le lien de téléchargement de l’APK. Les installations preview Android qui disposent du bandeau peuvent proposer la mise à niveau sur l’accueil.
