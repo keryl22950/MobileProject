@@ -20,11 +20,20 @@ export default function EditAvatar({ uid }) {
         editor.resize(asset.width >= asset.height ? { width: 512 } : { height: 512 });
       }
       const image = await editor.renderAsync();
-      const photo = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.75, base64: true });
-      if (!photo.base64) throw new Error('La photo est illisible.');
-      await setProfileAvatar(uid, photo.base64);
+      const photo = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.75 });
+      if (!photo.uri) throw new Error('La photo est illisible.');
+      try {
+        await setProfileAvatar(uid, photo.uri);
+      } finally {
+        if (photo.uri.startsWith('blob:')) URL.revokeObjectURL(photo.uri);
+      }
     } catch (error) {
-      Alert.alert('Photo indisponible', error.message);
+      const storageUnavailable = error.code === 'storage/bucket-not-found'
+        || (error.code === 'storage/unknown' && error.status === 404);
+      Alert.alert(
+        'Photo indisponible',
+        storageUnavailable ? 'Le stockage des photos est temporairement indisponible.' : error.message
+      );
     } finally {
       setBusy(false);
     }

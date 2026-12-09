@@ -1,5 +1,5 @@
 import { doc, getDocFromServer, runTransaction } from 'firebase/firestore';
-import { deleteObject, getBytes, ref, uploadString } from 'firebase/storage';
+import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 import { fromByteArray } from 'base64-js';
 import { db, storage } from './firebase';
 
@@ -8,6 +8,26 @@ const cache = new Map();
 const validKey = (key) => typeof key === 'string' && /^[a-z0-9]{12,50}$/.test(key);
 const avatarRef = (uid, key) => ref(storage, `avatars/${uid}/${key}.jpg`);
 
+function readLocalJpeg(uri) {
+  // React Native can read a file as a Blob but cannot construct one from typed arrays.
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const unreadable = () => reject(new Error('La photo est illisible.'));
+    request.open('GET', uri);
+    request.responseType = 'blob';
+    request.onerror = unreadable;
+    request.onload = () => {
+      const { status, response } = request;
+      if (!response?.size || (status !== 0 && (status < 200 || status >= 300))) {
+        unreadable();
+        return;
+      }
+      resolve(response);
+    };
+    request.send();
+  });
+}
+
 async function removeObject(uid, key) {
   if (!validKey(key)) return;
   await deleteObject(avatarRef(uid, key)).catch((error) => {
@@ -15,12 +35,17 @@ async function removeObject(uid, key) {
   });
 }
 
-export async function setProfileAvatar(uid, jpegBase64) {
+export async function setProfileAvatar(uid, jpegUri) {
   const profile = doc(db, 'users', uid);
-  const key = jpegBase64 ? Date.now().toString(36) + Math.random().toString(36).slice(2).padEnd(10, '0') : null;
+  const key = jpegUri ? Date.now().toString(36) + Math.random().toString(36).slice(2).padEnd(10, '0') : null;
   if (key) {
-    if (jpegBase64.length * 0.75 > maxBytes) throw new Error('Choisis une photo moins volumineuse.');
-    await uploadString(avatarRef(uid, key), jpegBase64, 'base64', { contentType: 'image/jpeg' });
+    const photo = await readLocalJpeg(jpegUri);
+    try {
+      if (photo.size > maxBytes) throw new Error('Choisis une photo moins volumineuse.');
+      await uploadBytes(avatarRef(uid, key), photo, { contentType: 'image/jpeg' });
+    } finally {
+      photo.close?.();
+    }
   }
 
   let previous;

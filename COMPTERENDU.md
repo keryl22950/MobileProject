@@ -212,6 +212,8 @@ Choix retenu : sélection dans la photothèque avec recadrage. Ajouter une prise
 
 **Déploiement des photos en attente**. Les règles Firestore sont actives. Firebase demande de créer le bucket Storage avant de publier ses règles. Les modules de sélection et de redimensionnement demandent le build natif 1.5.0. Les émulateurs Auth, Firestore et Storage valident la lecture par un autre compte, la protection des écritures et les mentions hors groupe.
 
+Correctif du 10 décembre 2026. Le fichier JPEG est lu comme un Blob avant l’envoi à Firebase Storage. Cela évite l’erreur React Native lors du changement de photo. Le test sur émulateurs reproduit la restriction Android et vérifie l’envoi, l’affichage par un autre compte, le remplacement et le retrait. Le bucket de production reste à créer sur le plan Blaze avant la recette sur téléphone.
+
 Recette prévue : changer puis retirer la photo avec deux comptes, vérifier les quatre surfaces d’affichage, mentionner un homonyme et vérifier la réception de la notification et l’ouverture de la discussion.
 
 ### Lot 10 — Historique des résultats et cumuls du groupe
