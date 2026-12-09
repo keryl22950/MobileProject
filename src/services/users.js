@@ -14,8 +14,9 @@ import {
   deleteDoc,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { createPagedFeed } from './pagedFeed';
+import { createPagedFeed, matchingPreview } from './pagedFeed';
 import { subscriptionErrors } from './subscriptionErrors';
+import { isStepActivity } from '../utils/activityTrends';
 
 export async function getUserDisplayName(uid) {
   return (await getDoc(doc(db, 'users', uid))).data()?.displayName ?? null;
@@ -111,6 +112,20 @@ export async function getRecentProfileActivities(uid, since) {
 
 export function getUserActivityFeed(uid, pageSize = 50) {
   return createPagedFeed(collection(db, 'users', uid, 'activities'), pageSize);
+}
+
+export function getRecentNonStepActivities(uid) {
+  return matchingPreview(getUserActivityFeed(uid, 24), (item) => !isStepActivity(item), 3);
+}
+
+export function subscribeToProfileActivityRange(uid, start, end, callback, onError) {
+  const activities = collection(db, 'users', uid, 'activities');
+  const range = query(activities, where('createdAt', '>=', start), where('createdAt', '<', end));
+  return onSnapshot(
+    range,
+    (snapshot) => callback(snapshot.docs.map((entry) => ({ ...entry.data(), id: entry.id }))),
+    subscriptionErrors('graphiques d’activité', onError)
+  );
 }
 
 export async function getUserActivityCount(uid) {

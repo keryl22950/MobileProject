@@ -7,7 +7,7 @@ import { useMyGroups } from '../hooks/useMyGroups';
 import { useDashboardEvents } from '../hooks/useDashboardEvents';
 import { useEventFill } from '../hooks/useEventFill';
 import { usePagedFeed } from '../hooks/usePagedFeed';
-import { getUserActivityFeed } from '../services/users';
+import { getRecentNonStepActivities } from '../services/users';
 import { colors, spacing, surfaces, typography } from '../theme';
 import AppUpdateBanner from '../components/AppUpdateBanner';
 import GroupInvitations from '../components/GroupInvitations';
@@ -46,7 +46,7 @@ export default function HomeScreen({ navigation }) {
   const focused = useIsFocused();
   const { groups, loading, error: groupsError } = useMyGroups();
   const { active, pending, partial } = useDashboardEvents(groups);
-  const recent = usePagedFeed(useMemo(() => (focused ? getUserActivityFeed(uid, 3) : null), [focused, uid]));
+  const recent = usePagedFeed(useMemo(() => (focused ? getRecentNonStepActivities(uid) : null), [focused, uid]));
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -92,9 +92,7 @@ export default function HomeScreen({ navigation }) {
           <Text style={styles.detail}>{recent.error}</Text>
         ) : (
           !recent.items.length && (
-            <Text style={styles.detail}>
-              {recent.feed ? 'Aucune activité enregistrée.' : 'Chargement des activités…'}
-            </Text>
+            <Text style={styles.detail}>{recent.feed ? 'Aucune séance à afficher.' : 'Chargement des activités…'}</Text>
           )
         )}
       </View>

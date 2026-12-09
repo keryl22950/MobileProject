@@ -3,6 +3,93 @@ import { test } from 'node:test';
 import { loadService } from './load-service.mjs';
 import { planInvitations } from './migrate-group-invitations.mjs';
 
+test('L’aperçu retrouve trois séances plus anciennes derrière plusieurs pages de pas', async () => {
+  const { matchingPreview } = await loadService('pagedFeed.js', {
+    'firebase/firestore': Object.fromEntries(
+      ['getDocsFromServer', 'limit', 'onSnapshot', 'orderBy', 'query', 'startAfter'].map((name) => [name, () => {}])
+    ),
+  });
+  const { isStepActivity } = await loadService('../utils/activityTrends.js', {});
+  const older = [
+    {
+      items: [
+        { id: 'pas-manuels', unit: 'pas' },
+        { id: 'course', unit: 'km' },
+      ],
+      hasMore: true,
+      cursor: 'older',
+    },
+    { items: [{ id: 'natation' }, { id: 'vélo' }, { id: 'lecture' }], hasMore: false },
+  ];
+  const preview = matchingPreview(
+    {
+      subscribe(callback) {
+        callback({
+          items: [{ id: 'hc_steps_2026-12-08' }, { id: 'autres-pas', presetId: 'steps' }],
+          hasMore: true,
+          cursor: 'recent',
+        });
+        return () => {};
+      },
+      loadOlder(cursor) {
+        return Promise.resolve(older[cursor === 'recent' ? 0 : 1]);
+      },
+    },
+    (item) => !isStepActivity(item),
+    3
+  );
+
+  const page = await new Promise((resolve, reject) => {
+    const unsubscribe = preview.subscribe((data) => {
+      unsubscribe();
+      resolve(data);
+    }, reject);
+  });
+  assert.deepEqual(
+    page.items.map(({ id }) => id),
+    ['course', 'natation', 'vélo']
+  );
+  assert.equal(page.hasMore, false);
+});
+
+test('Les graphiques gardent les dates du calendrier et évitent de compter deux fois les pas', async () => {
+  const { activityChartWindow, activityPeriods, chartActivities, dailyActivitySeries } = await loadService(
+    '../utils/activityTrends.js',
+    {}
+  );
+  const now = new Date(2026, 9, 28, 12);
+  const [steps, running, cycling] = chartActivities;
+  for (const { days } of activityPeriods) {
+    const series = dailyActivitySeries([], steps, activityChartWindow(now, days));
+    assert.equal(series.length, days);
+    assert.equal(series.at(-1).key, '2026-10-28');
+  }
+  const window = activityChartWindow(now, 7);
+  const createdAt = new Date(2026, 9, 25, 16);
+  const series = (type) =>
+    dailyActivitySeries(
+      [
+        { id: 'hc_steps_2026-10-24', createdAt, value: 8000, presetId: 'steps' },
+        { createdAt: new Date(2026, 9, 24), value: 7100, unit: 'pas' },
+        { createdAt, value: 1250, unit: 'pas' },
+        { createdAt, value: 230, presetId: 'steps' },
+        { createdAt, value: 2, presetId: 'running', unit: 'km' },
+        { createdAt, value: 3.5, presetId: 'running', unit: 'km' },
+        { createdAt, value: 9, presetId: 'cycling', unit: 'km' },
+        { createdAt, value: 50, presetId: 'cycling', unit: 'min' },
+        { createdAt: new Date(2026, 9, 21), value: 9000, presetId: 'steps' },
+      ],
+      type,
+      window
+    );
+  assert.deepEqual(
+    series(steps).map(({ value }) => value),
+    [null, null, 8000, 1480, null, null, null]
+  );
+  assert.equal(series(running).find(({ key }) => key === '2026-10-25').value, 5.5);
+  assert.equal(series(cycling).find(({ key }) => key === '2026-10-25').value, 9);
+});
+
 test('La progression globale moyenne les objectifs dans leurs unités respectives et réserve 100 % à leur réussite', async () => {
   const { getEventProgress } = await loadService('../utils/eventProgress.js', {});
   const challenges = [{ id: 'distance' }, { id: 'steps' }];

@@ -106,3 +106,37 @@ test('Une installation vierge récupère les groupes, amis, statistiques et impo
   );
   assert.equal((await firestore.getDocs(groups)).docs[0].data().name, 'Groupe récupéré');
 });
+
+test(
+  'La source du graphique lit uniquement les activités datées dans l’intervalle demandé',
+  { timeout: 10000 },
+  async () => {
+    const { app, auth } = await accountClient();
+    const {
+      user: { uid },
+    } = await authSdk.signInAnonymously(auth);
+    const db = firestore.getFirestore(app);
+    firestore.connectFirestoreEmulator(db, '127.0.0.1', Number(firestoreHost.split(':').at(-1)));
+    const users = await loadService('users.js', { 'firebase/firestore': firestore, './firebase': { db } });
+    const start = new Date('2026-12-01T00:00:00.000Z');
+    const end = new Date('2026-12-08T00:00:00.000Z');
+    const batch = firestore.writeBatch(db);
+    const put = (id, value) => batch.set(firestore.doc(db, 'users', uid, 'activities', id), value);
+    put('avant', { createdAt: new Date(+start - 1), value: 100 });
+    put('début', { createdAt: start, presetId: 'steps', unit: 'pas', value: 1000 });
+    put('course', { createdAt: new Date(+end - 1), presetId: 'running', unit: 'km', value: 4 });
+    put('fin', { createdAt: end, value: 50 });
+    put('en-attente', { pendingActivity: true });
+    await batch.commit();
+
+    let unsubscribe;
+    try {
+      const items = await new Promise((resolve, reject) => {
+        unsubscribe = users.subscribeToProfileActivityRange(uid, start, end, resolve, reject);
+      });
+      assert.deepEqual(new Set(items.map(({ id }) => id)), new Set(['début', 'course']));
+    } finally {
+      unsubscribe?.();
+    }
+  }
+);

@@ -191,6 +191,15 @@ Validation du 9 décembre 2026 : lint sans avertissement, 66 tests locaux, 20 te
 
 Critère de fin du lot : navigation et composants cohérents sur tous les écrans, parcours essentiels validés sur appareil et aucune perte d’accès aux fonctionnalités existantes.
 
+#### Retours du test de la 1.4.0
+
+- [x] Réserver les activités récentes de l’accueil aux trois dernières séances hors pas, même lorsque celles-ci sont précédées de plusieurs pages de relevés. Les pas restent dans l’historique complet.
+- [x] Remplacer les cumuls de l’écran « Statistiques détaillées » par des graphiques quotidiens pour les pas, la course et le vélo. Les vues couvrent 7, 30 ou 365 jours, journée en cours incluse. On peut consulter la valeur d’un jour et la moyenne des jours renseignés.
+- [x] Distinguer une journée sans relevé de zéro. Si des pas manuels et un total Health Connect coexistent, afficher le plus grand des deux totaux pour éviter de les additionner. Les jours importés gardent leur date d’origine.
+- [ ] Vérifier la lisibilité et la sélection d’un jour sur petit écran Android, surtout en vue annuelle.
+
+Variantes à revoir selon l’usage : ajouter d’autres activités ou une synthèse hebdomadaire pour la vue annuelle. Le lint, les 68 tests locaux, les 21 tests Auth/Firestore sur émulateur et l’export Android passent.
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026
