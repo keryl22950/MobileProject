@@ -214,6 +214,8 @@ Choix retenu : sélection dans la photothèque avec recadrage. Ajouter une prise
 
 Correctif du 10 décembre 2026. Le fichier JPEG est lu comme un Blob avant l’envoi à Firebase Storage. Cela évite l’erreur React Native lors du changement de photo. Le test sur émulateurs reproduit la restriction Android et vérifie l’envoi, l’affichage par un autre compte, le remplacement et le retrait. Le bucket de production reste à créer sur le plan Blaze avant la recette sur téléphone.
 
+Le correctif `f37c80b` est publié sur le canal Android preview pour le runtime 1.5.0. Le manifeste Expo et le bundle téléchargé ont été vérifiés. [Mise à jour des photos de profil](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/4dcd2679-e40e-4009-8b95-07c31a0ab31a)
+
 Recette prévue : changer puis retirer la photo avec deux comptes, vérifier les quatre surfaces d’affichage, mentionner un homonyme et vérifier la réception de la notification et l’ouverture de la discussion.
 
 ### Lot 10 — Historique des résultats et cumuls du groupe
