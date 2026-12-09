@@ -318,3 +318,11 @@ Les 53 tests locaux, les 20 tests Firebase sur émulateur et les exports Android
 L’APK Android preview du commit `b04459c` contient la refonte du lot 8. Le contrôle de l’APK confirme la version et le runtime 1.4.0, le code Android 6, les permissions Health Connect et la même signature et le même identifiant que la 1.3.3. Le lint et les 66 tests locaux passent sur ce commit. Ouvrir le lien sur Android et installer l’APK par-dessus CoPeak pour conserver le compte et les données de l’app. [Build Android 1.4.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/4d8f1a75-476e-4fbb-8f96-f366624e82ec)
 
 Le 9 décembre, l’annonce `appReleases/preview_android` dans Firestore est passée de la 1.3.3 à la 1.4.0. La relecture confirme la nouvelle version et le lien de téléchargement de l’APK. Les installations preview Android qui disposent du bandeau peuvent proposer la mise à niveau sur l’accueil.
+
+### CoPeak 1.5.0 — 9 décembre 2026
+
+L’APK Android preview du commit `607c74e` contient les lots 9 à 12. Il a le même identifiant et la même signature que la version 1.4.0. Le contrôle confirme le code Android 7, le runtime 1.5.0, le canal preview, la configuration Firebase Android et les permissions des notifications et de lecture des pas. Le lint, les 70 tests locaux, les 21 tests Auth, Firestore et Storage et les 6 tests serveur sur émulateur passent. [Build Android 1.5.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/69e511b9-e361-42f4-9a87-5135cff9e709)
+
+L’annonce Firestore `appReleases/preview_android` a été publiée et relue. Elle pointe vers l’APK signé 1.5.0 pour le bandeau d’installation sur l’accueil. Installer l’APK par-dessus CoPeak pour garder le compte et les données de l’app. Expo indique une expiration le 23 décembre 2026 à 16 h 43, heure de Paris. Aucun téléphone n’était connecté pour la recette. [Télécharger l’APK 1.5.0](https://expo.dev/artifacts/eas/zI_ZoARCeDxIllovdWgcl0VnzVlG2R47ecE_b3HdcI0.apk)
+
+Les règles Firestore sont actives. Les photos de profil attendent la création du bucket Storage et la publication de ses règles. Les notifications push, les rappels et la suppression de compte attendent le déploiement des fonctions sur le plan Blaze.
