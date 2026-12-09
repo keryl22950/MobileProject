@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
+import { connectStorageEmulator, getStorage } from 'firebase/storage';
 import {
   connectAuthEmulator,
   initializeAuth,
@@ -29,10 +30,17 @@ const devAppId = process.env.EXPO_PUBLIC_FIREBASE_DEV_APP_ID;
 const separateProject = devProjectId && devProjectId !== productionConfig.projectId && devApiKey && devAppId;
 const useEmulators = development && !separateProject;
 const devConfig = useEmulators
-  ? { projectId: 'demo-challengeapp', apiKey: 'demo-key' }
-  : { projectId: devProjectId, apiKey: devApiKey, appId: devAppId, authDomain: devProjectId + '.firebaseapp.com' };
+  ? { projectId: 'demo-challengeapp', apiKey: 'demo-key', storageBucket: 'demo-challengeapp.appspot.com' }
+  : {
+      projectId: devProjectId,
+      apiKey: devApiKey,
+      appId: devAppId,
+      authDomain: devProjectId + '.firebaseapp.com',
+      storageBucket: process.env.EXPO_PUBLIC_FIREBASE_DEV_STORAGE_BUCKET || devProjectId + '.firebasestorage.app',
+    };
 const app = initializeApp(development ? devConfig : productionConfig);
 export const db = getFirestore(app);
+export const storage = getStorage(app);
 
 // Sur React Native, il faut explicitement dire à Firebase Auth d'utiliser
 // AsyncStorage pour se souvenir de la session (sinon il essaie d'utiliser
@@ -44,6 +52,7 @@ export const auth = initializeAuth(app, {
 if (useEmulators) {
   const host = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || (Platform.OS === 'android' ? '10.0.2.2' : '127.0.0.1');
   connectFirestoreEmulator(db, host, 8180);
+  connectStorageEmulator(storage, host, 9199);
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
 }
 

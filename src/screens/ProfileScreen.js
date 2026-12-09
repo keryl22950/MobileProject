@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import ProfileAvatar from '../components/ProfileAvatar';
+import EditAvatar from '../components/EditAvatar';
 import Button from '../components/Button';
 import ProfileMedals from '../components/ProfileMedals';
 import { useAuth } from '../context/AuthContext';
@@ -21,9 +22,8 @@ export default function ProfileScreen({ navigation }) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
-        <View style={styles.avatar}>
-          <Ionicons name="person-outline" size={26} color={colors.primary} />
-        </View>
+        <ProfileAvatar uid={uid} size={72} />
+        <EditAvatar uid={uid} />
         <Text style={styles.name} accessibilityRole="header">
           {displayName}
         </Text>
@@ -94,14 +94,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, gap: spacing.lg },
   hero: { ...surfaces.card, alignItems: 'center', padding: spacing.md, gap: spacing.sm },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
   name: { ...typography.page, color: colors.text, textAlign: 'center' },
   metrics: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
   metric: { flex: 1, alignItems: 'center', backgroundColor: colors.background, borderRadius: 12, padding: spacing.sm },

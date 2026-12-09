@@ -1,0 +1,13 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /avatars/{uid}/{file} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && file.matches('^[a-z0-9]{12,50}[.]jpg$')
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size <= 262144;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

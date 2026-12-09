@@ -3,6 +3,7 @@
     "rules": "firestore.rules"
   },
   "functions": { "source": "functions" },
+  "storage": { "rules": "storage.rules" },
   "emulators": {
     "firestore": {
       "port": 8180,
@@ -10,6 +11,9 @@
     },
     "auth": {
       "port": 9099
+    },
+    "storage": {
+      "port": 9199
     }
   }
 }

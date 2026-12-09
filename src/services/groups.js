@@ -172,11 +172,12 @@ export function roleLabel(role) {
   }
 }
 
-export async function sendMessage({ groupId, uid, userName, text }) {
+export async function sendMessage({ groupId, uid, userName, text, mentionIds = [] }) {
   await addDoc(collection(db, 'groups', groupId, 'messages'), {
     userId: uid,
     userName,
     text,
+    ...(mentionIds.length ? { mentionIds } : {}),
     createdAt: serverTimestamp(),
   });
 }

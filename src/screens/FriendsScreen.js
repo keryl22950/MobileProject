@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, FlatList, Alert } from 'react-native';
 import Button from '../components/Button';
+import ProfileAvatar from '../components/ProfileAvatar';
 import { colors, spacing, typography } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { searchUsersByName, addFriend, removeFriend, subscribeToFriends } from '../services/users';
@@ -81,6 +82,7 @@ export default function FriendsScreen({ navigation }) {
           contentContainerStyle={{ gap: spacing.sm, marginTop: spacing.sm }}
           renderItem={({ item }) => (
             <View style={styles.row}>
+              <ProfileAvatar uid={item.id} />
               <Text style={styles.name}>{item.displayName}</Text>
               {friendIds.includes(item.id) ? (
                 <Text style={styles.already}>Déjà ami</Text>
@@ -110,6 +112,7 @@ export default function FriendsScreen({ navigation }) {
             onPress={() => navigation.navigate('FriendProfile', { friendUid: item.id, friendName: item.displayName })}
             onLongPress={() => handleRemove(item)}
           >
+            <ProfileAvatar uid={item.id} />
             <Text style={styles.name}>{item.displayName}</Text>
             <Text style={styles.chevron}>›</Text>
           </Pressable>
@@ -137,13 +140,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     backgroundColor: colors.card,
     borderRadius: 10,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  name: { color: colors.text, fontWeight: '600' },
+  name: { color: colors.text, fontWeight: '600', flex: 1 },
   already: { color: colors.muted, fontSize: 12 },
   chevron: { color: colors.muted, fontSize: 18 },
 

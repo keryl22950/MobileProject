@@ -153,8 +153,14 @@ service cloud.firestore {
             }
 
             match /messages/{messageId} {
+                function validMentions() {
+                    let ids = request.resource.data.get('mentionIds', []);
+                    return ids is list && ids.size() <= 5 && ids.toSet().size() == ids.size()
+                        && !(request.auth.uid in ids) && groupData(groupId).memberIds.hasAll(ids);
+                }
                 allow read: if isGroupMember(groupId);
-                allow create: if isGroupMember(groupId) && request.resource.data.userId == request.auth.uid;
+                allow create: if isGroupMember(groupId) && request.resource.data.userId == request.auth.uid
+                    && validMentions();
             }
         }
 
@@ -166,7 +172,10 @@ service cloud.firestore {
 
         match /users/{uid} {
             allow read: if isSignedIn();
-            allow create, update: if isSignedIn() && request.auth.uid == uid;
+            allow create, update: if isSignedIn() && request.auth.uid == uid
+                && (request.resource.data.get('avatarKey', null) == null
+                    || (request.resource.data.avatarKey is string
+                        && request.resource.data.avatarKey.matches('^[a-z0-9]{12,50}$')));
             allow delete: if false;
 
             match /friends/{friendId} {

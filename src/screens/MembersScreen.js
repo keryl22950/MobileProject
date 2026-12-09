@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, FlatList, Pressable, Alert } from 'react-native
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { updateMemberRole, roleLabel } from '../services/groups';
+import ProfileAvatar from '../components/ProfileAvatar';
 
 export default function MembersScreen({ groupId, members }) {
   const { uid } = useAuth();
@@ -40,6 +41,7 @@ export default function MembersScreen({ groupId, members }) {
           const canManage = isAdmin && item.id !== uid && item.role !== 'creator';
           return (
             <Pressable style={styles.row} disabled={!canManage} onPress={() => handleChangeRole(item)}>
+              <ProfileAvatar uid={item.id} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>
                   {item.name}

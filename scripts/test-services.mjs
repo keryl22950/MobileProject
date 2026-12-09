@@ -3,6 +3,24 @@ import { test } from 'node:test';
 import { loadService } from './load-service.mjs';
 import { planInvitations } from './migrate-group-invitations.mjs';
 
+test('Une mention conserve l’UID de l’homonyme choisi et disparaît si son texte est modifié', async () => {
+  const { activeMention, insertMention, reviseMentions, mentionedMembers } = await loadService(
+    '../utils/mentions.js',
+    {}
+  );
+  const members = [
+    { id: 'alice1', name: 'Alice' },
+    { id: 'alice2', name: 'Alice' },
+  ];
+  const draft = 'Salut @Al';
+  const selected = insertMention(draft, [], activeMention(draft, draft.length), members[1]);
+  assert.equal(selected.text, 'Salut @Alice ');
+  assert.deepEqual(mentionedMembers(selected.mentions, members, 'sender'), ['alice2']);
+  const shifted = reviseMentions(selected.text, 'Bonjour ! ' + selected.text, selected.mentions);
+  assert.equal(shifted[0].start, selected.mentions[0].start + 10);
+  assert.deepEqual(reviseMentions(selected.text, 'Salut @Aline ', selected.mentions), []);
+  assert.deepEqual(mentionedMembers(selected.mentions, [members[0]], 'sender'), []);
+});
 test('L’aperçu retrouve trois séances plus anciennes derrière plusieurs pages de pas', async () => {
   const { matchingPreview } = await loadService('pagedFeed.js', {
     'firebase/firestore': Object.fromEntries(
@@ -637,6 +655,7 @@ test('Firebase sépare les émulateurs, le projet de développement et la produc
         },
       },
       'firebase/firestore': { getFirestore: () => ({}), connectFirestoreEmulator: () => calls.push('firestore') },
+      'firebase/storage': { getStorage: () => ({}), connectStorageEmulator: () => calls.push('storage') },
       'firebase/auth': {
         initializeAuth: () => ({}),
         getReactNativePersistence: () => ({}),
@@ -656,6 +675,7 @@ test('Firebase sépare les émulateurs, le projet de développement et la produc
     assert.deepEqual(await initialize('development', 'mobileproject-c534a'), [
       'demo-challengeapp',
       'firestore',
+      'storage',
       'auth',
     ]);
   } finally {

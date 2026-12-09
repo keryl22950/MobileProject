@@ -22,6 +22,14 @@ export async function getUserDisplayName(uid) {
   return (await getDoc(doc(db, 'users', uid))).data()?.displayName ?? null;
 }
 
+export function subscribeToUserProfile(uid, onChange, onError) {
+  return onSnapshot(
+    doc(db, 'users', uid),
+    (snapshot) => onChange(snapshot.data() ?? null),
+    subscriptionErrors('profil', onError)
+  );
+}
+
 export async function upsertUserProfile({ uid, displayName }) {
   await setDoc(
     doc(db, 'users', uid),

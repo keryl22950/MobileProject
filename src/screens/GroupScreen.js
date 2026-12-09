@@ -243,7 +243,7 @@ function GroupContent({ groupId, navigation }) {
       </View>
       {chatOpened && (
         <View style={[styles.grow, section !== 1 && styles.hidden]}>
-          <ChatScreen groupId={groupId} />
+          <ChatScreen groupId={groupId} members={members} />
         </View>
       )}
       {section === 2 &&

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
 import * as firestoreSdk from 'firebase/firestore';
+import { getStorage, connectStorageEmulator, ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
 import { loadService } from './load-service.mjs';
 import {
   arrayRemove,
@@ -29,14 +30,19 @@ const firestore = new URL('http://' + firestoreHost);
 const apps = [];
 
 async function client(name) {
-  const app = initializeApp({ projectId, apiKey: 'demo-key' }, name);
+  const app = initializeApp({ projectId, apiKey: 'demo-key', storageBucket: projectId + '.appspot.com' }, name);
   apps.push(app);
   const auth = getAuth(app);
   connectAuthEmulator(auth, 'http://' + authHost, { disableWarnings: true });
   const { user } = await signInAnonymously(auth);
   const db = getFirestore(app);
   connectFirestoreEmulator(db, firestore.hostname, Number(firestore.port));
-  return { db, uid: user.uid };
+  const storage = getStorage(app);
+  if (process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
+    const storageEmulator = new URL('http://' + process.env.FIREBASE_STORAGE_EMULATOR_HOST);
+    connectStorageEmulator(storage, storageEmulator.hostname, Number(storageEmulator.port));
+  }
+  return { db, storage, uid: user.uid };
 }
 
 const denied = (promise) => assert.rejects(promise, { code: 'permission-denied' });
@@ -67,6 +73,31 @@ try {
   join.update(group(participant), { memberIds: arrayUnion(participant.uid) });
   join.set(member(participant), profile('participant'));
   await join.commit();
+  const message = (client, id) => doc(group(client), 'messages', id);
+  const body = { userId: owner.uid, text: '@Alice', createdAt: serverTimestamp() };
+  await setDoc(message(owner, 'mention-valid'), { ...body, mentionIds: [participant.uid] });
+  await setDoc(message(owner, 'mention-old-client'), body);
+  await denied(setDoc(message(owner, 'mention-outsider'), { ...body, mentionIds: [outsider.uid] }));
+  await denied(setDoc(message(owner, 'mention-self'), { ...body, mentionIds: [owner.uid] }));
+  await denied(
+    setDoc(message(owner, 'mention-duplicate'), { ...body, mentionIds: [participant.uid, participant.uid] })
+  );
+  if (process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
+    const objectPath = `avatars/${owner.uid}/avatar01234567.jpg`;
+    const ownAvatar = ref(owner.storage, objectPath);
+    const guestView = ref(participant.storage, objectPath);
+    const bytes = new Uint8Array([255, 216, 255, 217]);
+    await assert.rejects(uploadBytes(guestView, bytes, { contentType: 'image/jpeg' }), {
+      code: 'storage/unauthorized',
+    });
+    await assert.rejects(uploadBytes(ownAvatar, bytes, { contentType: 'text/plain' }), {
+      code: 'storage/unauthorized',
+    });
+    await uploadBytes(ownAvatar, bytes, { contentType: 'image/jpeg' });
+    assert.deepEqual(new Uint8Array(await getBytes(guestView)), bytes);
+    await assert.rejects(deleteObject(guestView), { code: 'storage/unauthorized' });
+    await deleteObject(ownAvatar);
+  }
   await setDoc(score(participant), { value: 1 });
   await denied(setDoc(score(participant, owner.uid), { value: 1 }));
   await denied(updateDoc(group(participant), { name: 'Rename' }));

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
 import Button from '../components/Button';
+import ProfileAvatar from '../components/ProfileAvatar';
 import { colors, spacing } from '../theme';
 import { subscribeToUserStats } from '../services/users';
 
@@ -16,7 +17,7 @@ export default function FriendProfileScreen({ navigation, route }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.avatar}>👤</Text>
+        <ProfileAvatar uid={friendUid} size={72} />
         <Text style={styles.name}>{friendName}</Text>
       </View>
       <Button
@@ -51,7 +52,6 @@ export default function FriendProfileScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
   header: { alignItems: 'center', marginBottom: spacing.lg },
-  avatar: { fontSize: 48 },
   name: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: spacing.sm },
 
   sectionTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm, textTransform: 'uppercase' },

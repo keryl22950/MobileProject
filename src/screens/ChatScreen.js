@@ -7,14 +7,37 @@ import { useAuth } from '../context/AuthContext';
 import { getMessageFeed, sendMessage } from '../services/groups';
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import FeedMore from '../components/FeedMore';
+import ProfileAvatar from '../components/ProfileAvatar';
+import { activeMention, insertMention, mentionedMembers, reviseMentions } from '../utils/mentions';
 
-export default function ChatScreen({ groupId }) {
+export default function ChatScreen({ groupId, members }) {
   const { uid, displayName } = useAuth();
   const feed = usePagedFeed(useMemo(() => getMessageFeed(groupId), [groupId]));
   const [text, setText] = useState('');
+  const [mentions, setMentions] = useState([]);
+  const [caret, setCaret] = useState(0);
+  const [selection, setSelection] = useState();
   const [sending, setSending] = useState(false);
   const sendLock = useRef(false);
   const headerHeight = useHeaderHeight();
+  const range = activeMention(text, caret);
+  const suggestions =
+    range && !mentions.some((tag) => tag.start <= range.start && tag.end >= range.end)
+      ? members
+          .filter(
+            (member) =>
+              member.id !== uid && member.name?.toLocaleLowerCase().startsWith(range.query.toLocaleLowerCase())
+          )
+          .slice(0, 6)
+      : [];
+
+  function chooseMention(member) {
+    const updated = insertMention(text, mentions, range, member);
+    setText(updated.text);
+    setMentions(updated.mentions);
+    setCaret(updated.caret);
+    setSelection({ start: updated.caret, end: updated.caret });
+  }
 
   async function handleSend() {
     if (!text.trim() || sendLock.current) return;
@@ -22,8 +45,15 @@ export default function ChatScreen({ groupId }) {
     sendLock.current = true;
     setSending(true);
     try {
-      await sendMessage({ groupId, uid, userName: displayName, text: toSend });
+      await sendMessage({
+        groupId,
+        uid,
+        userName: displayName,
+        text: toSend,
+        mentionIds: mentionedMembers(mentions, members, uid),
+      });
       setText('');
+      setMentions([]);
     } catch {
       Alert.alert('Envoi impossible', 'Ton message est conservé. Tu peux réessayer.');
     } finally {
@@ -57,6 +87,30 @@ export default function ChatScreen({ groupId }) {
           );
         }}
       />
+      {suggestions.length > 0 && (
+        <FlatList
+          style={styles.suggestions}
+          keyboardShouldPersistTaps="always"
+          data={suggestions}
+          keyExtractor={({ id }) => id}
+          renderItem={({ item }) => (
+            <View style={styles.suggestion}>
+              <ProfileAvatar uid={item.id} size={32} />
+              <Button
+                variant="quiet"
+                align="start"
+                compact
+                onPress={() => chooseMention(item)}
+                label={
+                  members.some(({ id, name }) => id !== item.id && name === item.name)
+                    ? `${item.name} · ${item.id.slice(-4)}`
+                    : item.name
+                }
+              />
+            </View>
+          )}
+        />
+      )}
       <View style={styles.inputRow}>
         <TextInput
           accessibilityLabel="Message"
@@ -65,7 +119,16 @@ export default function ChatScreen({ groupId }) {
           placeholderTextColor={colors.muted}
           value={text}
           editable={!sending}
-          onChangeText={setText}
+          maxLength={2000}
+          selection={selection}
+          onSelectionChange={({ nativeEvent }) => {
+            setCaret(nativeEvent.selection.end);
+            if (selection?.end === nativeEvent.selection.end) setSelection(undefined);
+          }}
+          onChangeText={(next) => {
+            setMentions(reviseMentions(text, next, mentions));
+            setText(next);
+          }}
         />
         <Button
           label="Envoyer le message"
@@ -82,6 +145,8 @@ export default function ChatScreen({ groupId }) {
 }
 
 const styles = StyleSheet.create({
+  suggestions: { flexGrow: 0, maxHeight: 150, backgroundColor: colors.card },
+  suggestion: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md },
   container: { flex: 1, backgroundColor: colors.background },
   bubbleRow: { flexDirection: 'row' },
   bubbleRowMe: { justifyContent: 'flex-end' },

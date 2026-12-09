@@ -5,7 +5,7 @@ module.exports = {
         name: IS_DEV ? 'CoPeak (Dev)' : 'CoPeak',
         slug: 'challenge-app',
         scheme: 'challengeapp',
-        version: '1.4.0',
+        version: '1.5.0',
         icon: './assets/icon.png',
         orientation: 'portrait',
         splash: { backgroundColor: '#101827' },
@@ -26,7 +26,7 @@ module.exports = {
         },
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
-            versionCode: 6,
+            versionCode: 7,
             permissions: [
                 'ACCESS_FINE_LOCATION',
                 'ACCESS_COARSE_LOCATION',
@@ -36,6 +36,11 @@ module.exports = {
             ],
         },
         plugins: [
+            ['expo-image-picker', {
+                photosPermission: 'Choisis une photo pour ton profil CoPeak.',
+                cameraPermission: false,
+                microphonePermission: false,
+            }],
             ['expo-location', {
                 locationAlwaysAndWhenInUsePermission: "L'app mesure ton parcours quand tu démarres un suivi avec l'écran verrouillé.",
                 isIosBackgroundLocationEnabled: true,

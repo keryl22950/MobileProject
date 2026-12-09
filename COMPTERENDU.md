@@ -116,7 +116,7 @@ actuelle reste utilisable en attendant un canal de distribution iPhone.
 - [x] Afficher la première place ou les ex æquo sur le challenge lorsque sa période se termine et dans l’historique.
 - [x] Récompenser la première activité et les premiers paliers en course, vélo, natation et pompes. Le profil affiche aussi la série de jours consécutifs en cours à partir de l’historique.
 
-À ordonner selon les retours d’usage après stabilisation : notifications de deadline/activité/classement, rappels locaux, photo de preuve via Storage, challenges par équipes, widgets et publication Play Store. Migration TypeScript progressive à planifier séparément. Le dossier `dist/` est ignoré : aucun nettoyage destructif n’est nécessaire.
+Les échéances et résultats, les mentions et les invitations sont détaillés dans le lot 12. Les notifications générales d’activité, les rappels locaux, les photos de preuve, les challenges par équipes, les widgets et la publication Play Store restent à prioriser. La migration TypeScript est à planifier séparément.
 
 ### Lot 8 — Refonte de la navigation et de l’interface — 8 décembre 2026
 
@@ -199,6 +199,54 @@ Critère de fin du lot : navigation et composants cohérents sur tous les écran
 - [ ] Vérifier la lisibilité et la sélection d’un jour sur petit écran Android, surtout en vue annuelle.
 
 Variantes à revoir selon l’usage : ajouter d’autres activités ou une synthèse hebdomadaire pour la vue annuelle. Le lint, les 68 tests locaux, les 21 tests Auth/Firestore sur émulateur et l’export Android passent.
+
+### Lot 9 — Photos de profil et mentions dans le chat
+
+- [x] Choisir, remplacer et retirer sa photo depuis son profil, avec un avatar par défaut.
+- [x] Afficher la photo sur les profils, les listes d’amis et de membres, et dans la recherche. La photo suit l’UID et se met à jour quand le profil change.
+- [x] Compresser l’image et limiter chaque objet à un JPEG de 256 Kio. Les clients connectés peuvent la lire et seul le propriétaire peut créer ou retirer ses photos. Le client nettoie l’ancienne photo après changement.
+- [x] Sélectionner des membres avec `@` dans le chat. Les homonymes sont distingués et les anciens messages restent lisibles.
+- [x] Valider dans les règles Firestore que les mentions ont des UID distincts et appartiennent au groupe. L’envoi push est traité au lot 12.
+
+Choix retenu : sélection dans la photothèque avec recadrage. Ajouter une prise de photo directe reste possible.
+
+**Déploiement à préparer** : configurer le bucket Storage et déployer ses règles, ainsi que les règles Firestore, avant la recette. Les modules de sélection et de redimensionnement demandent un build natif 1.5.0. Les émulateurs Auth, Firestore et Storage valident la lecture par un autre compte, la protection des écritures et les mentions hors groupe.
+
+Recette prévue : changer puis retirer la photo avec deux comptes, vérifier les quatre surfaces d’affichage, mentionner un homonyme et vérifier la réception de la notification et l’ouverture de la discussion.
+
+### Lot 10 — Historique des résultats et cumuls du groupe
+
+L’historique existe déjà dans le menu du groupe. Il donne accès aux challenges d’une période terminée. Les cumuls sont actuellement accessibles depuis chaque événement.
+
+- [ ] Rendre l’historique visible depuis le groupe et le séparer en **Récurrents** et **Ponctuels**. Pour un récurrent, regrouper les périodes closes sous l’événement. Pour un ponctuel, afficher l’événement une fois l’échéance passée. Trier les résultats du plus récent au plus ancien et paginer les longues séries.
+- [ ] Donner à chaque période terminée une page de résultats en lecture seule avec dates, objectif, résultat atteint, statut de réussite et classement par challenge, y compris les ex æquo. Utiliser l’objectif propre à la période pour les événements dynamiques.
+- [ ] Définir les données de clôture à conserver, la prise en compte des activités synchronisées tardivement et le traitement des anciens événements de `groupements`. Indiquer lorsqu’un résultat historique est incomplet. Rendre une page de résultats accessible depuis la notification de fin du lot 12.
+- [ ] Déplacer « Stats cumulées » au niveau du groupe et présenter ce que le groupe a accompli sur l’ensemble de ses événements, avec des totaux séparés par activité et unité.
+- [ ] Définir le calcul de ces cumuls et tester le cas d’une séance attribuée à plusieurs challenges du même groupe. Compter la séance une seule fois dans le total collectif quand elle est identifiable. Documenter la règle de reprise des données historiques.
+
+Choix à revoir : deux onglets dans l’historique pour privilégier la lisibilité sur mobile, avec une présentation en deux colonnes envisageable sur écran large. L’accès aux cumuls pourrait être un onglet du groupe ou une action visible dans son en-tête.
+
+### Lot 11 — Paramètres de l’application et du compte
+
+- [ ] Ajouter un écran « Paramètres » accessible depuis le profil. Y regrouper les préférences de l’application, les autorisations, les notifications et les actions du compte. Réutiliser les parcours existants d’association d’un e-mail et de déconnexion.
+- [ ] Afficher l’état des autorisations utilisées par CoPeak, notamment notifications, localisation, Health Connect et sélection de photo selon la plateforme. Permettre de déclencher une demande quand elle est possible ou d’ouvrir les réglages système concernés.
+- [ ] Prévoir des réglages de notification par catégorie pour les échéances, les résultats, les mentions, les demandes d’amis et les invitations. Relier ces préférences au service d’envoi du lot 12.
+- [ ] Ajouter « Supprimer mon compte » avec confirmation explicite, vérification d’identité si nécessaire, et traitement des comptes anonymes comme des comptes liés. Définir le sort des groupes possédés, des messages et contributions partagés. Nettoyer les données personnelles, la photo, les invitations et les appareils enregistrés, avec reprise en cas d’échec partiel.
+
+Recette prévue : vérifier les différents états d’autorisation, la déconnexion et la reconnexion, puis tester la suppression sur un compte jetable qui possède un groupe.
+
+### Lot 12 — Notifications push et invitations
+
+- [ ] Mettre en place l’enregistrement des appareils, l’envoi côté serveur, les liens vers l’écran concerné et la gestion des appareils déconnectés ou devenus injoignables. Respecter les réglages du lot 11 et vérifier les notifications sur des builds signés Android et iOS.
+- [ ] Envoyer trois notifications aux membres concernés pour chaque événement ponctuel ou période récurrente : à **50 % du temps écoulé**, à **l’approche de la fin**, puis **à la fin lorsque les résultats sont consultables**. Recalculer les rappels si l’échéance change et empêcher les doublons en cas de nouvelle tentative d’envoi.
+- [ ] Envoyer la notification de mention du lot 9 et ouvrir le bon chat. Tester l’ouverture à froid, l’application déjà ouverte et le cas d’un destinataire qui a quitté le groupe.
+- [ ] Étudier le passage de l’ajout direct d’amis à une demande avec acceptation ou refus. Préserver les listes d’amis existantes et prévoir une notification à la réception de la demande.
+- [ ] Étendre le parcours d’invitation de groupe existant. Permettre d’inviter un ami depuis l’application, de retrouver l’invitation, de l’accepter ou de la refuser. Prévoir une notification à la réception et distinguer l’invitation de l’adhésion effective.
+- [ ] Définir où retrouver demandes, invitations et alertes dans l’application. Tester le parcours complet avec deux comptes, notamment les notifications désactivées et une invitation déjà traitée.
+
+Choix à revoir : pour le rappel final, comparer un seuil fixe, par exemple 24 heures, et un seuil proportionnel adapté aux événements courts. Pour les invitations, privilégier d’abord un espace « Notifications » accessible par une cloche ou un onglet dédié. Le chat entre amis constitue une autre voie et demande un chantier de messagerie privée.
+
+Dépendances à vérifier avant de définir le déploiement : stockage des photos, exécution des tâches serveur et plan Firebase, identifiants d’envoi push, et disponibilité d’un build iOS signé. L’historique du lot 10 doit fournir une page consultable pour que la notification de fin puisse ouvrir les bons résultats.
 
 ## Validation et limites
 
