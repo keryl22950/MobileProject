@@ -269,6 +269,8 @@ Tentative de déploiement du 9 décembre : les règles Firestore de `607c74e` so
 
 Le compteur s’affiche jusqu’à 99, puis indique `99+`. Le lecteur d’écran annonce le total exact. La synchronisation de la dernière consultation entre appareils reste une option. Les notes livrées avec l’app sont dans `src/data/releaseNotes.json`. Expo embarque l’entrée de la version courante dans le manifeste de mise à jour. Les annonces d’un nouvel APK peuvent fournir une liste de textes dans le champ `notes` de `appReleases`.
 
+Le lint, les 72 tests locaux, les 21 tests Firebase sur émulateur et l’export iOS passent. La mise à jour Android du commit `499de32` est publiée sur le canal preview pour le runtime 1.5.0. Le manifeste, les notes et le bundle téléchargé ont été vérifiés. Aucun téléphone n’était connecté pour la recette. [Mise à jour Expo](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/264286e6-1b56-4067-8015-e761ba08717e)
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026
