@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { connectStorageEmulator, getStorage } from 'firebase/storage';
+import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 import {
   connectAuthEmulator,
   initializeAuth,
@@ -41,6 +42,7 @@ const devConfig = useEmulators
 const app = initializeApp(development ? devConfig : productionConfig);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
+export const functions = getFunctions(app);
 
 // Sur React Native, il faut explicitement dire à Firebase Auth d'utiliser
 // AsyncStorage pour se souvenir de la session (sinon il essaie d'utiliser
@@ -53,6 +55,7 @@ if (useEmulators) {
   const host = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || (Platform.OS === 'android' ? '10.0.2.2' : '127.0.0.1');
   connectFirestoreEmulator(db, host, 8180);
   connectStorageEmulator(storage, host, 9199);
+  connectFunctionsEmulator(functions, host, 5001);
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
 }
 

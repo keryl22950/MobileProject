@@ -73,6 +73,11 @@ try {
   join.update(group(participant), { memberIds: arrayUnion(participant.uid) });
   join.set(member(participant), profile('participant'));
   await join.commit();
+  const preferences = (client, uid = client.uid) => doc(client.db, 'users', uid, 'settings', 'notifications');
+  await setDoc(preferences(owner), { mentions: false });
+  await denied(getDoc(preferences(participant, owner.uid)));
+  await denied(setDoc(preferences(participant, owner.uid), { results: false }));
+  await denied(setDoc(preferences(owner), { mentions: 'false' }));
   const message = (client, id) => doc(group(client), 'messages', id);
   const body = { userId: owner.uid, text: '@Alice', createdAt: serverTimestamp() };
   await setDoc(message(owner, 'mention-valid'), { ...body, mentionIds: [participant.uid] });

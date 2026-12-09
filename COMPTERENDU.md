@@ -228,10 +228,12 @@ Choix retenus : deux onglets dans l’historique et deux actions sur la page du 
 
 ### Lot 11 — Paramètres de l’application et du compte
 
-- [ ] Ajouter un écran « Paramètres » accessible depuis le profil. Y regrouper les préférences de l’application, les autorisations, les notifications et les actions du compte. Réutiliser les parcours existants d’association d’un e-mail et de déconnexion.
-- [ ] Afficher l’état des autorisations utilisées par CoPeak, notamment notifications, localisation, Health Connect et sélection de photo selon la plateforme. Permettre de déclencher une demande quand elle est possible ou d’ouvrir les réglages système concernés.
-- [ ] Prévoir des réglages de notification par catégorie pour les échéances, les résultats, les mentions, les demandes d’amis et les invitations. Relier ces préférences au service d’envoi du lot 12.
-- [ ] Ajouter « Supprimer mon compte » avec confirmation explicite, vérification d’identité si nécessaire, et traitement des comptes anonymes comme des comptes liés. Définir le sort des groupes possédés, des messages et contributions partagés. Nettoyer les données personnelles, la photo, les invitations et les appareils enregistrés, avec reprise en cas d’échec partiel.
+- [x] Accéder aux paramètres depuis le profil et retrouver l’association d’un e-mail et la déconnexion dans « Mon compte ».
+- [x] Consulter et gérer les accès à la localisation, à la photothèque et à Health Connect. L’autorisation des notifications sur l’appareil est intégrée au lot 12.
+- [x] Enregistrer des préférences privées par catégorie de notification. L’envoi les prend en compte au lot 12.
+- [x] Confirmer la suppression d’un compte anonyme ou lié, avec authentification récente pour un compte lié. Le traitement serveur reprend en cas d’échec, retire les données privées et la photo, transfère les groupes avec des membres restants et remplace le nom du compte dans les résultats et messages partagés. Les identifiants historiques des documents de classement sont conservés pour garder les résultats cohérents.
+
+**Déploiement à préparer** : les fonctions de suppression doivent être déployées avant la recette sur téléphone. Le test Auth/Firestore vérifie le transfert de propriété, la conservation du score et la suppression du profil et de son historique sur un compte jetable.
 
 Recette prévue : vérifier les différents états d’autorisation, la déconnexion et la reconnexion, puis tester la suppression sur un compte jetable qui possède un groupe.
 

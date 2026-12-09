@@ -666,6 +666,7 @@ test('Firebase sépare les émulateurs, le projet de développement et la produc
       },
       'firebase/firestore': { getFirestore: () => ({}), connectFirestoreEmulator: () => calls.push('firestore') },
       'firebase/storage': { getStorage: () => ({}), connectStorageEmulator: () => calls.push('storage') },
+      'firebase/functions': { getFunctions: () => ({}), connectFunctionsEmulator: () => calls.push('functions') },
       'firebase/auth': {
         initializeAuth: () => ({}),
         getReactNativePersistence: () => ({}),
@@ -686,6 +687,7 @@ test('Firebase sépare les émulateurs, le projet de développement et la produc
       'demo-challengeapp',
       'firestore',
       'storage',
+      'functions',
       'auth',
     ]);
   } finally {

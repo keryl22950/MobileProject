@@ -14,6 +14,8 @@ import ChallengeScreen from '../screens/ChallengeScreen';
 import LogActivityScreen from '../screens/LogActivityScreen';
 import QuickLogScreen from '../screens/QuickLogScreen';
 import AccountScreen from '../screens/AccountScreen';
+import SettingsScreen from '../screens/SettingsScreen';
+import DeleteAccountScreen from '../screens/DeleteAccountScreen';
 import FriendProfileScreen from '../screens/FriendProfileScreen';
 import ProfileDetailsScreen from '../screens/ProfileDetailsScreen';
 import ProfileHistoryScreen from '../screens/ProfileHistoryScreen';
@@ -55,6 +57,8 @@ export default function AppNavigator() {
         options={{ title: 'Enregistrement rapide', headerBackButtonMenuEnabled: false }}
       />
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Mon compte' }} />
+      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Paramètres' }} />
+      <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: 'Supprimer mon compte' }} />
       <Stack.Screen name="FriendProfile" component={FriendProfileScreen} options={{ title: 'Profil' }} />
       <Stack.Screen
         name="ProfileDetails"

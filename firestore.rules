@@ -182,6 +182,17 @@ service cloud.firestore {
                 allow read, write: if isSignedIn() && request.auth.uid == uid;
             }
 
+            match /settings/{settingId} {
+                allow get: if isSignedIn() && request.auth.uid == uid && settingId == 'notifications';
+                allow create, update: if isSignedIn() && request.auth.uid == uid && settingId == 'notifications'
+                    && request.resource.data.keys().hasOnly(['deadlines', 'results', 'mentions', 'friends', 'invitations'])
+                    && request.resource.data.get('deadlines', true) is bool
+                    && request.resource.data.get('results', true) is bool
+                    && request.resource.data.get('mentions', true) is bool
+                    && request.resource.data.get('friends', true) is bool
+                    && request.resource.data.get('invitations', true) is bool;
+            }
+
             match /groupInvitations/{groupId} {
                 function canSendInvitation() {
                     let invitation = request.resource.data;

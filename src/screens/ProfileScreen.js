@@ -41,11 +41,11 @@ export default function ProfileScreen({ navigation }) {
           </View>
         </View>
         <Button
-          label="Mon compte"
+          label="Paramètres"
           icon="settings-outline"
           variant="quiet"
           compact
-          onPress={() => navigation.navigate('Account')}
+          onPress={() => navigation.navigate('Settings')}
         />
       </View>
 
