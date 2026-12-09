@@ -1,0 +1,43 @@
+[
+  {
+    "version": "1.5.0",
+    "date": "2026-12-10",
+    "items": [
+      "Le nombre de nouveautés apparaît sur la cloche. Ouvre les notifications pour effacer le compteur.",
+      "Les paramètres sont accessibles à côté de la cloche et les notes de version depuis les paramètres et le bandeau de mise à jour.",
+      "L’historique des groupes présente les résultats des événements récurrents et ponctuels. Les cumuls sont accessibles depuis la page du groupe.",
+      "Les demandes d’amitié et les invitations de groupe se retrouvent dans les notifications. Le chat permet de mentionner un membre."
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-12-09",
+    "items": [
+      "La navigation et les boutons ont été revus. L’accueil montre les défis en cours et les dernières activités.",
+      "Les événements et le suivi d’activité sont plus faciles à consulter."
+    ]
+  },
+  {
+    "version": "1.3.3",
+    "date": "2026-12-05",
+    "items": [
+      "L’application s’appelle désormais CoPeak.",
+      "La progression d’un événement est représentée par un parcours sur une montagne, avec le temps restant affiché sur la carte."
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-12-05",
+    "items": [
+      "Les pas du jour sont accessibles dans l’application. Sur Android, Health Connect peut synchroniser les pas automatiquement avec ton accord."
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-12-05",
+    "items": [
+      "Le catalogue des activités est organisé par catégories.",
+      "Les séances compatibles peuvent être enregistrées automatiquement. Un récapitulatif indique à quels défis elles ont contribué."
+    ]
+  }
+]

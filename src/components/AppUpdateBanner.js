@@ -3,9 +3,10 @@ import { Alert, AppState, Linking, Platform, Pressable, Text, View } from 'react
 import * as Updates from 'expo-updates';
 import { newerNativeRelease, subscribeToAppRelease } from '../services/appReleases';
 import { colors, spacing } from '../theme';
+import { pendingReleaseNotes } from '../utils/releaseNotes';
 
-export default function AppUpdateBanner() {
-  const { isUpdateAvailable, isUpdatePending, isDownloading } = Updates.useUpdates();
+export default function AppUpdateBanner({ onViewNotes }) {
+  const { isUpdateAvailable, isUpdatePending, isDownloading, availableUpdate, downloadedUpdate } = Updates.useUpdates();
   const [release, setRelease] = useState(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -116,6 +117,21 @@ export default function AppUpdateBanner() {
                 ? 'Redémarrer et appliquer'
                 : 'Télécharger la mise à jour'}
         </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() =>
+          onViewNotes(
+            pendingReleaseNotes(
+              native,
+              isUpdatePending ? downloadedUpdate ?? availableUpdate : availableUpdate,
+              Updates.runtimeVersion
+            )
+          )
+        }
+        style={{ minHeight: 48, justifyContent: 'center' }}
+      >
+        <Text style={{ color: colors.primary, fontWeight: '700' }}>Voir les notes de version</Text>
       </Pressable>
     </View>
   );

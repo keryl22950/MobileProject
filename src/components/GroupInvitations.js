@@ -1,21 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Button from './Button';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import {
-  acceptGroupInvitation,
-  dismissGroupInvitation,
-  subscribeToGroupInvitations,
-} from '../services/groupInvitations';
+import { useNotificationInbox } from '../context/NotificationInboxContext';
+import { acceptGroupInvitation, dismissGroupInvitation } from '../services/groupInvitations';
 import { colors, spacing } from '../theme';
 
 export default function GroupInvitations({ navigation }) {
   const { uid, displayName } = useAuth();
-  const [invitations, setInvitations] = useState([]);
+  const { invitations } = useNotificationInbox();
   const [busy, setBusy] = useState(null);
   const lock = useRef(false);
-
-  useEffect(() => subscribeToGroupInvitations(uid, setInvitations), [uid]);
 
   async function respond(invitation, accept) {
     if (lock.current) return;

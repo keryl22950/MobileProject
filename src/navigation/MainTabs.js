@@ -10,18 +10,20 @@ import ProfileScreen from '../screens/ProfileScreen';
 import { colors, spacing } from '../theme';
 import { tabs } from './routes';
 import { useAuth } from '../context/AuthContext';
+import { useNotificationInbox } from '../context/NotificationInboxContext';
 import RecentActivitySummary from '../components/RecentActivitySummary';
 import Button from '../components/Button';
 
 const Tab = createBottomTabNavigator();
 const screens = { Home: HomeScreen, Groups: GroupsScreen, Friends: FriendsScreen, Profile: ProfileScreen };
 
-function AddActivity({ navigation }) {
+function AddActivity({ navigation, iconOnly }) {
   return (
     <Button
       label="Activité"
       accessibilityLabel="Enregistrer une activité"
       icon="add-outline"
+      iconOnly={iconOnly}
       compact
       variant="quiet"
       onPress={() => navigation.navigate('QuickLog')}
@@ -32,7 +34,8 @@ function AddActivity({ navigation }) {
 
 export default function MainTabs() {
   const { uid, displayName } = useAuth();
-  const { fontScale } = useWindowDimensions();
+  const { unreadCount } = useNotificationInbox();
+  const { fontScale, width } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   return (
     <>
@@ -45,14 +48,41 @@ export default function MainTabs() {
           headerTitleStyle: styles.title,
           headerRight: () => (
             <View style={styles.actions}>
-              {route.name !== 'Home' && <AddActivity navigation={navigation} />}
+              {route.name !== 'Home' && <AddActivity navigation={navigation} iconOnly={width < 360 || fontScale > 1.3} />}
+              <View>
+                <Button
+                  label="Notifications"
+                  accessibilityLabel={
+                    unreadCount
+                      ? `Notifications, ${unreadCount} ${unreadCount === 1 ? 'nouvelle notification' : 'nouvelles notifications'}`
+                      : 'Notifications'
+                  }
+                  icon="notifications-outline"
+                  iconOnly
+                  compact
+                  variant="quiet"
+                  onPress={() => navigation.navigate('Notifications')}
+                />
+                {unreadCount > 0 && (
+                  <View
+                    pointerEvents="none"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={styles.badge}
+                  >
+                    <Text allowFontScaling={false} style={styles.badgeText}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </Text>
+                  </View>
+                )}
+              </View>
               <Button
-                label="Notifications"
-                icon="notifications-outline"
+                label="Paramètres"
+                icon="settings-outline"
                 iconOnly
                 compact
                 variant="quiet"
-                onPress={() => navigation.navigate('Notifications')}
+                onPress={() => navigation.navigate('Settings')}
               />
             </View>
           ),
@@ -92,4 +122,17 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
   add: { marginRight: spacing.sm },
   actions: { flexDirection: 'row', alignItems: 'center' },
+  badge: {
+    position: 'absolute',
+    top: 3,
+    right: 2,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: spacing.xs,
+    borderRadius: 9,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: colors.background, fontWeight: '800', fontSize: 10, fontVariant: ['tabular-nums'] },
 });

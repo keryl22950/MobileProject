@@ -4,6 +4,7 @@ import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from './firebase';
 import { setHealthAutoSyncEnabled } from './healthAutoSync';
 import { setStepSyncEnabled } from './stepSync';
+import { notificationBadgeKey } from '../utils/notificationBadge';
 
 export async function requestAccountDeletion(password) {
   const user = auth.currentUser;
@@ -21,6 +22,7 @@ export async function requestAccountDeletion(password) {
       ...pending,
       `displayName:${auth.app.options.projectId}:${user.uid}`,
       `last-activity-summary:${uid}`,
+      notificationBadgeKey(user.uid),
     ]);
   };
   await Promise.allSettled([

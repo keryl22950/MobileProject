@@ -290,6 +290,32 @@ try {
   assert.equal(await joinByCode(), newGroupId);
   assert.equal(await joinByCode(), newGroupId);
   assert.match(firestoreHost, /^127\.0\.0\.1:\d+$/);
+  const alertUrl = `${firestore.origin}/v1/projects/${projectId}/databases/(default)/documents/users/${owner.uid}/notifications`;
+  for (const [id, timestampValue] of [
+    ['older-alert', '2026-12-09T12:00:00Z'],
+    ['newer-alert', '2026-12-10T12:00:00Z'],
+  ]) {
+    const response = await fetch(`${alertUrl}/${id}`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { title: { stringValue: id }, createdAt: { timestampValue } } }),
+    });
+    assert.ok(response.ok, await response.text());
+  }
+  const { subscribeToNewAlerts } = await loadService('notificationInbox.js', {
+    'firebase/firestore': firestoreSdk,
+    './firebase': { db: owner.db },
+  });
+  let stopAlerts;
+  try {
+    const alerts = await new Promise((resolve, reject) => {
+      stopAlerts = subscribeToNewAlerts(owner.uid, Date.parse('2026-12-10T00:00:00Z'), resolve, reject);
+    });
+    assert.deepEqual(alerts.map(({ title }) => title), ['newer-alert']);
+  } finally {
+    stopAlerts?.();
+  }
+
   const settingsUrl = `${firestore.origin}/v1/projects/${projectId}/databases/(default)/documents/appConfig/groupPrivacy`;
   const switchPrivacy = async (enabled) => {
     const response = await fetch(settingsUrl, {

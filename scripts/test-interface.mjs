@@ -6,6 +6,60 @@ import { loadService } from './load-service.mjs';
 
 const { linking, tabs } = await loadService('../navigation/routes.js', {});
 
+test('La cloche compte les nouvelles entrées une fois et garde la dernière consultation par compte', async () => {
+  const { inboxBadge, notificationBadgeKey, parseInboxSeen, updateInbox } = await loadService('../utils/notificationBadge.js', {});
+  const entry = (time, extra = {}) => ({ createdAt: { toMillis: () => time }, ...extra });
+  const inbox = {
+    alerts: [
+      entry(40, { category: 'results' }),
+      entry(37, { category: 'friends' }),
+      entry(32, { category: 'invitations' }),
+      entry(30, { category: 'mentions', readAt: true }),
+      {},
+    ],
+    requests: [entry(35)],
+    invitations: [entry(31)],
+  };
+  const empty = parseInboxSeen('copie illisible');
+  const first = { ...inbox, open: false, active: true, seen: empty };
+  assert.equal(inboxBadge(first, first.seen).count, 3);
+  const opened = updateInbox(first, { open: true });
+  assert.deepEqual(opened.seen, { alerts: 40, requests: 35, invitations: 31 });
+  assert.equal(inboxBadge(opened, opened.seen).count, 0);
+  assert.deepEqual(empty, { alerts: 0, requests: 0, invitations: 0 });
+
+  const restored = parseInboxSeen(JSON.stringify(opened.seen));
+  assert.equal(inboxBadge(inbox, restored).count, 0);
+  const invitations = [...opened.invitations, entry(31.5)];
+  const next = updateInbox(opened, { invitations });
+  assert.equal(inboxBadge(next, next.seen).count, 0);
+  const background = updateInbox(next, { active: false, invitations: [...invitations, entry(32)] });
+  const closed = updateInbox(background, { open: false, active: true });
+  assert.equal(inboxBadge(closed, closed.seen).count, 1);
+  assert.notEqual(notificationBadgeKey('alice'), notificationBadgeKey('bob'));
+});
+
+test('Le bandeau ouvre les notes de la version proposée et tolère les annonces sans notes', async () => {
+  const { pendingReleaseNotes } = await loadService('../utils/releaseNotes.js', {});
+  const update = {
+    manifest: {
+      runtimeVersion: '1.5.0',
+      extra: { expoClient: { extra: { releaseNotes: { version: '1.5.0', items: [' Le compteur ', null, ''] } } } },
+    },
+  };
+  assert.deepEqual(pendingReleaseNotes(null, update, '1.5.0'), {
+    version: '1.5.0',
+    items: ['Le compteur'],
+  });
+  assert.deepEqual(pendingReleaseNotes({ version: '1.6.0', notes: ['Nouvel accueil'] }, update, '1.5.0'), {
+    version: '1.6.0',
+    items: ['Nouvel accueil'],
+  });
+  assert.deepEqual(pendingReleaseNotes({ version: '1.6.0' }, update, '1.5.0'), { version: '1.6.0', items: [] });
+  update.manifest.runtimeVersion = '1.7.0';
+  assert.deepEqual(pendingReleaseNotes(null, update, '1.5.0'), { version: '1.7.0', items: [] });
+});
+
 test('Un lien de notification ouvre la bonne période ou la discussion du groupe', async () => {
   const { notificationDestination } = await loadService('../navigation/notificationDestination.js', {});
   assert.deepEqual(notificationDestination({ kind: 'mention', groupId: 'friends' }), {

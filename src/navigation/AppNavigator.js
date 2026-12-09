@@ -17,6 +17,7 @@ import AccountScreen from '../screens/AccountScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import DeleteAccountScreen from '../screens/DeleteAccountScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
+import ReleaseNotesScreen from '../screens/ReleaseNotesScreen';
 import InviteGroupFriendsScreen from '../screens/InviteGroupFriendsScreen';
 import FriendProfileScreen from '../screens/FriendProfileScreen';
 import ProfileDetailsScreen from '../screens/ProfileDetailsScreen';
@@ -60,6 +61,7 @@ export default function AppNavigator() {
       />
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Mon compte' }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Paramètres' }} />
+      <Stack.Screen name="ReleaseNotes" component={ReleaseNotesScreen} options={{ title: 'Notes de version' }} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: 'Supprimer mon compte' }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
       <Stack.Screen

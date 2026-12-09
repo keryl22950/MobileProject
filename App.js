@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { DarkTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { NotificationInboxProvider } from './src/context/NotificationInboxContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { linking } from './src/navigation/routes';
 import NamePromptScreen from './src/screens/NamePromptScreen';
@@ -54,7 +55,11 @@ function Gate({ navigationReady }) {
     );
   }
   if (!displayName) return <NamePromptScreen />;
-  return <AppNavigator key={uid} />;
+  return (
+    <NotificationInboxProvider key={uid} uid={uid}>
+      <AppNavigator />
+    </NotificationInboxProvider>
+  );
 }
 
 export default function App() {

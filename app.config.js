@@ -1,11 +1,13 @@
 const IS_DEV = process.env.APP_VARIANT === 'development';
+const version = '1.5.0';
+const releaseNotes = require('./src/data/releaseNotes.json').find((release) => release.version === version);
 
 module.exports = {
     expo: {
         name: IS_DEV ? 'CoPeak (Dev)' : 'CoPeak',
         slug: 'challenge-app',
         scheme: 'challengeapp',
-        version: '1.5.0',
+        version,
         icon: './assets/icon.png',
         orientation: 'portrait',
         splash: { backgroundColor: '#101827' },
@@ -63,6 +65,7 @@ module.exports = {
         ],
         extra: {
             appVariant: IS_DEV ? 'development' : 'production',
+            releaseNotes,
             eas: {
                 projectId: '1a478fc3-3c75-472c-81ab-c26e8c00265e',
             },

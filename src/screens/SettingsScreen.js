@@ -90,6 +90,13 @@ export default function SettingsScreen({ navigation }) {
 
   return (
     <FormScreen contentStyle={styles.content}>
+      <Button
+        label="Notes de version"
+        icon="document-text-outline"
+        variant="secondary"
+        align="start"
+        onPress={() => navigation.navigate('ReleaseNotes')}
+      />
       <Text style={styles.title} accessibilityRole="header">
         Autorisations
       </Text>

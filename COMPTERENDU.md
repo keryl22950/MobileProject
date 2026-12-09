@@ -259,6 +259,16 @@ Validation des lots 9 à 12 : lint, 70 tests locaux, 21 tests Firebase avec Auth
 
 Tentative de déploiement du 9 décembre : les règles Firestore de `607c74e` sont actives sur `mobileproject-c534a` et correspondent au fichier du dépôt. Firebase refuse les fonctions en l’absence du plan Blaze et demande de créer le bucket avant de publier les règles Storage. Un compte de facturation doit être associé au projet. L’app Android a été enregistrée dans Firebase, son fichier de configuration ajouté à EAS Preview et la clé FCM v1 dédiée associée à CoPeak dans Expo. L’API FCM a validé les droits d’envoi avec la même identité de service, sans délivrer de message.
 
+### Lot 13 — Indicateur de notifications, paramètres et notes de version
+
+- [x] Afficher un compteur rouge sur la cloche. Il cumule les alertes, demandes d’amitié et invitations, en comptant chaque demande ou invitation une seule fois.
+- [x] Effacer le compteur en ouvrant les notifications. Retenir la dernière consultation par compte sur l’appareil et faire réapparaître le compteur à la prochaine nouveauté.
+- [x] Placer les paramètres à droite de la cloche sur les quatre onglets principaux et retirer le bouton du profil.
+- [x] Afficher les notes de version depuis les paramètres et le bandeau de mise à jour. Consulter l’historique hors ligne et montrer les notes de la version proposée lorsque l’annonce les fournit.
+- [ ] Vérifier sur téléphone le compteur avec deux comptes, le retour arrière, la reprise après une mise en arrière-plan et les deux accès aux notes.
+
+Le compteur s’affiche jusqu’à 99, puis indique `99+`. Le lecteur d’écran annonce le total exact. La synchronisation de la dernière consultation entre appareils reste une option. Les notes livrées avec l’app sont dans `src/data/releaseNotes.json`. Expo embarque l’entrée de la version courante dans le manifeste de mise à jour. Les annonces d’un nouvel APK peuvent fournir une liste de textes dans le champ `notes` de `appReleases`.
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026

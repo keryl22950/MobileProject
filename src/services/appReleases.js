@@ -16,7 +16,11 @@ export function newerNativeRelease(release, installedVersion) {
   } catch {
     return null;
   }
-  return { version: release.version, installUrl: release.installUrl };
+  return {
+    version: release.version,
+    installUrl: release.installUrl,
+    ...(Array.isArray(release.notes) && { notes: release.notes }),
+  };
 }
 
 export function subscribeToAppRelease(channel, platform, callback) {

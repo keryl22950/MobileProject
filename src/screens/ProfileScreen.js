@@ -40,13 +40,6 @@ export default function ProfileScreen({ navigation }) {
             <Text style={styles.detail}>Jours de suite</Text>
           </View>
         </View>
-        <Button
-          label="Paramètres"
-          icon="settings-outline"
-          variant="quiet"
-          compact
-          onPress={() => navigation.navigate('Settings')}
-        />
       </View>
 
       <View style={styles.section}>

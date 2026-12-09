@@ -55,7 +55,7 @@ export default function HomeScreen({ navigation }) {
         icon="add-outline"
         style={{ marginBottom: spacing.sm }}
       />
-      <AppUpdateBanner />
+      <AppUpdateBanner onViewNotes={(upcoming) => navigation.navigate('ReleaseNotes', { upcoming })} />
       <PendingActivities uid={uid} />
 
       <View style={styles.section}>

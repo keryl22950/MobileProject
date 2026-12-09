@@ -1,23 +1,29 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import Button from '../components/Button';
 import FeedMore from '../components/FeedMore';
 import GroupInvitations from '../components/GroupInvitations';
 import ProfileAvatar from '../components/ProfileAvatar';
 import Screen from '../components/Screen';
 import { useAuth } from '../context/AuthContext';
+import { useNotificationInbox } from '../context/NotificationInboxContext';
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import { notificationDestination } from '../navigation/notificationDestination';
-import { acceptFriendRequest, dismissFriendRequest, subscribeToFriendRequests } from '../services/friendRequests';
+import { acceptFriendRequest, dismissFriendRequest } from '../services/friendRequests';
 import { markNotificationRead, notificationFeed } from '../services/notificationInbox';
 import { colors, spacing, surfaces, typography } from '../theme';
 
 export default function NotificationsScreen({ navigation }) {
   const { uid } = useAuth();
+  const { requests, requestsFailed, setInboxOpen } = useNotificationInbox();
   const feed = usePagedFeed(useMemo(() => notificationFeed(uid), [uid]));
-  const [requests, setRequests] = useState([]);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => subscribeToFriendRequests(uid, setRequests, () => setFailed(true)), [uid]);
+  useFocusEffect(
+    useCallback(() => {
+      setInboxOpen(true);
+      return () => setInboxOpen(false);
+    }, [setInboxOpen])
+  );
 
   async function respond(sender, accepted) {
     try {
@@ -37,12 +43,12 @@ export default function NotificationsScreen({ navigation }) {
         ListHeaderComponent={
           <View style={styles.header}>
             <GroupInvitations navigation={navigation} />
-            {(failed || requests.length > 0) && (
+            {(requestsFailed || requests.length > 0) && (
               <Text style={styles.title} accessibilityRole="header">
                 Demandes d’amis
               </Text>
             )}
-            {failed && <Text style={styles.detail}>Demandes indisponibles.</Text>}
+            {requestsFailed && <Text style={styles.detail}>Demandes indisponibles.</Text>}
             {requests.map((request) => (
               <View style={styles.card} key={request.id}>
                 <View style={styles.row}>
