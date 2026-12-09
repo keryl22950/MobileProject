@@ -11,7 +11,7 @@ import {
   limit,
   onSnapshot,
   serverTimestamp,
-  deleteDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { createPagedFeed, matchingPreview } from './pagedFeed';
@@ -43,7 +43,10 @@ export async function upsertUserProfile({ uid, displayName }) {
 }
 
 export async function removeFriend({ uid, friendUid }) {
-  await deleteDoc(doc(db, 'users', uid, 'friends', friendUid));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'users', uid, 'friends', friendUid));
+  batch.delete(doc(db, 'users', friendUid, 'friends', uid));
+  await batch.commit();
 }
 
 export async function searchUsersByName(prefix) {

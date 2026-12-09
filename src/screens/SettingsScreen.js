@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
 import { getMediaLibraryPermissionsAsync } from 'expo-image-picker';
 import Button from '../components/Button';
 import EditAvatar from '../components/EditAvatar';
 import FormScreen from '../components/FormScreen';
 import { useAuth } from '../context/AuthContext';
 import { getHealthConnectAccess } from '../services/healthConnect';
+import { pushAllowed, requestPushPermission } from '../services/pushDevices';
 import {
   notificationCategories,
   saveNotificationPreference,
@@ -39,6 +41,7 @@ export default function SettingsScreen({ navigation }) {
           Location.getBackgroundPermissionsAsync(),
           Platform.OS === 'ios' ? getMediaLibraryPermissionsAsync() : Promise.resolve(null),
           Platform.OS === 'android' ? getHealthConnectAccess() : Promise.resolve(null),
+          Notifications.getPermissionsAsync(),
         ];
         const result = await Promise.allSettled(operations);
         if (active) setSettings(result.map((entry) => (entry.status === 'fulfilled' ? entry.value : null)));
@@ -68,6 +71,20 @@ export default function SettingsScreen({ navigation }) {
       setSettings((current) => current.map((value, index) => (index === Number(background) ? result : value)));
     } catch (error) {
       Alert.alert('Autorisation indisponible', error.message);
+    }
+  }
+
+  async function enablePush() {
+    try {
+      const current = settings?.[4];
+      if (current && (pushAllowed(current) || !current.canAskAgain)) {
+        await Linking.openSettings();
+      } else {
+        const next = await requestPushPermission(uid);
+        setSettings((previous) => [...(previous ?? []).slice(0, 4), next]);
+      }
+    } catch {
+      Alert.alert('Notifications indisponibles', 'L’enregistrement de cet appareil a échoué. Vérifie ta connexion.');
     }
   }
 
@@ -119,6 +136,16 @@ export default function SettingsScreen({ navigation }) {
         Notifications
       </Text>
       <View style={styles.card}>
+        <Button
+          label={
+            settings?.[4] && pushAllowed(settings[4])
+              ? 'Notifications push autorisées'
+              : 'Autoriser les notifications push'
+          }
+          icon="notifications-outline"
+          variant="secondary"
+          onPress={enablePush}
+        />
         {preferencesError && <Text style={styles.detail}>Préférences indisponibles.</Text>}
         {Object.entries(notificationCategories).map(([category, label]) => (
           <View style={styles.row} key={category}>

@@ -55,18 +55,25 @@ function EventCard({ groupId, event, onPress, onMenu }) {
 }
 
 export default function GroupScreen({ navigation, route }) {
-  return <GroupContent key={route.params.groupId} groupId={route.params.groupId} navigation={navigation} />;
+  return (
+    <GroupContent
+      key={route.params.groupId}
+      groupId={route.params.groupId}
+      navigation={navigation}
+      openChat={route.params.section === 'chat'}
+    />
+  );
 }
 
-function GroupContent({ groupId, navigation }) {
+function GroupContent({ groupId, navigation, openChat }) {
   const { uid } = useAuth();
   const [group, setGroup] = useState(null);
   const [members, setMembers] = useState([]);
   const [events, setEvents] = useState(null);
   const [error, setError] = useState({});
   const [menu, setMenu] = useState(null);
-  const [section, setSection] = useState(0);
-  const [chatOpened, setChatOpened] = useState(false);
+  const [section, setSection] = useState(openChat ? 1 : 0);
+  const [chatOpened, setChatOpened] = useState(openChat);
   const [attempt, setAttempt] = useState(0);
   const leaving = useRef(false);
 
@@ -175,7 +182,7 @@ function GroupContent({ groupId, navigation }) {
             </Text>
             <Text style={styles.hint}>{group.memberIds?.length ?? members.length} membre(s)</Text>
           </View>
-          <Button label="Inviter" onPress={handleShare} variant="quiet" compact />
+          <Button label="Inviter" onPress={() => setMenu('invite')} variant="quiet" compact />
           <Button
             label="Options du groupe"
             iconOnly
@@ -272,37 +279,46 @@ function GroupContent({ groupId, navigation }) {
         ))}
       {menu && (
         <ActionMenu
-          title={menu === 'group' ? group.name : menu.name}
+          title={menu === 'invite' ? 'Inviter' : menu === 'group' ? group.name : menu.name}
           onClose={() => setMenu(null)}
           actions={
-            menu === 'group'
+            menu === 'invite'
               ? [
-                  ...(isAdmin
-                    ? [
-                        {
-                          label: 'Modifier le groupe',
-                          icon: 'create-outline',
-                          onPress: () => navigation.navigate('CreateGroup', { groupId }),
-                        },
-                      ]
-                    : []),
-                  { label: 'Quitter le groupe', icon: 'exit-outline', destructive: true, onPress: handleLeave },
+                  {
+                    label: 'Inviter des amis',
+                    icon: 'person-add-outline',
+                    onPress: () => navigation.navigate('InviteGroupFriends', { groupId }),
+                  },
+                  { label: 'Partager le lien', icon: 'share-outline', onPress: handleShare },
                 ]
-              : isAdmin
+              : menu === 'group'
                 ? [
-                    {
-                      label: 'Modifier l’événement',
-                      icon: 'create-outline',
-                      onPress: () => navigation.navigate('CreateEvent', { groupId, eventId: menu.id }),
-                    },
-                    {
-                      label: 'Supprimer l’événement',
-                      icon: 'trash-outline',
-                      destructive: true,
-                      onPress: () => handleDelete(menu),
-                    },
+                    ...(isAdmin
+                      ? [
+                          {
+                            label: 'Modifier le groupe',
+                            icon: 'create-outline',
+                            onPress: () => navigation.navigate('CreateGroup', { groupId }),
+                          },
+                        ]
+                      : []),
+                    { label: 'Quitter le groupe', icon: 'exit-outline', destructive: true, onPress: handleLeave },
                   ]
-                : []
+                : isAdmin
+                  ? [
+                      {
+                        label: 'Modifier l’événement',
+                        icon: 'create-outline',
+                        onPress: () => navigation.navigate('CreateEvent', { groupId, eventId: menu.id }),
+                      },
+                      {
+                        label: 'Supprimer l’événement',
+                        icon: 'trash-outline',
+                        destructive: true,
+                        onPress: () => handleDelete(menu),
+                      },
+                    ]
+                  : []
           }
         />
       )}

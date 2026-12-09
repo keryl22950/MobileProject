@@ -6,6 +6,25 @@ import { loadService } from './load-service.mjs';
 
 const { linking, tabs } = await loadService('../navigation/routes.js', {});
 
+test('Un lien de notification ouvre la bonne période ou la discussion du groupe', async () => {
+  const { notificationDestination } = await loadService('../navigation/notificationDestination.js', {});
+  assert.deepEqual(notificationDestination({ kind: 'mention', groupId: 'friends' }), {
+    name: 'Group',
+    params: { groupId: 'friends', section: 'chat' },
+  });
+  assert.deepEqual(
+    notificationDestination({ kind: 'result', groupId: 'friends', eventId: 'legacy:race', periodKey: 'P12' }),
+    {
+      name: 'EventHistory',
+      params: { groupId: 'friends', eventId: 'legacy:race', periodKey: 'P12' },
+    }
+  );
+  assert.equal(
+    notificationDestination({ kind: 'result', groupId: 'friends', eventId: 'race', periodKey: 'P/12' }),
+    null
+  );
+});
+
 test('Un lien d’invitation ouvre le formulaire prérempli et garde un écran de retour', () => {
   const state = getStateFromPath('join/AB2CD3EF4G', linking.config);
   assert.equal(state.index, 1);

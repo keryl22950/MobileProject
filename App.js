@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, ActivityIndicator, Pressable, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { linking } from './src/navigation/routes';
 import NamePromptScreen from './src/screens/NamePromptScreen';
 import { colors, spacing } from './src/theme';
+import { usePushNotifications } from './src/hooks/usePushNotifications';
+
+const navigation = createNavigationContainerRef();
 
 const navigationTheme = {
   ...DarkTheme,
@@ -22,8 +25,9 @@ const navigationTheme = {
   },
 };
 
-function Gate() {
+function Gate({ navigationReady }) {
   const { ready, displayName, uid, profileError, retryProfile } = useAuth();
+  usePushNotifications(navigationReady && ready && displayName ? uid : null, navigation);
   if (!ready) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
@@ -54,12 +58,18 @@ function Gate() {
 }
 
 export default function App() {
+  const [navigationReady, setNavigationReady] = useState(false);
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <NavigationContainer linking={linking} theme={navigationTheme}>
+        <NavigationContainer
+          ref={navigation}
+          onReady={() => setNavigationReady(true)}
+          linking={linking}
+          theme={navigationTheme}
+        >
           <StatusBar style="light" />
-          <Gate />
+          <Gate navigationReady={navigationReady} />
         </NavigationContainer>
       </AuthProvider>
     </SafeAreaProvider>

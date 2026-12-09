@@ -4,13 +4,15 @@ import Button from '../components/Button';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { colors, spacing, typography } from '../theme';
 import { useAuth } from '../context/AuthContext';
-import { searchUsersByName, addFriend, removeFriend, subscribeToFriends } from '../services/users';
+import { searchUsersByName, removeFriend, subscribeToFriends } from '../services/users';
+import { sendFriendRequest } from '../services/friendRequests';
 
 export default function FriendsScreen({ navigation }) {
-  const { uid } = useAuth();
+  const { uid, displayName } = useAuth();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [friends, setFriends] = useState([]);
+  const [sent, setSent] = useState([]);
 
   useEffect(() => {
     const unsubscribe = subscribeToFriends(uid, setFriends);
@@ -32,7 +34,8 @@ export default function FriendsScreen({ navigation }) {
 
   async function handleAdd(friendUid) {
     try {
-      await addFriend({ uid, friendUid });
+      await sendFriendRequest({ uid, friendUid, displayName });
+      setSent((previous) => [...previous, friendUid]);
     } catch (err) {
       Alert.alert('Erreur', err.message);
     }
@@ -41,7 +44,7 @@ export default function FriendsScreen({ navigation }) {
   function handleRemove(friend) {
     Alert.alert(
       `Retirer ${friend.displayName} ?`,
-      "Il ne sera plus dans ta liste d'amis. Tu pourras le rajouter plus tard.",
+      'Le lien sera retiré de vos listes d’amis. Tu pourras envoyer une nouvelle demande.',
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -86,9 +89,11 @@ export default function FriendsScreen({ navigation }) {
               <Text style={styles.name}>{item.displayName}</Text>
               {friendIds.includes(item.id) ? (
                 <Text style={styles.already}>Déjà ami</Text>
+              ) : sent.includes(item.id) ? (
+                <Text style={styles.already}>Demande envoyée</Text>
               ) : (
                 <Button
-                  label="Ajouter"
+                  label="Ajouter en ami"
                   onPress={() => handleAdd(item.id)}
                   icon="add-outline"
                   variant="secondary"

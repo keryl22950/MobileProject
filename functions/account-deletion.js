@@ -110,6 +110,11 @@ async function processAccountDeletion({ db, auth, bucket, uid }) {
   };
   await ifAuthExists(() => auth.updateUser(uid, { disabled: true }));
   await ifAuthExists(() => auth.revokeRefreshTokens(uid));
+  for await (const device of db.collection('pushDevices').where('uid', '==', uid).stream()) {
+    await device.ref.delete({ lastUpdateTime: device.updateTime }).catch((error) => {
+      if (error.code !== 9 && error.code !== 5) throw error;
+    });
+  }
   await detachMemberships(db, uid);
   await removeSharedReferences(db, uid, data.actor);
   if (bucket) {

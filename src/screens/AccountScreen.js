@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput } from 'react-native';
 import { auth } from '../services/firebase';
+import { unregisterPushDevice } from '../services/pushDevices';
 import {
   accountErrorMessage,
   linkAnonymousAccount,
@@ -55,7 +56,14 @@ export default function AccountScreen({ recover = false, onCancel }) {
             onPress={() =>
               Alert.alert('Se déconnecter ?', 'Tu pourras te reconnecter avec ton adresse e-mail.', [
                 { text: 'Annuler', style: 'cancel' },
-                { text: 'Se déconnecter', onPress: () => run(signOutOfAccount) },
+                {
+                  text: 'Se déconnecter',
+                  onPress: () =>
+                    run(async () => {
+                      await unregisterPushDevice(auth.currentUser?.uid).catch(() => {});
+                      await signOutOfAccount();
+                    }),
+                },
               ])
             }
             disabled={busy}

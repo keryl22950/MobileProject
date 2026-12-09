@@ -4,8 +4,17 @@ const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
 const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { cleanDeletedDocument } = require('./cleanup');
 const { deletionAuthStatus, queueAccountDeletion, processAccountDeletion } = require('./account-deletion');
+const {
+  queueMentions,
+  queueFriendRequest,
+  queueGroupInvitation,
+  queueEventReminders,
+  deliverNotification,
+  checkPushReceipts,
+} = require('./notifications');
 
 initializeApp();
 
@@ -44,3 +53,26 @@ exports.deleteAccountData = onDocumentCreated(
     });
   }
 );
+
+exports.notifyGroupMention = onDocumentCreated(
+  { document: 'groups/{groupId}/messages/{messageId}', retry: true },
+  ({ params, data }) => queueMentions(getFirestore(), params, data?.data())
+);
+exports.notifyFriendRequest = onDocumentCreated(
+  { document: 'users/{uid}/friendRequests/{senderId}', retry: true },
+  ({ params, data }) => queueFriendRequest(getFirestore(), params, data?.data())
+);
+exports.notifyGroupInvitation = onDocumentCreated(
+  { document: 'users/{uid}/groupInvitations/{groupId}', retry: true },
+  ({ params, data }) => queueGroupInvitation(getFirestore(), params, data?.data())
+);
+exports.sendNotification = onDocumentCreated(
+  { document: 'users/{uid}/notifications/{noticeId}', retry: true },
+  ({ params, data }) => {
+    if (process.env.FUNCTIONS_EMULATOR !== 'true') return deliverNotification(getFirestore(), data, params.uid);
+  }
+);
+exports.scheduleEventReminders = onSchedule('every 5 minutes', () => queueEventReminders(getFirestore()));
+exports.pollPushReceipts = onSchedule('every 15 minutes', () => {
+  if (process.env.FUNCTIONS_EMULATOR !== 'true') return checkPushReceipts(getFirestore());
+});

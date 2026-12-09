@@ -155,6 +155,25 @@ retire l’annonce. Il faut diffuser ce code aux anciens runtimes **avant** de c
 
 ## Vérifications
 
+Pour tester les profils et le serveur sans toucher au projet utilisé par les testeurs,
+démarre aussi les émulateurs Storage et Functions quand tu en as besoin. Storage
+écoute sur le port 9199 et Functions sur le port 5001. Pour un projet de développement
+distinct, `EXPO_PUBLIC_FIREBASE_DEV_STORAGE_BUCKET` permet d’indiquer son bucket.
+
+```bash
+npm ci --prefix functions
+firebase emulators:exec --only firestore,auth,storage --project demo-challengeapp "npm run test:emulators && node --test functions/test-accounts.cjs functions/test-notifications.cjs"
+```
+
+Le build 1.5.0 ajoute les modules natifs de photo et de notification. Pour l’activer
+sur un appareil de test, configurer le bucket Storage et déployer les règles Firestore
+et Storage ainsi que les fonctions sur le projet visé. Vérifier la facturation
+avant d’activer les services serveur. Pour Android, fournir le fichier
+`google-services.json` de l’app via la variable de type fichier
+`GOOGLE_SERVICES_JSON` dans l’environnement de build EAS, puis configurer FCM v1
+dans les identifiants Expo. Pour iOS, configurer APNs et signer le build.
+Autoriser ensuite les notifications dans **Profil → Paramètres**.
+
 ```bash
 npm run lint      # ESLint
 npm test          # Régressions des services (Node.js 18+ ; modules VM expérimentaux)

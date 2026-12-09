@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -43,7 +43,19 @@ export default function MainTabs() {
           headerStyle: styles.header,
           headerTintColor: colors.text,
           headerTitleStyle: styles.title,
-          headerRight: route.name === 'Home' ? undefined : () => <AddActivity navigation={navigation} />,
+          headerRight: () => (
+            <View style={styles.actions}>
+              {route.name !== 'Home' && <AddActivity navigation={navigation} />}
+              <Button
+                label="Notifications"
+                icon="notifications-outline"
+                iconOnly
+                compact
+                variant="quiet"
+                onPress={() => navigation.navigate('Notifications')}
+              />
+            </View>
+          ),
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.muted,
           tabBarActiveBackgroundColor: colors.card,
@@ -79,4 +91,5 @@ const styles = StyleSheet.create({
   item: { borderRadius: 12, marginHorizontal: 2 },
   label: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
   add: { marginRight: spacing.sm },
+  actions: { flexDirection: 'row', alignItems: 'center' },
 });

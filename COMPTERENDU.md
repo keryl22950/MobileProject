@@ -239,16 +239,19 @@ Recette prévue : vérifier les différents états d’autorisation, la déconne
 
 ### Lot 12 — Notifications push et invitations
 
-- [ ] Mettre en place l’enregistrement des appareils, l’envoi côté serveur, les liens vers l’écran concerné et la gestion des appareils déconnectés ou devenus injoignables. Respecter les réglages du lot 11 et vérifier les notifications sur des builds signés Android et iOS.
-- [ ] Envoyer trois notifications aux membres concernés pour chaque événement ponctuel ou période récurrente : à **50 % du temps écoulé**, à **l’approche de la fin**, puis **à la fin lorsque les résultats sont consultables**. Recalculer les rappels si l’échéance change et empêcher les doublons en cas de nouvelle tentative d’envoi.
-- [ ] Envoyer la notification de mention du lot 9 et ouvrir le bon chat. Tester l’ouverture à froid, l’application déjà ouverte et le cas d’un destinataire qui a quitté le groupe.
-- [ ] Étudier le passage de l’ajout direct d’amis à une demande avec acceptation ou refus. Préserver les listes d’amis existantes et prévoir une notification à la réception de la demande.
-- [ ] Étendre le parcours d’invitation de groupe existant. Permettre d’inviter un ami depuis l’application, de retrouver l’invitation, de l’accepter ou de la refuser. Prévoir une notification à la réception et distinguer l’invitation de l’adhésion effective.
-- [ ] Définir où retrouver demandes, invitations et alertes dans l’application. Tester le parcours complet avec deux comptes, notamment les notifications désactivées et une invitation déjà traitée.
+- [x] Enregistrer les appareils qui autorisent les notifications, vérifier les préférences avant l’envoi et retirer les appareils signalés injoignables par Expo. Les alertes restent consultables dans la boîte de notifications.
+- [x] Calculer les rappels à **50 % du temps écoulé**, **avant la fin**, puis **à la clôture**, pour un événement ponctuel ou chaque période récurrente. La tâche serveur vérifie les échéances toutes les cinq minutes et ouvre les bons résultats. Les alertes sont dédupliquées par période et étape. Une réponse push ambiguë n’est pas rejouée pour éviter un doublon.
+- [x] Notifier les membres mentionnés et ouvrir la discussion du groupe. L’envoi revérifie l’appartenance au groupe.
+- [x] Présenter une demande d’amitié que le destinataire peut accepter ou refuser. L’acceptation crée les deux liens et conserve les listes historiques. Une demande reçue peut déclencher une notification.
+- [x] Inviter un ami depuis le groupe ou depuis son profil, puis accepter ou ignorer l’invitation dans la boîte de notifications. Une invitation reçue peut déclencher une notification.
+- [x] Ajouter une cloche dans la navigation principale pour retrouver demandes, invitations et alertes.
+- [ ] Sur des builds signés Android et iOS, vérifier l’autorisation réelle, un push de chaque catégorie et le bon écran à froid et à chaud. Tester à deux comptes, notamment les préférences désactivées, une invitation déjà traitée et un membre qui a quitté le groupe.
 
-Choix à revoir : pour le rappel final, comparer un seuil fixe, par exemple 24 heures, et un seuil proportionnel adapté aux événements courts. Pour les invitations, privilégier d’abord un espace « Notifications » accessible par une cloche ou un onglet dédié. Le chat entre amis constitue une autre voie et demande un chantier de messagerie privée.
+Choix retenus : le dernier rappel part dans les 15 % de temps restant, avec un plafond de 24 heures. Les rappels échus ont une fenêtre de rattrapage de 15 minutes. Sur des périodes très courtes, la tâche peut ne voir que la dernière étape encore utile. Alternatives : seuil fixe, fréquence de planification plus fine ou délai réglable par événement. La cloche a été retenue pour les invitations. Un onglet permanent ou une messagerie entre amis restent des options.
 
-Dépendances à vérifier avant de définir le déploiement : stockage des photos, exécution des tâches serveur et plan Firebase, identifiants d’envoi push, et disponibilité d’un build iOS signé. L’historique du lot 10 doit fournir une page consultable pour que la notification de fin puisse ouvrir les bons résultats.
+**Déploiement bloqué sur la facturation** : le 9 décembre 2026, le projet Firebase `mobileproject-c534a` avait la facturation désactivée. Choisir le plan adapté avant d’activer Storage et de déployer les fonctions et la planification. Pour le push Android, fournir le fichier Firebase Android via `GOOGLE_SERVICES_JSON` et les identifiants FCM v1 dans EAS. Pour iOS, configurer APNs et disposer d’un build signé. Publier les règles avant le build 1.5.0. Les émulateurs et le transport Expo simulé ont vérifié l’envoi, les préférences, la déduplication et le traitement des reçus.
+
+Validation des lots 9 à 12 : lint, 70 tests locaux, 21 tests Firebase avec Auth, Firestore et Storage, 4 tests serveur et exports Android et iOS.
 
 ## Validation et limites
 

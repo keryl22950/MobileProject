@@ -27,6 +27,7 @@ module.exports = {
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
             versionCode: 7,
+            ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
             permissions: [
                 'ACCESS_FINE_LOCATION',
                 'ACCESS_COARSE_LOCATION',
@@ -36,6 +37,7 @@ module.exports = {
             ],
         },
         plugins: [
+            ['expo-notifications', { defaultChannel: 'copeak' }],
             ['expo-image-picker', {
                 photosPermission: 'Choisis une photo pour ton profil CoPeak.',
                 cameraPermission: false,

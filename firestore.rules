@@ -170,6 +170,15 @@ service cloud.firestore {
             allow list, write: if false;
         }
 
+        match /pushDevices/{token} {
+            allow create, update: if isSignedIn()
+                && token.matches('^(Expo|Exponent)PushToken\\[[A-Za-z0-9_-]+\\]$')
+                && request.resource.data.keys().hasOnly(['uid', 'updatedAt'])
+                && request.resource.data.uid == request.auth.uid
+                && request.resource.data.updatedAt == request.time;
+            allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+        }
+
         match /users/{uid} {
             allow read: if isSignedIn();
             allow create, update: if isSignedIn() && request.auth.uid == uid
@@ -179,7 +188,31 @@ service cloud.firestore {
             allow delete: if false;
 
             match /friends/{friendId} {
-                allow read, write: if isSignedIn() && request.auth.uid == uid;
+                function consumesRequest() {
+                    let requestPath = /databases/$(database)/documents/users/$(request.auth.uid)/friendRequests/$(uid);
+                    return request.auth.uid == friendId && exists(requestPath) && !existsAfter(requestPath)
+                        && request.resource.data.keys().hasOnly(['addedAt']) && request.resource.data.addedAt == request.time;
+                }
+                allow read: if isSignedIn() && request.auth.uid == uid;
+                allow create, update: if isSignedIn() && (request.auth.uid == uid || consumesRequest());
+                allow delete: if isSignedIn() && (request.auth.uid == uid || request.auth.uid == friendId);
+            }
+
+            match /friendRequests/{senderId} {
+                allow get, delete: if isSignedIn() && (request.auth.uid == uid || request.auth.uid == senderId);
+                allow list: if isSignedIn() && request.auth.uid == uid;
+                allow create: if isSignedIn() && senderId == request.auth.uid && senderId != uid
+                    && exists(/databases/$(database)/documents/users/$(uid))
+                    && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'createdAt'])
+                    && request.resource.data.senderId == senderId && request.resource.data.createdAt == request.time
+                    && request.resource.data.senderName == get(/databases/$(database)/documents/users/$(senderId)).data.displayName;
+            }
+
+            match /notifications/{notificationId} {
+                allow read: if isSignedIn() && request.auth.uid == uid;
+                allow update: if isSignedIn() && request.auth.uid == uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+                    && request.resource.data.readAt == request.time;
             }
 
             match /settings/{settingId} {

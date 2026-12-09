@@ -10,7 +10,6 @@ import { usePagedFeed } from '../hooks/usePagedFeed';
 import { getRecentNonStepActivities } from '../services/users';
 import { colors, spacing, surfaces, typography } from '../theme';
 import AppUpdateBanner from '../components/AppUpdateBanner';
-import GroupInvitations from '../components/GroupInvitations';
 import PendingActivities from '../components/PendingActivities';
 import Button from '../components/Button';
 import ActivityRow from '../components/ActivityRow';
@@ -57,7 +56,6 @@ export default function HomeScreen({ navigation }) {
         style={{ marginBottom: spacing.sm }}
       />
       <AppUpdateBanner />
-      <GroupInvitations navigation={navigation} />
       <PendingActivities uid={uid} />
 
       <View style={styles.section}>

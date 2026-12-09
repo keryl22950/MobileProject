@@ -78,6 +78,30 @@ try {
   await denied(getDoc(preferences(participant, owner.uid)));
   await denied(setDoc(preferences(participant, owner.uid), { results: false }));
   await denied(setDoc(preferences(owner), { mentions: 'false' }));
+  const pushDevice = (client) => doc(client.db, 'pushDevices', 'ExponentPushToken[test_0123]');
+  await setDoc(pushDevice(owner), { uid: owner.uid, updatedAt: serverTimestamp() });
+  await denied(getDoc(pushDevice(outsider)));
+  await denied(deleteDoc(pushDevice(outsider)));
+  await denied(setDoc(pushDevice(outsider), { uid: owner.uid, updatedAt: serverTimestamp() }));
+  await deleteDoc(pushDevice(owner));
+
+  await setDoc(doc(owner.db, 'users', owner.uid), { displayName: 'Hôte' });
+  await setDoc(doc(participant.db, 'users', participant.uid), { displayName: 'Ami' });
+  const friendRequests = (db) =>
+    loadService('friendRequests.js', {
+      'firebase/firestore': firestoreSdk,
+      './firebase': { db },
+    });
+  const senderApi = await friendRequests(owner.db);
+  const recipientApi = await friendRequests(participant.db);
+  await denied(setDoc(doc(owner.db, 'users', participant.uid, 'friends', owner.uid), { addedAt: serverTimestamp() }));
+  const request = { uid: owner.uid, friendUid: participant.uid, displayName: 'Hôte' };
+  assert.equal(await senderApi.sendFriendRequest(request), true);
+  assert.equal(await senderApi.sendFriendRequest(request), false);
+  assert.equal(await recipientApi.acceptFriendRequest(participant.uid, owner.uid), true);
+  assert.equal(await recipientApi.acceptFriendRequest(participant.uid, owner.uid), false);
+  assert.ok((await getDoc(doc(owner.db, 'users', owner.uid, 'friends', participant.uid))).exists());
+  assert.ok((await getDoc(doc(participant.db, 'users', participant.uid, 'friends', owner.uid))).exists());
   const message = (client, id) => doc(group(client), 'messages', id);
   const body = { userId: owner.uid, text: '@Alice', createdAt: serverTimestamp() };
   await setDoc(message(owner, 'mention-valid'), { ...body, mentionIds: [participant.uid] });
