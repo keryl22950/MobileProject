@@ -210,7 +210,7 @@ Variantes à revoir selon l’usage : ajouter d’autres activités ou une synth
 
 Choix retenu : sélection dans la photothèque avec recadrage. Ajouter une prise de photo directe reste possible.
 
-**Déploiement à préparer** : configurer le bucket Storage et déployer ses règles, ainsi que les règles Firestore, avant la recette. Les modules de sélection et de redimensionnement demandent un build natif 1.5.0. Les émulateurs Auth, Firestore et Storage valident la lecture par un autre compte, la protection des écritures et les mentions hors groupe.
+**Déploiement des photos en attente**. Les règles Firestore sont actives. Firebase demande de créer le bucket Storage avant de publier ses règles. Les modules de sélection et de redimensionnement demandent le build natif 1.5.0. Les émulateurs Auth, Firestore et Storage valident la lecture par un autre compte, la protection des écritures et les mentions hors groupe.
 
 Recette prévue : changer puis retirer la photo avec deux comptes, vérifier les quatre surfaces d’affichage, mentionner un homonyme et vérifier la réception de la notification et l’ouverture de la discussion.
 
@@ -233,7 +233,7 @@ Choix retenus : deux onglets dans l’historique et deux actions sur la page du 
 - [x] Enregistrer des préférences privées par catégorie de notification. L’envoi les prend en compte au lot 12.
 - [x] Confirmer la suppression d’un compte anonyme ou lié, avec authentification récente pour un compte lié. Le traitement serveur reprend en cas d’échec, retire les données privées et la photo, transfère les groupes avec des membres restants et remplace le nom du compte dans les résultats et messages partagés. Les identifiants historiques des documents de classement sont conservés pour garder les résultats cohérents.
 
-**Déploiement à préparer** : les fonctions de suppression doivent être déployées avant la recette sur téléphone. Le test Auth/Firestore vérifie le transfert de propriété, la conservation du score et la suppression du profil et de son historique sur un compte jetable.
+**Déploiement de la suppression de compte en attente**. Firebase demande le plan Blaze pour déployer la fonction. Le test Auth/Firestore vérifie le transfert de propriété, la conservation du score et la suppression du profil et de son historique sur un compte jetable.
 
 Recette prévue : vérifier les différents états d’autorisation, la déconnexion et la reconnexion, puis tester la suppression sur un compte jetable qui possède un groupe.
 
@@ -249,9 +249,11 @@ Recette prévue : vérifier les différents états d’autorisation, la déconne
 
 Choix retenus : le dernier rappel part dans les 15 % de temps restant, avec un plafond de 24 heures. Les rappels échus ont une fenêtre de rattrapage de 15 minutes. Sur des périodes très courtes, la tâche peut ne voir que la dernière étape encore utile. Alternatives : seuil fixe, fréquence de planification plus fine ou délai réglable par événement. La cloche a été retenue pour les invitations. Un onglet permanent ou une messagerie entre amis restent des options.
 
-**Déploiement bloqué sur la facturation** : le 9 décembre 2026, le projet Firebase `mobileproject-c534a` avait la facturation désactivée. Choisir le plan adapté avant d’activer Storage et de déployer les fonctions et la planification. Pour le push Android, fournir le fichier Firebase Android via `GOOGLE_SERVICES_JSON` et les identifiants FCM v1 dans EAS. Pour iOS, configurer APNs et disposer d’un build signé. Publier les règles avant le build 1.5.0. Les émulateurs et le transport Expo simulé ont vérifié l’envoi, les préférences, la déduplication et le traitement des reçus.
+**Déploiement des notifications serveur en attente**. Firebase demande le plan Blaze pour déployer les fonctions et les rappels planifiés. Le fichier Firebase Android et les identifiants FCM v1 sont configurés dans EAS. La recette iOS demande de configurer APNs et de disposer d’un build signé. Les émulateurs et le transport Expo simulé ont vérifié l’envoi, les préférences, la déduplication et le traitement des reçus.
 
 Validation des lots 9 à 12 : lint, 70 tests locaux, 21 tests Firebase avec Auth, Firestore et Storage, 4 tests serveur et exports Android et iOS.
+
+Tentative de déploiement du 9 décembre : les règles Firestore de `607c74e` sont actives sur `mobileproject-c534a` et correspondent au fichier du dépôt. Firebase refuse les fonctions en l’absence du plan Blaze et demande de créer le bucket avant de publier les règles Storage. Un compte de facturation doit être associé au projet. L’app Android a été enregistrée dans Firebase, son fichier de configuration ajouté à EAS Preview et la clé FCM v1 dédiée associée à CoPeak dans Expo. L’API FCM a validé les droits d’envoi avec la même identité de service, sans délivrer de message.
 
 ## Validation et limites
 
