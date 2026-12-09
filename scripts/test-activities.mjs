@@ -115,6 +115,26 @@ test('Une activité alimente tous les challenges et un seul total de profil', as
   const f = await fixture();
   await f.service.saveActivity({ ...f.args, targets: [f.target, { ...f.target, challengeId: 'two' }, f.target] });
   assert.equal((await f.get(f.stats)).total, 5);
+  if (useEmulators) {
+    const { readGroupTotals, readPeriodResults } = await loadService('groupResults.js', {
+      'firebase/firestore': firestore,
+      './firebase': { db: f.db },
+    });
+    const { totals } = await readGroupTotals(f.target.groupId);
+    assert.deepEqual(
+      totals.map(({ value, count }) => ({ value, count })),
+      [{ value: 5, count: 1 }]
+    );
+    const finishedAt = new Date(Date.now() + 3600000);
+    const result = await readPeriodResults(f.target.groupId, f.target.eventId, 'P0', finishedAt);
+    assert.deepEqual(
+      result.results.map(({ sum, ranking }) => [sum, ranking[0].rank]),
+      [
+        [5, 1],
+        [5, 1],
+      ]
+    );
+  }
   assert.equal((await f.get(f.score())).value, 5);
   assert.equal((await f.get(f.score('two'))).value, 5);
   assert.equal((await f.get(f.history)).targets.length, 2);

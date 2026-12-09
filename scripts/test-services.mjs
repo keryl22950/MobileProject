@@ -416,6 +416,16 @@ test('Une période invalide ne produit pas de classement et le dernier instant d
   assert.equal(api.getCurrentPeriod(recurrent, new Date(startedAt.getTime() + 3600000)).periodKey, 'P1');
   assert.equal(api.getCurrentPeriod({ ...recurrent, recurrenceHours: 0 }), null);
   assert.equal(api.getCurrentPeriod({ ...recurrent, startedAt: 'invalide' }), null);
+  const { historySections } = await loadService('../utils/groupResults.js', { '../services/events': api });
+  const closedAt = new Date(+startedAt + 3_600_000);
+  const history = [
+    { ...recurrent, id: 'legacy:loop', name: 'Série' },
+    { id: 'single', name: 'Unique', startedAt, durationHours: 1 },
+  ];
+  assert.equal(historySections(history, true, new Date(+closedAt - 1), 15).length, 0);
+  assert.equal(historySections(history, true, closedAt, 15)[0].data[0].periodKey, 'P0');
+  assert.equal(historySections(history, false, closedAt, 15)[0].data[0].eventId, 'single');
+  assert.equal(historySections(history, true, new Date(+closedAt + 3_600_000), 1)[0].hasOlder, true);
   const { selectActiveEvents } = await loadService('../utils/dashboardEvents.js', { '../services/events': api });
   const groups = [{ id: 'a' }, { id: 'b' }];
   const now = new Date(startedAt.getTime() + 3600000);

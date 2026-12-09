@@ -1,61 +1,101 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
-import { colors, spacing } from '../theme';
-import { subscribeToChallenges } from '../services/challenges';
+import React, { useCallback } from 'react';
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from 'react-native';
+import Screen from '../components/Screen';
+import Button from '../components/Button';
+import ProgressTrack from '../components/ProgressTrack';
+import { colors, spacing, surfaces, typography } from '../theme';
+import { useAsyncResult } from '../hooks/useAsyncResult';
+import { readPeriodResults } from '../services/groupResults';
+
+const format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
 export default function EventHistoryScreen({ navigation, route }) {
-  const { groupId, eventId, periodKey, label } = route.params;
-  const [challenges, setChallenges] = useState([]);
+  const { groupId, eventId, periodKey } = route.params;
+  const load = useCallback(() => readPeriodResults(groupId, eventId, periodKey), [groupId, eventId, periodKey]);
+  const { result, retry } = useAsyncResult(load);
 
-  useEffect(() => {
-    const unsubscribe = subscribeToChallenges(groupId, eventId, setChallenges);
-    return unsubscribe;
-  }, [groupId, eventId]);
-
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{label}</Text>
-      <FlatList
-        data={challenges}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ gap: spacing.sm }}
-        ListEmptyComponent={<Text style={styles.empty}>Aucun challenge.</Text>}
-        renderItem={({ item }) => (
-          <Pressable
-            style={styles.card}
-            onPress={() =>
-              navigation.navigate('Challenge', {
-                groupId,
-                eventId,
-                challengeId: item.id,
-                periodKey,
-                readOnly: true,
-              })
-            }
-          >
-            <Text style={styles.icon}>{item.icon}</Text>
-            <Text style={styles.label}>{item.label}</Text>
-          </Pressable>
+  if (!result?.data) {
+    return (
+      <Screen style={[styles.screen, styles.content]}>
+        {result?.error ? (
+          <>
+            <Text style={styles.detail}>Résultats indisponibles pour le moment.</Text>
+            <Button label="Réessayer" onPress={retry} />
+          </>
+        ) : (
+          <ActivityIndicator color={colors.primary} accessibilityLabel="Chargement des résultats" />
         )}
+      </Screen>
+    );
+  }
+
+  const { name, start, end, results } = result.data;
+  return (
+    <Screen style={styles.screen}>
+      <FlatList
+        data={results}
+        keyExtractor={({ id }) => id}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text style={styles.title} accessibilityRole="header">
+              {name}
+            </Text>
+            <Text style={styles.detail}>
+              {start.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })} au{' '}
+              {end.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
+            </Text>
+          </View>
+        }
+        ListEmptyComponent={<Text style={styles.detail}>Aucun challenge disponible pour cette période.</Text>}
+        renderItem={({ item }) => {
+          const winners = item.ranking.filter(({ rank, score }) => rank === 1 && score > 0);
+          return (
+            <Pressable
+              accessibilityRole="button"
+              style={styles.card}
+              onPress={() =>
+                navigation.navigate('Challenge', {
+                  groupId,
+                  eventId,
+                  challengeId: item.id,
+                  periodKey,
+                  readOnly: true,
+                  periodEnd: end.toISOString(),
+                })
+              }
+            >
+              <Text style={styles.label}>
+                {item.icon} {item.label}
+              </Text>
+              {item.target != null && <ProgressTrack percent={item.pct} />}
+              <Text style={styles.detail}>
+                {format.format(item.sum)} {item.unit}
+                {item.target == null
+                  ? ' · Objectif historique indisponible'
+                  : ` sur ${format.format(item.target)} · ${item.reached ? 'Objectif atteint' : item.pct + ' %'}`}
+              </Text>
+              {winners.length > 0 && (
+                <Text style={styles.detail}>
+                  {winners.length === 1 ? 'En tête' : 'Ex æquo en tête'} · {winners.map(({ name }) => name).join(', ')}
+                </Text>
+              )}
+              <Text style={styles.link}>Voir le classement</Text>
+            </Pressable>
+          );
+        }}
       />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: spacing.md },
-  empty: { color: colors.muted, textAlign: 'center', marginTop: spacing.lg },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  icon: { fontSize: 24 },
-  label: { color: colors.text, fontWeight: '600' },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md, gap: spacing.md },
+  header: { gap: spacing.xs },
+  title: { ...typography.page, color: colors.text },
+  card: { ...surfaces.card, padding: spacing.md, gap: spacing.sm },
+  label: { ...typography.label, color: colors.text },
+  detail: { ...typography.detail, color: colors.muted },
+  link: { ...typography.label, color: colors.primary },
 });

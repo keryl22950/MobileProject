@@ -39,9 +39,9 @@ export default function AppNavigator() {
       <Stack.Screen name="Group" component={GroupScreen} options={{ title: 'Groupe' }} />
       <Stack.Screen name="CreateEvent" component={CreateEventScreen} options={{ title: 'Événement' }} />
       <Stack.Screen name="Event" component={EventScreen} options={{ title: 'Événement' }} />
-      <Stack.Screen name="Stats" component={StatsScreen} options={{ title: 'Statistiques' }} />
+      <Stack.Screen name="Stats" component={StatsScreen} options={{ title: 'Cumuls du groupe' }} />
       <Stack.Screen name="Historique" component={HistoriqueScreen} options={{ title: 'Historique' }} />
-      <Stack.Screen name="EventHistory" component={EventHistoryScreen} options={{ title: 'Historique' }} />
+      <Stack.Screen name="EventHistory" component={EventHistoryScreen} options={{ title: 'Résultats' }} />
       <Stack.Screen name="CreateChallenge" component={CreateChallengeScreen} options={{ title: 'Nouveau challenge' }} />
       <Stack.Screen name="Challenge" component={ChallengeScreen} options={{ title: 'Challenge' }} />
       <Stack.Screen

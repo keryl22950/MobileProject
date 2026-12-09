@@ -10,6 +10,7 @@ import FeedMore from '../components/FeedMore';
 import { subscribeToMembers } from '../services/groups';
 import { getCurrentPeriod, subscribeToEvent } from '../services/events';
 import { getEffectiveTarget } from '../services/dynamicTargets';
+import { savedPeriodTarget } from '../services/groupResults';
 import Screen from '../components/Screen';
 import { rankProgress } from '../utils/challengeRanking';
 import { getChallengeFill } from '../utils/eventProgress';
@@ -84,12 +85,13 @@ export default function ChallengeScreen({ navigation, route }) {
   useEffect(() => {
     if (!challenge || !event || !periodKey) return;
     let cancelled = false;
-    getEffectiveTarget({ groupId, eventId, event, challenge, periodKey })
+    const resolveTarget = finished ? savedPeriodTarget : getEffectiveTarget;
+    resolveTarget({ groupId, eventId, event, challenge, periodKey })
       .then((t) => {
         if (!cancelled) setTarget(t);
       })
       .catch(() => {
-        if (!cancelled) setTarget(challenge.target);
+        if (!cancelled) setTarget(finished && event.dynamicTarget ? null : challenge.target);
       });
     return () => {
       cancelled = true;
@@ -97,7 +99,7 @@ export default function ChallengeScreen({ navigation, route }) {
     // Dépendances volontairement réduites : on ne relance le calcul que si l'objectif de base,
     // le mode dynamique, le pas d'ajustement ou la période changent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [challenge?.target, event?.dynamicTarget, event?.adaptStep, periodKey]);
+  }, [challenge?.target, event?.dynamicTarget, event?.adaptStep, periodKey, finished]);
 
   if (!challenge) {
     return (
@@ -109,7 +111,7 @@ export default function ChallengeScreen({ navigation, route }) {
 
   const me = members.find((m) => m.id === uid);
   const isAdmin = me?.role === 'creator' || me?.role === 'admin';
-  const effectiveTarget = target ?? challenge.target;
+  const effectiveTarget = finished && event?.dynamicTarget ? target : (target ?? challenge.target);
   const sorted = rankProgress(progress);
   const { sum: total, pct, reached: goalReached } = getChallengeFill(sorted, effectiveTarget);
   const remaining = Math.max(0, effectiveTarget - total);
@@ -153,15 +155,25 @@ export default function ChallengeScreen({ navigation, route }) {
             )}
             {periodKey ? (
               <View style={styles.totalCard}>
-                <Text style={styles.metric}>{pct} %</Text>
-                <ProgressTrack percent={pct} />
+                {effectiveTarget != null && (
+                  <>
+                    <Text style={styles.metric}>{pct} %</Text>
+                    <ProgressTrack percent={pct} />
+                  </>
+                )}
                 <Text style={styles.totalText}>
-                  {total.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / {effectiveTarget} {challenge.unit}
+                  {total.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}
+                  {effectiveTarget != null ? ` / ${effectiveTarget}` : ''} {challenge.unit}
                 </Text>
                 <Text style={styles.detail}>
-                  {goalReached
-                    ? 'Objectif atteint'
-                    : 'Reste ' + remaining.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ' + challenge.unit}
+                  {effectiveTarget == null
+                    ? 'Objectif historique indisponible'
+                    : goalReached
+                      ? 'Objectif atteint'
+                      : 'Reste ' +
+                        remaining.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) +
+                        ' ' +
+                        challenge.unit}
                 </Text>
               </View>
             ) : (

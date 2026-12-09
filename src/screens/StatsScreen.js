@@ -1,70 +1,77 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
-import { colors, spacing } from '../theme';
-import { subscribeToChallenges, subscribeToCumulative } from '../services/challenges';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import Screen from '../components/Screen';
+import Button from '../components/Button';
+import { colors, spacing, surfaces, typography } from '../theme';
+import { readGroupTotals } from '../services/groupResults';
+import { useAsyncResult } from '../hooks/useAsyncResult';
 
 export default function StatsScreen({ route }) {
-  const { groupId, eventId } = route.params;
-  const [challenges, setChallenges] = useState([]);
-
-  useEffect(() => {
-    const unsubscribe = subscribeToChallenges(groupId, eventId, setChallenges);
-    return unsubscribe;
-  }, [groupId, eventId]);
+  const { groupId } = route.params;
+  const [periods, setPeriods] = useState(60);
+  const load = useCallback(() => readGroupTotals(groupId, new Date(), periods), [groupId, periods]);
+  const { result, retry } = useAsyncResult(load);
 
   return (
-    <FlatList
-      style={styles.container}
-      data={challenges}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={{ padding: spacing.md, gap: spacing.lg }}
-      ListEmptyComponent={<Text style={styles.empty}>Pas encore de challenge dans cet événement.</Text>}
-      renderItem={({ item }) => <ChallengeTotals groupId={groupId} eventId={eventId} challenge={item} />}
-    />
-  );
-}
-
-function ChallengeTotals({ groupId, eventId, challenge }) {
-  const [totals, setTotals] = useState([]);
-  useEffect(() => subscribeToCumulative(groupId, eventId, challenge.id, setTotals), [groupId, eventId, challenge.id]);
-  return (
-    <View>
-      <Text style={styles.title}>
-        {challenge.icon} {challenge.label} — cumul total
-      </Text>
-      {totals.length === 0 ? (
-        <Text style={styles.empty}>Aucune activité enregistrée encore.</Text>
-      ) : (
-        totals.map((member, index) => (
-          <View key={member.id} style={styles.row}>
-            <Text style={styles.rank}>#{index + 1}</Text>
-            <Text style={styles.name}>{member.name}</Text>
+    <Screen style={styles.screen}>
+      <FlatList
+        data={result?.data?.totals ?? []}
+        keyExtractor={({ id }) => id}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={<Text style={styles.detail}>Activités enregistrées dans les challenges du groupe.</Text>}
+        ListEmptyComponent={
+          !result ? (
+            <ActivityIndicator color={colors.primary} accessibilityLabel="Calcul des cumuls" />
+          ) : result.error ? (
+            <>
+              <Text style={styles.detail}>Cumuls indisponibles.</Text>
+              <Button label="Réessayer" onPress={retry} />
+            </>
+          ) : (
+            <Text style={styles.detail}>Aucune activité enregistrée sur les périodes consultées.</Text>
+          )
+        }
+        ListFooterComponent={
+          result?.data?.hasOlder ? (
+            <View style={styles.footer}>
+              <Text style={styles.detail}>Calcul sur les {periods} dernières périodes par événement.</Text>
+              <Button
+                label="Inclure les périodes plus anciennes"
+                variant="secondary"
+                onPress={() => setPeriods((value) => value + 60)}
+              />
+            </View>
+          ) : null
+        }
+        renderItem={({ item }) => (
+          <View style={styles.row}>
+            <Text style={styles.label}>
+              {item.icon} {item.label}
+            </Text>
             <Text style={styles.value}>
-              {(member.value || 0).toFixed(1)} {challenge.unit}
+              {item.value.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {item.unit}
             </Text>
           </View>
-        ))
-      )}
-    </View>
+        )}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  title: { color: colors.text, fontSize: 15, fontWeight: '700', marginBottom: spacing.sm },
-  empty: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: spacing.lg },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md, gap: spacing.md },
   row: {
+    ...surfaces.card,
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.xs,
+    padding: spacing.md,
   },
-  rank: { color: colors.muted, width: 28, fontWeight: '700' },
-  name: { color: colors.text, flex: 1, fontWeight: '600' },
-  value: { color: colors.primary, fontWeight: '700' },
+  label: { ...typography.label, color: colors.text, flexShrink: 1 },
+  value: { ...typography.label, color: colors.primary },
+  detail: { ...typography.detail, color: colors.muted },
+  footer: { gap: spacing.sm },
 });

@@ -119,6 +119,7 @@ function writeContribution(transaction, { target, challengeRef }, request, date)
   const { uid, userName, activityId, value } = request;
   const periodRef = doc(challengeRef, 'periods', target.periodKey);
   transaction.set(doc(periodRef, 'activities', uid + '_' + activityId), {
+    activityId,
     userId: uid,
     userName,
     value,

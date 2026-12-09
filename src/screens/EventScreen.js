@@ -170,14 +170,6 @@ function EventContent({ navigation, route }) {
             {isPending && !isAdmin && <Text style={styles.hint}>En attente qu'un admin démarre cet événement.</Text>}
 
             <View style={styles.actionsRow}>
-              <Button
-                label="Stats cumulées"
-                onPress={() => navigation.navigate('Stats', { groupId, eventId })}
-                variant="secondary"
-                compact
-                icon="stats-chart-outline"
-                style={{ flex: 1 }}
-              />
               {isAdmin && (
                 <Button
                   label="Modifier"

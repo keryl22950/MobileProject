@@ -218,13 +218,13 @@ Recette prévue : changer puis retirer la photo avec deux comptes, vérifier les
 
 L’historique existe déjà dans le menu du groupe. Il donne accès aux challenges d’une période terminée. Les cumuls sont actuellement accessibles depuis chaque événement.
 
-- [ ] Rendre l’historique visible depuis le groupe et le séparer en **Récurrents** et **Ponctuels**. Pour un récurrent, regrouper les périodes closes sous l’événement. Pour un ponctuel, afficher l’événement une fois l’échéance passée. Trier les résultats du plus récent au plus ancien et paginer les longues séries.
-- [ ] Donner à chaque période terminée une page de résultats en lecture seule avec dates, objectif, résultat atteint, statut de réussite et classement par challenge, y compris les ex æquo. Utiliser l’objectif propre à la période pour les événements dynamiques.
-- [ ] Définir les données de clôture à conserver, la prise en compte des activités synchronisées tardivement et le traitement des anciens événements de `groupements`. Indiquer lorsqu’un résultat historique est incomplet. Rendre une page de résultats accessible depuis la notification de fin du lot 12.
-- [ ] Déplacer « Stats cumulées » au niveau du groupe et présenter ce que le groupe a accompli sur l’ensemble de ses événements, avec des totaux séparés par activité et unité.
-- [ ] Définir le calcul de ces cumuls et tester le cas d’une séance attribuée à plusieurs challenges du même groupe. Compter la séance une seule fois dans le total collectif quand elle est identifiable. Documenter la règle de reprise des données historiques.
+- [x] Donner accès à l’historique depuis le groupe, avec les onglets **Récurrents** et **Ponctuels**. Présenter les périodes closes par événement et les charger par tranches.
+- [x] Afficher les dates, les résultats et les classements en lecture seule, y compris les ex æquo. Lire l’objectif enregistré de la période dynamique et signaler son absence.
+- [x] Lire les événements historiques de `groupements` et leurs contributions actuelles, y compris une contribution tardive déjà acceptée par les règles de saisie. Prévoir le lien de la notification de fin au lot 12.
+- [x] Accéder aux « Stats cumulées » depuis le groupe et séparer les totaux par type et unité.
+- [x] Dédupliquer les journaux liés à une même séance et au même auteur. Les journaux anciens sans identifiant commun comptent chacun comme une contribution. La lecture commence aux 60 dernières périodes par événement et permet d’inclure les précédentes.
 
-Choix à revoir : deux onglets dans l’historique pour privilégier la lisibilité sur mobile, avec une présentation en deux colonnes envisageable sur écran large. L’accès aux cumuls pourrait être un onglet du groupe ou une action visible dans son en-tête.
+Choix retenus : deux onglets dans l’historique et deux actions sur la page du groupe. Variantes : deux colonnes sur écran large, onglet dédié aux cumuls ou résultats figés à la clôture. Les valeurs sont reconstruites depuis les challenges conservés. Une suppression ou une modification rétrospective peut changer un résultat historique. Un instantané de clôture serait nécessaire pour le figer. Le test Firebase couvre la déduplication d’une séance entre deux challenges.
 
 ### Lot 11 — Paramètres de l’application et du compte
 

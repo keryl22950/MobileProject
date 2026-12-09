@@ -209,19 +209,37 @@ function GroupContent({ groupId, navigation }) {
           keyExtractor={({ id }) => id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
-            <View style={styles.sectionHeader}>
-              <Text accessibilityRole="header" style={styles.sectionTitle}>
-                Événements
-              </Text>
-              {isAdmin && (
+            <View style={styles.listHeader}>
+              <View style={styles.sectionHeader}>
                 <Button
-                  label="Créer un événement"
-                  onPress={() => navigation.navigate('CreateEvent', { groupId })}
-                  icon="add-outline"
+                  label="Historique"
+                  icon="time-outline"
+                  variant="secondary"
                   compact
+                  onPress={() => navigation.navigate('Historique', { groupId })}
                 />
-              )}
-              {error.events && <Button label="Événements indisponibles. Réessayer" onPress={retry} variant="quiet" />}
+                <Button
+                  label="Stats cumulées"
+                  icon="stats-chart-outline"
+                  variant="secondary"
+                  compact
+                  onPress={() => navigation.navigate('Stats', { groupId })}
+                />
+              </View>
+              <View style={styles.sectionHeader}>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>
+                  Événements
+                </Text>
+                {isAdmin && (
+                  <Button
+                    label="Créer un événement"
+                    onPress={() => navigation.navigate('CreateEvent', { groupId })}
+                    icon="add-outline"
+                    compact
+                  />
+                )}
+                {error.events && <Button label="Événements indisponibles. Réessayer" onPress={retry} variant="quiet" />}
+              </View>
             </View>
           }
           ListEmptyComponent={
@@ -268,11 +286,6 @@ function GroupContent({ groupId, navigation }) {
                         },
                       ]
                     : []),
-                  {
-                    label: 'Historique des événements',
-                    icon: 'time-outline',
-                    onPress: () => navigation.navigate('Historique', { groupId }),
-                  },
                   { label: 'Quitter le groupe', icon: 'exit-outline', destructive: true, onPress: handleLeave },
                 ]
               : isAdmin
@@ -320,6 +333,7 @@ const styles = StyleSheet.create({
   tabSelected: { backgroundColor: colors.background },
   tabLabel: { ...typography.detail, color: colors.muted, textAlign: 'center', fontWeight: '600' },
   list: { padding: spacing.md, gap: spacing.sm },
+  listHeader: { gap: spacing.md },
   sectionHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',
