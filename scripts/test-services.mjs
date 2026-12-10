@@ -665,7 +665,6 @@ test('Firebase sépare les émulateurs, le projet de développement et la produc
         },
       },
       'firebase/firestore': { getFirestore: () => ({}), connectFirestoreEmulator: () => calls.push('firestore') },
-      'firebase/storage': { getStorage: () => ({}), connectStorageEmulator: () => calls.push('storage') },
       'firebase/functions': { getFunctions: () => ({}), connectFunctionsEmulator: () => calls.push('functions') },
       'firebase/auth': {
         initializeAuth: () => ({}),
@@ -686,7 +685,6 @@ test('Firebase sépare les émulateurs, le projet de développement et la produc
     assert.deepEqual(await initialize('development', 'mobileproject-c534a'), [
       'demo-challengeapp',
       'firestore',
-      'storage',
       'functions',
       'auth',
     ]);

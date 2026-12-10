@@ -5,11 +5,15 @@ import { DarkTheme, NavigationContainer, createNavigationContainerRef } from '@r
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { NotificationInboxProvider } from './src/context/NotificationInboxContext';
+import { MotionContext } from './src/context/MotionContext';
 import AppNavigator from './src/navigation/AppNavigator';
+import MotionEntrance from './src/components/MotionEntrance';
+import SurfaceGradient from './src/components/SurfaceGradient';
 import { linking } from './src/navigation/routes';
 import NamePromptScreen from './src/screens/NamePromptScreen';
 import { colors, spacing } from './src/theme';
 import { usePushNotifications } from './src/hooks/usePushNotifications';
+import { useReducedMotion } from './src/hooks/useReducedMotion';
 
 const navigation = createNavigationContainerRef();
 
@@ -32,6 +36,7 @@ function Gate({ navigationReady }) {
   if (!ready) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
+        <SurfaceGradient />
         <ActivityIndicator color={colors.primary} size="large" />
       </View>
     );
@@ -47,6 +52,7 @@ function Gate({ navigationReady }) {
           gap: spacing.md,
         }}
       >
+        <SurfaceGradient />
         <Text style={{ color: colors.text }}>Profil indisponible. Vérifie ta connexion.</Text>
         <Pressable accessibilityRole="button" onPress={retryProfile}>
           <Text style={{ color: colors.primary }}>Réessayer</Text>
@@ -54,16 +60,25 @@ function Gate({ navigationReady }) {
       </View>
     );
   }
-  if (!displayName) return <NamePromptScreen />;
+  if (!displayName) {
+    return (
+      <MotionEntrance duration={280} distance={8}>
+        <NamePromptScreen />
+      </MotionEntrance>
+    );
+  }
   return (
     <NotificationInboxProvider key={uid} uid={uid}>
-      <AppNavigator />
+      <MotionEntrance duration={280} distance={8}>
+        <AppNavigator />
+      </MotionEntrance>
     </NotificationInboxProvider>
   );
 }
 
 export default function App() {
   const [navigationReady, setNavigationReady] = useState(false);
+  const reducedMotion = useReducedMotion();
   return (
     <SafeAreaProvider>
       <AuthProvider>
@@ -74,7 +89,9 @@ export default function App() {
           theme={navigationTheme}
         >
           <StatusBar style="light" />
-          <Gate navigationReady={navigationReady} />
+          <MotionContext.Provider value={reducedMotion}>
+            <Gate navigationReady={navigationReady} />
+          </MotionContext.Provider>
         </NavigationContainer>
       </AuthProvider>
     </SafeAreaProvider>

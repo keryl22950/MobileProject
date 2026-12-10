@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-12-10",
+    "items": [
+      "Choisis un avatar Homme ou Femme sur ton profil. Il s’affiche aussi dans les groupes et la liste d’amis.",
+      "Dans un groupe, touche un membre pour ouvrir son profil. Les administrateurs ont un bouton dédié pour changer son rôle.",
+      "Les fonds et les boutons se parent de dégradés discrets. L’ouverture de l’app, les changements d’écran et les panneaux s’animent selon ton réglage système."
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-12-10",
     "items": [

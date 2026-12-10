@@ -275,7 +275,7 @@ function GroupContent({ groupId, navigation, openChat }) {
         (error.members ? (
           <Button label="Membres indisponibles. Réessayer" onPress={retry} variant="quiet" />
         ) : (
-          <MembersScreen groupId={groupId} members={members} />
+          <MembersScreen groupId={groupId} members={members} navigation={navigation} />
         ))}
       {menu && (
         <ActionMenu

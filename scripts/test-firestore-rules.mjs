@@ -2,9 +2,7 @@ import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
 import * as firestoreSdk from 'firebase/firestore';
-import * as storageSdk from 'firebase/storage';
 import { getStorage, connectStorageEmulator, ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
-import * as base64 from 'base64-js';
 import { loadService } from './load-service.mjs';
 import {
   arrayRemove,
@@ -113,6 +111,25 @@ try {
   await denied(
     setDoc(message(owner, 'mention-duplicate'), { ...body, mentionIds: [participant.uid, participant.uid] })
   );
+  const avatarsFor = (db) => loadService('avatars.js', {
+    'firebase/firestore': firestoreSdk,
+    './firebase': { db },
+  });
+  const ownerAvatar = await avatarsFor(owner.db);
+  const otherAvatar = await avatarsFor(participant.db);
+  const otherProfile = doc(participant.db, 'users', owner.uid);
+  await updateDoc(doc(owner.db, 'users', owner.uid), { avatarKey: 'avatar01234567' });
+  await ownerAvatar.setProfileAvatar(owner.uid, 'man');
+  assert.equal((await getDoc(otherProfile)).get('avatarPreset'), 'man');
+  await ownerAvatar.setProfileAvatar(owner.uid, 'woman');
+  assert.equal((await getDoc(otherProfile)).get('avatarPreset'), 'woman');
+  await assert.rejects(ownerAvatar.setProfileAvatar(owner.uid, 'unknown'), /Cet avatar est indisponible/);
+  await denied(otherAvatar.setProfileAvatar(owner.uid, 'man'));
+  await ownerAvatar.setProfileAvatar(owner.uid, null);
+  const profileAfter = await getDoc(otherProfile);
+  assert.equal(profileAfter.get('avatarPreset'), null);
+  assert.equal(profileAfter.get('avatarKey'), 'avatar01234567');
+
   if (process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
     const objectPath = `avatars/${owner.uid}/avatar01234567.jpg`;
     const ownAvatar = ref(owner.storage, objectPath);
@@ -129,67 +146,6 @@ try {
     await assert.rejects(deleteObject(guestView), { code: 'storage/unauthorized' });
     await deleteObject(ownAvatar);
 
-    const BrowserBlob = globalThis.Blob;
-    class ReactNativeBlob extends BrowserBlob {
-      constructor(parts, options) {
-        if (parts.some((part) => part instanceof ArrayBuffer || ArrayBuffer.isView(part))) {
-          throw new Error("Creating blobs from 'ArrayBuffer' and 'ArrayBufferView' are not supported");
-        }
-        super(parts, options);
-      }
-    }
-
-    const photoUri = 'file:///cache/avatar.jpg';
-    class PhotoRequest {
-      open(method, uri) {
-        assert.equal(method, 'GET');
-        assert.equal(uri, photoUri);
-      }
-
-      send() {
-        assert.equal(this.responseType, 'blob');
-        this.status = 0;
-        this.response = new ReactNativeBlob([new BrowserBlob([bytes])], { type: 'image/jpeg' });
-        queueMicrotask(() => this.onload());
-      }
-    }
-
-    const avatarApi = ({ db, storage }) =>
-      loadService(
-        'avatars.js',
-        {
-          'firebase/firestore': firestoreSdk,
-          'firebase/storage': storageSdk,
-          'base64-js': base64,
-          './firebase': { db, storage },
-          './test-environment': { XMLHttpRequest: PhotoRequest },
-        },
-        (source) => "import { XMLHttpRequest } from './test-environment';\n" + source
-      );
-    const ownerAvatars = await avatarApi(owner);
-    const participantAvatars = await avatarApi(participant);
-    const ownerProfile = doc(owner.db, 'users', owner.uid);
-    globalThis.Blob = ReactNativeBlob;
-    try {
-      await ownerAvatars.setProfileAvatar(owner.uid, photoUri);
-      const firstKey = (await getDoc(ownerProfile)).get('avatarKey');
-      assert.equal(await participantAvatars.readAvatar(owner.uid, firstKey), 'data:image/jpeg;base64,/9j/2Q==');
-
-      await ownerAvatars.setProfileAvatar(owner.uid, photoUri);
-      const secondKey = (await getDoc(ownerProfile)).get('avatarKey');
-      assert.notEqual(secondKey, firstKey);
-      await assert.rejects(getBytes(ref(owner.storage, `avatars/${owner.uid}/${firstKey}.jpg`)), {
-        code: 'storage/object-not-found',
-      });
-
-      await ownerAvatars.setProfileAvatar(owner.uid, null);
-      assert.equal((await getDoc(ownerProfile)).get('avatarKey'), null);
-      await assert.rejects(getBytes(ref(owner.storage, `avatars/${owner.uid}/${secondKey}.jpg`)), {
-        code: 'storage/object-not-found',
-      });
-    } finally {
-      globalThis.Blob = BrowserBlob;
-    }
   }
   await setDoc(score(participant), { value: 1 });
   await denied(setDoc(score(participant, owner.uid), { value: 1 }));

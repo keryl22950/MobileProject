@@ -3,9 +3,7 @@ import { Alert, AppState, Linking, Platform, StyleSheet, Switch, Text, View } fr
 import { useFocusEffect } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
-import { getMediaLibraryPermissionsAsync } from 'expo-image-picker';
 import Button from '../components/Button';
-import EditAvatar from '../components/EditAvatar';
 import FormScreen from '../components/FormScreen';
 import { useAuth } from '../context/AuthContext';
 import { getHealthConnectAccess } from '../services/healthConnect';
@@ -39,12 +37,16 @@ export default function SettingsScreen({ navigation }) {
         const operations = [
           Location.getForegroundPermissionsAsync(),
           Location.getBackgroundPermissionsAsync(),
-          Platform.OS === 'ios' ? getMediaLibraryPermissionsAsync() : Promise.resolve(null),
           Platform.OS === 'android' ? getHealthConnectAccess() : Promise.resolve(null),
           Notifications.getPermissionsAsync(),
         ];
         const result = await Promise.allSettled(operations);
-        if (active) setSettings(result.map((entry) => (entry.status === 'fulfilled' ? entry.value : null)));
+        if (active) {
+          const [location, background, health, push] = result.map((entry) =>
+            entry.status === 'fulfilled' ? entry.value : null
+          );
+          setSettings({ location, background, health, push });
+        }
       }
       void refresh();
       const listener = AppState.addEventListener('change', (state) => {
@@ -60,7 +62,8 @@ export default function SettingsScreen({ navigation }) {
 
   async function askForLocation(background = false) {
     try {
-      const permission = settings?.[background ? 1 : 0];
+      const key = background ? 'background' : 'location';
+      const permission = settings?.[key];
       if (!permission || permission.granted || !permission.canAskAgain) {
         await Linking.openSettings();
         return;
@@ -68,7 +71,7 @@ export default function SettingsScreen({ navigation }) {
       const result = await (background
         ? Location.requestBackgroundPermissionsAsync()
         : Location.requestForegroundPermissionsAsync());
-      setSettings((current) => current.map((value, index) => (index === Number(background) ? result : value)));
+      setSettings((current) => ({ ...current, [key]: result }));
     } catch (error) {
       Alert.alert('Autorisation indisponible', error.message);
     }
@@ -76,12 +79,12 @@ export default function SettingsScreen({ navigation }) {
 
   async function enablePush() {
     try {
-      const current = settings?.[4];
+      const current = settings?.push;
       if (current && (pushAllowed(current) || !current.canAskAgain)) {
         await Linking.openSettings();
       } else {
         const next = await requestPushPermission(uid);
-        setSettings((previous) => [...(previous ?? []).slice(0, 4), next]);
+        setSettings((previous) => ({ ...previous, push: next }));
       }
     } catch {
       Alert.alert('Notifications indisponibles', 'L’enregistrement de cet appareil a échoué. Vérifie ta connexion.');
@@ -102,32 +105,23 @@ export default function SettingsScreen({ navigation }) {
       </Text>
       <View style={styles.card}>
         <Button
-          label={`Localisation · ${permissionLabel(settings?.[0])}`}
+          label={`Localisation · ${permissionLabel(settings?.location)}`}
           variant="quiet"
           icon="location-outline"
           align="start"
           onPress={() => askForLocation()}
         />
         <Button
-          label={`En arrière-plan · ${permissionLabel(settings?.[1])}`}
+          label={`En arrière-plan · ${permissionLabel(settings?.background)}`}
           variant="quiet"
           icon="navigate-outline"
           align="start"
-          onPress={() => askForLocation(!!settings?.[0]?.granted)}
+          onPress={() => askForLocation(!!settings?.location?.granted)}
         />
-        <EditAvatar uid={uid} />
-        {Platform.OS === 'ios' && (
-          <Button
-            label={`Photothèque · ${permissionLabel(settings?.[2])}`}
-            variant="quiet"
-            align="start"
-            onPress={Linking.openSettings}
-          />
-        )}
         {Platform.OS === 'android' && (
           <Button
             label={
-              settings?.[3]?.hasExercise || settings?.[3]?.hasSteps
+              settings?.health?.hasExercise || settings?.health?.hasSteps
                 ? 'Health Connect · Accès configuré'
                 : 'Health Connect · Gérer l’accès'
             }
@@ -145,7 +139,7 @@ export default function SettingsScreen({ navigation }) {
       <View style={styles.card}>
         <Button
           label={
-            settings?.[4] && pushAllowed(settings[4])
+            settings?.push && pushAllowed(settings.push)
               ? 'Notifications push autorisées'
               : 'Autoriser les notifications push'
           }

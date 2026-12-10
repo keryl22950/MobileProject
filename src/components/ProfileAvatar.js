@@ -1,47 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { readAvatar } from '../services/avatars';
+import AvatarArtwork from './AvatarArtwork';
+import EditAvatar from './EditAvatar';
 import { subscribeToUserProfile } from '../services/users';
-import { colors } from '../theme';
 
-export default function ProfileAvatar({ uid, size = 40 }) {
-  const [photo, setPhoto] = useState(null);
+export default function ProfileAvatar({ uid, size = 40, editable = false }) {
+  const [avatar, setAvatar] = useState(null);
   useEffect(() => {
     if (!uid) return;
-    let revision = 0;
-    const unsubscribe = subscribeToUserProfile(
+    return subscribeToUserProfile(
       uid,
-      (profile) => {
-        const current = ++revision;
-        readAvatar(uid, profile?.avatarKey).then((uri) => {
-          if (current === revision) setPhoto({ uid, uri });
-        });
-      },
-      () => {
-        revision++;
-        setPhoto({ uid, uri: null });
-      }
+      (profile) => setAvatar({ uid, preset: profile?.avatarPreset }),
+      () => setAvatar(null)
     );
-    return () => {
-      revision++;
-      unsubscribe();
-    };
   }, [uid]);
-  const uri = photo?.uid === uid ? photo?.uri : null;
+  const preset = avatar?.uid === uid ? avatar?.preset : null;
 
   return (
-    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]} accessible={false}>
-      {uri ? (
-        <Image source={{ uri }} style={styles.photo} accessible={false} />
-      ) : (
-        <Ionicons name="person-outline" size={size * 0.48} color={colors.primary} />
-      )}
-    </View>
+    <>
+      <AvatarArtwork preset={preset} size={size} />
+      {editable && <EditAvatar uid={uid} currentPreset={preset} />}
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  avatar: { backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  photo: { width: '100%', height: '100%' },
-});

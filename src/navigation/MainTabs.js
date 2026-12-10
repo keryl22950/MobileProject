@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import HomeScreen from '../screens/HomeScreen';
@@ -13,9 +14,23 @@ import { useAuth } from '../context/AuthContext';
 import { useNotificationInbox } from '../context/NotificationInboxContext';
 import RecentActivitySummary from '../components/RecentActivitySummary';
 import Button from '../components/Button';
+import MotionEntrance from '../components/MotionEntrance';
+import SurfaceGradient from '../components/SurfaceGradient';
 
 const Tab = createBottomTabNavigator();
 const screens = { Home: HomeScreen, Groups: GroupsScreen, Friends: FriendsScreen, Profile: ProfileScreen };
+
+function MainTabScene({ component: Scene, ...props }) {
+  const focused = useIsFocused();
+  return (
+    <View style={styles.scene}>
+      <SurfaceGradient />
+      <MotionEntrance active={focused} distance={4} duration={170}>
+        <Scene {...props} />
+      </MotionEntrance>
+    </View>
+  );
+}
 
 function AddActivity({ navigation, iconOnly }) {
   return (
@@ -99,14 +114,15 @@ export default function MainTabs() {
           <Tab.Screen
             key={name}
             name={name}
-            component={screens[name]}
             options={{
               title,
               tabBarAccessibilityLabel: title,
               tabBarLabel: ({ color }) => <Text style={[styles.label, { color }]}>{title}</Text>,
               tabBarIcon: ({ color, size }) => <Ionicons name={icon} color={color} size={size} />,
             }}
-          />
+          >
+            {(props) => <MainTabScene component={screens[name]} {...props} />}
+          </Tab.Screen>
         ))}
       </Tab.Navigator>
       <RecentActivitySummary uid={uid} userName={displayName} />
@@ -115,6 +131,7 @@ export default function MainTabs() {
 }
 
 const styles = StyleSheet.create({
+  scene: { flex: 1, backgroundColor: colors.background },
   header: { backgroundColor: colors.background },
   title: { fontWeight: '700' },
   bar: { backgroundColor: colors.background, borderTopColor: colors.border },

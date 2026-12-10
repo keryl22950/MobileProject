@@ -25,6 +25,7 @@ import ProfileHistoryScreen from '../screens/ProfileHistoryScreen';
 import InviteFriendScreen from '../screens/InviteFriendScreen';
 import ImportHealthConnectScreen from '../screens/ImportHealthConnectScreen';
 import { colors } from '../theme';
+import { useMotionPreference } from '../context/MotionContext';
 
 const Stack = createNativeStackNavigator();
 
@@ -36,8 +37,12 @@ const screenOptions = {
 };
 
 export default function AppNavigator() {
+  const reduced = useMotionPreference();
   return (
-    <Stack.Navigator initialRouteName="Main" screenOptions={screenOptions}>
+    <Stack.Navigator
+      initialRouteName="Main"
+      screenOptions={{ ...screenOptions, animation: reduced ? 'none' : 'fade_from_bottom', animationDuration: 220 }}
+    >
       <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
       <Stack.Screen name="CreateGroup" component={CreateGroupScreen} options={{ title: 'Créer un groupe' }} />
       <Stack.Screen name="JoinGroup" component={JoinGroupScreen} options={{ title: 'Rejoindre un groupe' }} />

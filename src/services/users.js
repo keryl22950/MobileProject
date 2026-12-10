@@ -94,6 +94,14 @@ export function subscribeToFriends(uid, callback, onError) {
   };
 }
 
+export function subscribeToFriendship(uid, friendUid, callback) {
+  return onSnapshot(
+    doc(db, 'users', uid, 'friends', friendUid),
+    (snapshot) => callback(snapshot.exists()),
+    subscriptionErrors('relation d’amitié')
+  );
+}
+
 export function subscribeToUserStats(uid, callback, onError) {
   return onSnapshot(
     collection(db, 'users', uid, 'stats'),

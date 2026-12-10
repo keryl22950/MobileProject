@@ -6,6 +6,65 @@ import { loadService } from './load-service.mjs';
 
 const { linking, tabs } = await loadService('../navigation/routes.js', {});
 
+test('Le catalogue fournit deux portraits SVG et ignore les anciennes références de photo', async () => {
+  const { avatarPresets, getAvatarPreset } = await loadService('../data/avatarPresets.js', {});
+  assert.deepEqual(avatarPresets.map(({ id }) => id), ['man', 'woman']);
+  for (const preset of avatarPresets) {
+    assert.match(preset.svg, /^<svg viewBox="0 0 64 64"/);
+    assert.equal(getAvatarPreset(preset.id), preset);
+  }
+  assert.equal(getAvatarPreset('avatar01234567'), undefined);
+  assert.equal(getAvatarPreset(null), undefined);
+});
+
+test('Toucher un membre ouvre son profil et seul le bouton dédié propose de changer son rôle', async () => {
+  const createElement = (type, props, ...children) => ({ type, props, children });
+  let uid = 'owner';
+  const confirm = [];
+  const roles = [];
+  const destinations = [];
+  const { default: MembersScreen } = await loadService(
+    '../screens/MembersScreen.js',
+    {
+      react: { default: { createElement }, useState: (initial) => [initial, () => {}] },
+      'react-native': {
+        Alert: { alert: (title, message, actions) => confirm.push({ title, actions }) },
+        FlatList: 'FlatList',
+        Pressable: 'Pressable',
+        StyleSheet: { create: (styles) => styles },
+        Text: 'Text',
+        View: 'View',
+      },
+      '@expo/vector-icons/Ionicons': { default: 'Ionicons' },
+      '../context/AuthContext': { useAuth: () => ({ uid }) },
+      '../components/Button': { default: 'Button' },
+      '../components/ProfileAvatar': { default: 'Avatar' },
+      '../services/groups': { roleLabel: (role) => role, updateMemberRole: async (change) => roles.push(change) },
+    },
+    (source) =>
+      transformSync(source, { babelrc: false, configFile: false, plugins: ['@babel/plugin-transform-react-jsx'] }).code
+  );
+  const owner = { id: 'owner', name: 'Lou', role: 'creator' };
+  const member = { id: 'member', name: 'Camille', role: 'participant' };
+  const navigation = { navigate: (...args) => destinations.push(args) };
+  const props = { groupId: 'group', members: [owner, member], navigation };
+  const row = (item) => MembersScreen(props).children[0].props.renderItem({ item }).children;
+
+  const [profile, promote] = row(member);
+  profile.props.onPress();
+  assert.deepEqual(destinations, [['FriendProfile', { friendUid: member.id, friendName: member.name }]]);
+  assert.equal(confirm.length, 0);
+  promote.props.onPress();
+  assert.match(confirm[0].title, /Promouvoir/);
+  await confirm[0].actions.find(({ text }) => text === 'Confirmer').onPress();
+  assert.deepEqual(roles, [{ groupId: 'group', memberId: member.id, role: 'admin' }]);
+  assert.equal(row(owner)[1], false);
+  uid = member.id;
+  assert.equal(row(owner)[1], false);
+  row(member)[0].props.onPress();
+  assert.deepEqual(destinations.at(-1), ['Main', { screen: 'Profile' }]);
+});
+
 test('La cloche compte les nouvelles entrées une fois et garde la dernière consultation par compte', async () => {
   const { inboxBadge, notificationBadgeKey, parseInboxSeen, updateInbox } = await loadService('../utils/notificationBadge.js', {});
   const entry = (time, extra = {}) => ({ createdAt: { toMillis: () => time }, ...extra });
@@ -108,10 +167,11 @@ test('Un bouton garde son libellé accessible et attend la fin de la validation 
       'react-native': {
         ActivityIndicator: 'Spinner',
         Pressable: 'Pressable',
-        StyleSheet: { create: (s) => s },
+        StyleSheet: { create: (s) => s, flatten: (s) => s },
         Text: 'Text',
       },
       '@expo/vector-icons/Ionicons': { default: 'Icon' },
+      './SurfaceGradient': { default: 'Gradient' },
     },
     (source) =>
       transformSync(source, { babelrc: false, configFile: false, plugins: ['@babel/plugin-transform-react-jsx'] }).code
@@ -130,6 +190,9 @@ test('Un bouton garde son libellé accessible et attend la fin de la validation 
     },
   });
   assert.equal(button.props.accessibilityLabel, 'Envoyer le message');
+  assert.equal(button.children[0].props.tone, 'primary');
+  assert.equal(Button({ label: 'Options', variant: 'quiet' }).children[0], false);
+  assert.equal(Button({ label: 'Options', style: { backgroundColor: '#222' } }).children[0], false);
   const first = button.props.onPress();
   await button.props.onPress();
   assert.equal(calls, 1);
@@ -187,4 +250,76 @@ test('La préférence de réduction des animations suit le réglage le plus réc
   changePreference(false);
   assert.equal(unsubscribed, true);
   assert.deepEqual(updates, [false, true]);
+});
+
+test('Un panneau attend sa fermeture avant de lancer une action et respecte la réduction des animations', async () => {
+  const createElement = (type, props, ...children) => ({ type, props, children });
+  const animations = [];
+  const frames = [];
+  const events = [];
+  let reduced = false;
+  const { default: BottomSheet } = await loadService(
+    '../components/BottomSheet.js',
+    {
+      react: {
+        default: { createElement },
+        useEffect: () => {},
+        useRef: (current) => ({ current }),
+        useState: (value) => [typeof value === 'function' ? value() : value, (visible) => events.push(visible ? 'visible' : 'masqué')],
+      },
+      'react-native': {
+        Animated: {
+          View: 'AnimatedView',
+          Value: class {
+            setValue() {}
+            interpolate() {}
+          },
+          timing: (progress, options) => ({
+            stop: () => {},
+            start: (done) => animations.push({ options, done }),
+          }),
+        },
+        Easing: { out: (value) => value, cubic: 'cubic' },
+        Modal: 'Modal',
+        Platform: { OS: 'android' },
+        Pressable: 'Pressable',
+        ScrollView: 'ScrollView',
+        StyleSheet: { create: (styles) => styles, absoluteFill: 'fill' },
+        Text: 'Text',
+        View: 'View',
+      },
+      'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
+      '../context/MotionContext': { useMotionPreference: () => reduced },
+      './SurfaceGradient': { default: 'Gradient' },
+      './test-frames': { requestAnimationFrame: (fn) => frames.push(fn), cancelAnimationFrame: () => {} },
+    },
+    (source) =>
+      transformSync("import { requestAnimationFrame, cancelAnimationFrame } from './test-frames';\n" + source, {
+        babelrc: false,
+        configFile: false,
+        plugins: ['@babel/plugin-transform-react-jsx'],
+      }).code
+  );
+  const props = { title: 'Options', onClose: () => events.push('fermé'), content: 'Actions' };
+  const sheet = BottomSheet(props);
+  const dismiss = sheet.children[0].children[2].children[1].children[1].props.dismiss;
+  sheet.props.onShow();
+  assert.equal(animations[0].options.toValue, 1);
+  dismiss(() => events.push('action'));
+  sheet.props.onRequestClose();
+  assert.equal(animations[1].options.toValue, 0);
+  assert.equal(animations.length, 2);
+  assert.deepEqual(events, []);
+  animations[1].done({ finished: true });
+  frames.shift()();
+  sheet.props.onDismiss();
+  assert.deepEqual(events, ['masqué', 'fermé', 'action']);
+
+  reduced = true;
+  const still = BottomSheet(props);
+  still.props.onShow();
+  still.props.onRequestClose();
+  frames.shift()();
+  assert.equal(animations.length, 2);
+  assert.deepEqual(events.slice(3), ['masqué', 'fermé']);
 });

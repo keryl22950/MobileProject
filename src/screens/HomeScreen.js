@@ -99,7 +99,7 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.sm },
 
   section: { gap: spacing.sm, marginTop: spacing.md },

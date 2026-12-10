@@ -128,7 +128,7 @@ export default function FriendsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
+  container: { flex: 1, padding: spacing.md },
   sectionTitle: { ...typography.section, color: colors.text, marginBottom: spacing.sm },
   searchRow: { flexDirection: 'row', gap: spacing.sm },
   input: {

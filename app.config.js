@@ -1,5 +1,5 @@
 const IS_DEV = process.env.APP_VARIANT === 'development';
-const version = '1.5.0';
+const version = '1.6.0';
 const releaseNotes = require('./src/data/releaseNotes.json').find((release) => release.version === version);
 
 module.exports = {
@@ -28,7 +28,7 @@ module.exports = {
         },
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
-            versionCode: 7,
+            versionCode: 8,
             ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
             permissions: [
                 'ACCESS_FINE_LOCATION',
@@ -40,11 +40,6 @@ module.exports = {
         },
         plugins: [
             ['expo-notifications', { defaultChannel: 'copeak' }],
-            ['expo-image-picker', {
-                photosPermission: 'Choisis une photo pour ton profil CoPeak.',
-                cameraPermission: false,
-                microphonePermission: false,
-            }],
             ['expo-location', {
                 locationAlwaysAndWhenInUsePermission: "L'app mesure ton parcours quand tu démarres un suivi avec l'écran verrouillé.",
                 isIosBackgroundLocationEnabled: true,

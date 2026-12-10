@@ -2,30 +2,37 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
 import Button from '../components/Button';
 import ProfileAvatar from '../components/ProfileAvatar';
+import Screen from '../components/Screen';
 import { colors, spacing } from '../theme';
-import { subscribeToUserStats } from '../services/users';
+import { useAuth } from '../context/AuthContext';
+import { subscribeToFriendship, subscribeToUserStats } from '../services/users';
 
 export default function FriendProfileScreen({ navigation, route }) {
   const { friendUid, friendName } = route.params;
+  const { uid } = useAuth();
   const [stats, setStats] = useState([]);
+  const [friendship, setFriendship] = useState(null);
 
   useEffect(() => {
     const unsubscribe = subscribeToUserStats(friendUid, setStats);
     return unsubscribe;
   }, [friendUid]);
+  useEffect(() => subscribeToFriendship(uid, friendUid, (exists) => setFriendship(exists ? friendUid : null)), [uid, friendUid]);
 
   return (
-    <View style={styles.container}>
+    <Screen style={styles.container}>
       <View style={styles.header}>
         <ProfileAvatar uid={friendUid} size={72} />
         <Text style={styles.name}>{friendName}</Text>
       </View>
-      <Button
-        label="Inviter à rejoindre un groupe"
-        onPress={() => navigation.navigate('InviteFriend', { friendUid, friendName })}
-        icon="person-add-outline"
-        style={{ marginBottom: spacing.lg }}
-      />
+      {friendship === friendUid && (
+        <Button
+          label="Inviter à rejoindre un groupe"
+          onPress={() => navigation.navigate('InviteFriend', { friendUid, friendName })}
+          icon="person-add-outline"
+          style={{ marginBottom: spacing.lg }}
+        />
+      )}
       <Text style={styles.sectionTitle}>Accomplissements</Text>
       {stats.length === 0 ? (
         <Text style={styles.empty}>Aucune activité enregistrée encore.</Text>
@@ -45,7 +52,7 @@ export default function FriendProfileScreen({ navigation, route }) {
           )}
         />
       )}
-    </View>
+    </Screen>
   );
 }
 

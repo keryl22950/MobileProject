@@ -1,8 +1,8 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ActivityTrends from '../components/ActivityTrends';
 import ProfileMedals from '../components/ProfileMedals';
+import Screen from '../components/Screen';
 import { useAuth } from '../context/AuthContext';
 import { useProfileOverview } from '../hooks/useProfileOverview';
 import { getProfileBadges } from '../utils/profileAchievements';
@@ -33,12 +33,13 @@ function MedalDetails({ uid }) {
 }
 
 export default function ProfileDetailsScreen({ route }) {
-  const { bottom } = useSafeAreaInsets();
   const { uid } = useAuth();
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: spacing.md + bottom }]}>
-      {route.params.section === 'medals' ? <MedalDetails uid={uid} /> : <ActivityTrends uid={uid} />}
-    </ScrollView>
+    <Screen style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {route.params.section === 'medals' ? <MedalDetails uid={uid} /> : <ActivityTrends uid={uid} />}
+      </ScrollView>
+    </Screen>
   );
 }
 

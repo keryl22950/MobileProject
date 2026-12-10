@@ -10,11 +10,16 @@ export const colors = {
   success: '#34D399',
   warning: '#FBBF24',
   danger: '#F87171',
-  primaryPressed: '#4F7BE8',
   onPrimary: background,
 };
 
 export const switchTrackColors = { false: colors.border, true: colors.primary };
+export const gradients = {
+  background: ['#1A2A43', colors.background, '#142035'],
+  panel: ['#293C58', colors.card],
+  primary: ['#89AAFF', '#6E96F6'],
+  secondary: ['#2B3E5A', colors.card],
+};
 export const controls = { touchTarget: 48, height: 52, radius: 12, labelSize: 16, compactLabelSize: 14 };
 export const deadlineWarningMs = 24 * 60 * 60 * 1000;
 

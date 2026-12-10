@@ -210,7 +210,7 @@ Variantes à revoir selon l’usage : ajouter d’autres activités ou une synth
 
 Choix retenu : sélection dans la photothèque avec recadrage. Ajouter une prise de photo directe reste possible.
 
-**Déploiement des photos en attente**. Les règles Firestore sont actives. Firebase demande de créer le bucket Storage avant de publier ses règles. Les modules de sélection et de redimensionnement demandent le build natif 1.5.0. Les émulateurs Auth, Firestore et Storage valident la lecture par un autre compte, la protection des écritures et les mentions hors groupe.
+**Photos mises en pause à partir de la 1.6.0**. L’application utilise les avatars du lot 14. Les règles et les références des anciennes photos sont conservées. Reprendre les photos demanderait de créer le bucket Storage et de publier ses règles.
 
 Correctif du 10 décembre 2026. Le fichier JPEG est lu comme un Blob avant l’envoi à Firebase Storage. Cela évite l’erreur React Native lors du changement de photo. Le test sur émulateurs reproduit la restriction Android et vérifie l’envoi, l’affichage par un autre compte, le remplacement et le retrait. Le bucket de production reste à créer sur le plan Blaze avant la recette sur téléphone.
 
@@ -270,6 +270,18 @@ Tentative de déploiement du 9 décembre : les règles Firestore de `607c74e` so
 Le compteur s’affiche jusqu’à 99, puis indique `99+`. Le lecteur d’écran annonce le total exact. La synchronisation de la dernière consultation entre appareils reste une option. Les notes livrées avec l’app sont dans `src/data/releaseNotes.json`. Expo embarque l’entrée de la version courante dans le manifeste de mise à jour. Les annonces d’un nouvel APK peuvent fournir une liste de textes dans le champ `notes` de `appReleases`.
 
 Le lint, les 72 tests locaux, les 21 tests Firebase sur émulateur et l’export iOS passent. La mise à jour Android du commit `499de32` est publiée sur le canal preview pour le runtime 1.5.0. Le manifeste, les notes et le bundle téléchargé ont été vérifiés. Aucun téléphone n’était connecté pour la recette. [Mise à jour Expo](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/264286e6-1b56-4067-8015-e761ba08717e)
+
+### Lot 14 — Avatars, membres et animations
+
+- [x] Proposer deux avatars SVG, Homme et Femme, depuis le profil. Le choix Firestore suit le compte et s’affiche partout où l’avatar est utilisé. Le catalogue est dans `src/data/avatarPresets.js`. Les profils anciens et les identifiants inconnus affichent l’avatar neutre.
+- [x] Ouvrir le profil au toucher d’un membre. Les administrateurs disposent d’un bouton de promotion ou de rétrogradation distinct, avec confirmation.
+- [x] Ajouter des dégradés discrets aux fonds, aux boutons principaux et secondaires et aux panneaux.
+- [x] Animer l’ouverture de l’app, les transitions d’écran et les panneaux en tenant compte du réglage système de réduction des animations.
+- [ ] Vérifier le rendu et les transitions sur un téléphone, y compris les grands caractères et la réduction des animations.
+
+Les modules SVG et de dégradés demandent le build natif 1.6.0. Les règles Firestore existantes permettent à chaque utilisateur de modifier son propre avatar. Le test vérifie la lecture par un autre compte, le changement de portrait, le retour à l’avatar neutre et la protection des écritures. Variantes à revoir plus tard. Étendre le catalogue, réactiver les photos ou proposer un autre style de transition.
+
+Le lint, les 75 tests locaux et les 21 tests Firebase sur émulateur passent. Les deux nouveaux modules correspondent aux versions d’Expo SDK 57. La vérification Expo signale encore les mêmes mises à jour de dépendances SDK que sur la 1.5.0.
 
 ## Validation et limites
 

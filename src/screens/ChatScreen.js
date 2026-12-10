@@ -147,7 +147,7 @@ export default function ChatScreen({ groupId, members }) {
 const styles = StyleSheet.create({
   suggestions: { flexGrow: 0, maxHeight: 150, backgroundColor: colors.card },
   suggestion: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md },
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
   bubbleRow: { flexDirection: 'row' },
   bubbleRowMe: { justifyContent: 'flex-end' },
   bubble: {

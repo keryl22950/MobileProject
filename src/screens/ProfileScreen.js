@@ -1,7 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import ProfileAvatar from '../components/ProfileAvatar';
-import EditAvatar from '../components/EditAvatar';
 import Button from '../components/Button';
 import ProfileMedals from '../components/ProfileMedals';
 import { useAuth } from '../context/AuthContext';
@@ -22,8 +21,7 @@ export default function ProfileScreen({ navigation }) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
-        <ProfileAvatar uid={uid} size={72} />
-        <EditAvatar uid={uid} />
+        <ProfileAvatar uid={uid} size={72} editable />
         <Text style={styles.name} accessibilityRole="header">
           {displayName}
         </Text>
@@ -84,7 +82,7 @@ export default function ProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.lg },
   hero: { ...surfaces.card, alignItems: 'center', padding: spacing.md, gap: spacing.sm },
   name: { ...typography.page, color: colors.text, textAlign: 'center' },

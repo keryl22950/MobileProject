@@ -53,7 +53,7 @@ export default function GroupsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.sm },
   actions: { gap: spacing.sm, marginBottom: spacing.md },
 

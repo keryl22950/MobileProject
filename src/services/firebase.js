@@ -1,6 +1,5 @@
 import { initializeApp } from 'firebase/app';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
-import { connectStorageEmulator, getStorage } from 'firebase/storage';
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 import {
   connectAuthEmulator,
@@ -18,7 +17,6 @@ const productionConfig = {
   authDomain: 'mobileproject-c534a.firebaseapp.com',
   databaseURL: 'https://mobileproject-c534a-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'mobileproject-c534a',
-  storageBucket: 'mobileproject-c534a.firebasestorage.app',
   messagingSenderId: '631428127584',
   appId: '1:631428127584:web:12890482eb518848d35c05',
   measurementId: 'G-D0DEM680VE',
@@ -31,17 +29,15 @@ const devAppId = process.env.EXPO_PUBLIC_FIREBASE_DEV_APP_ID;
 const separateProject = devProjectId && devProjectId !== productionConfig.projectId && devApiKey && devAppId;
 const useEmulators = development && !separateProject;
 const devConfig = useEmulators
-  ? { projectId: 'demo-challengeapp', apiKey: 'demo-key', storageBucket: 'demo-challengeapp.appspot.com' }
+  ? { projectId: 'demo-challengeapp', apiKey: 'demo-key' }
   : {
       projectId: devProjectId,
       apiKey: devApiKey,
       appId: devAppId,
       authDomain: devProjectId + '.firebaseapp.com',
-      storageBucket: process.env.EXPO_PUBLIC_FIREBASE_DEV_STORAGE_BUCKET || devProjectId + '.firebasestorage.app',
     };
 const app = initializeApp(development ? devConfig : productionConfig);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 export const functions = getFunctions(app);
 
 // Sur React Native, il faut explicitement dire à Firebase Auth d'utiliser
@@ -54,7 +50,6 @@ export const auth = initializeAuth(app, {
 if (useEmulators) {
   const host = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || (Platform.OS === 'android' ? '10.0.2.2' : '127.0.0.1');
   connectFirestoreEmulator(db, host, 8180);
-  connectStorageEmulator(storage, host, 9199);
   connectFunctionsEmulator(functions, host, 5001);
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
 }

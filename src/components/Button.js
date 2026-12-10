@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, spacing, controls } from '../theme';
+import SurfaceGradient from './SurfaceGradient';
 
 const foreground = {
   primary: colors.onPrimary,
@@ -27,6 +28,7 @@ export default function Button({
   const running = useRef(false);
   const inactive = loading || disabled;
   const color = foreground[variant];
+  const gradient = (variant === 'primary' || variant === 'secondary') && !(style && StyleSheet.flatten(style)?.backgroundColor);
 
   async function press(event) {
     if (inactive || running.current) return;
@@ -53,10 +55,11 @@ export default function Button({
         styles[variant],
         align === 'start' && styles.start,
         style,
-        pressed && (variant === 'primary' ? styles.pressedPrimary : styles.pressed),
+        pressed && styles.pressed,
         disabled && !loading && styles.disabled,
       ]}
     >
+      {gradient && <SurfaceGradient tone={variant} style={[styles.fill, variant === 'secondary' && styles.innerFill]} />}
       {loading ? (
         <ActivityIndicator size="small" color={color} accessible={false} />
       ) : icon ? (
@@ -87,7 +90,8 @@ const styles = StyleSheet.create({
   danger: { backgroundColor: 'transparent' },
   start: { justifyContent: 'flex-start' },
   pressed: { opacity: 0.72 },
-  pressedPrimary: { backgroundColor: colors.primaryPressed },
+  fill: { borderRadius: controls.radius },
+  innerFill: { margin: 1, borderRadius: controls.radius - 1 },
   disabled: { opacity: 0.48 },
   label: { fontWeight: '700', fontSize: controls.labelSize, textAlign: 'center', flexShrink: 1 },
   compactLabel: { fontSize: controls.compactLabelSize },
