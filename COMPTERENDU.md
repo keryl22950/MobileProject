@@ -283,6 +283,8 @@ Les modules SVG et de dégradés demandent le build natif 1.6.0. Les règles Fir
 
 Le lint, les 75 tests locaux et les 21 tests Firebase sur émulateur passent. Les deux nouveaux modules correspondent aux versions d’Expo SDK 57. La vérification Expo signale encore les mêmes mises à jour de dépendances SDK que sur la 1.5.0.
 
+Les exports Android et iOS passent. L’APK Android preview 1.6.0 du commit `9778925` porte le code Android 8 et la même signature que la 1.5.0. Les modules natifs SVG et de dégradés, la configuration Firebase et le téléchargement public ont été vérifiés. L’annonce `appReleases/preview_android` affiche le lien et les notes de version. Expo indique une expiration le 24 décembre 2026 à 14 h 32, heure de Paris. Aucun téléphone n’était connecté pour la recette. [Build Android 1.6.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/af2b6822-6931-44f8-a54d-105e8ed0c6a1) · [Télécharger l’APK](https://expo.dev/artifacts/eas/03yX5Z9-P4_ZQrMKhbsoToc66M1ffAoibqQhNmdlE9o.apk)
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026
