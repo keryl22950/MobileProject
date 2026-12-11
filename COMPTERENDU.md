@@ -298,6 +298,8 @@ La boîte de dialogue est mémorisée par installation, comme l’autorisation s
 
 Le lint, les 77 tests locaux, les 21 tests Firebase sur émulateur et les exports Android et iOS passent.
 
+L’APK Android preview 1.6.1 du commit `cadf461` porte le code Android 9 et la même signature que la 1.6.0. Le mode de redimensionnement de la fenêtre, l’autorisation des notifications et le téléchargement public ont été vérifiés. L’annonce `appReleases/preview_android` contient le lien et les notes de version. Expo indique une expiration le 25 décembre 2026 à 15 h 03, heure de Paris. Aucun téléphone n’était connecté pour la recette. [Build Android 1.6.1](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/7c6bbb7c-7ed5-47be-9d95-fff6bab8b606) · [Télécharger l’APK](https://expo.dev/artifacts/eas/rMnpxcO3VS9cRziU0TyEhBj8stufkMcdbDSt5aSCfyU.apk)
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026
