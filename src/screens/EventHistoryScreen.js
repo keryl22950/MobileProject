@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from '
 import Screen from '../components/Screen';
 import Button from '../components/Button';
 import ProgressTrack from '../components/ProgressTrack';
+import GroupChatButton from '../components/GroupChatButton';
 import { colors, spacing, surfaces, typography } from '../theme';
 import { useAsyncResult } from '../hooks/useAsyncResult';
 import { readPeriodResults } from '../services/groupResults';
@@ -45,6 +46,7 @@ export default function EventHistoryScreen({ navigation, route }) {
               {start.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })} au{' '}
               {end.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}
             </Text>
+            <GroupChatButton navigation={navigation} groupId={groupId} />
           </View>
         }
         ListEmptyComponent={<Text style={styles.detail}>Aucun challenge disponible pour cette période.</Text>}

@@ -11,11 +11,11 @@ function AvatarChoices({ currentPreset, save, dismiss }) {
   return (
     <>
       <View style={styles.options}>
-        {avatarPresets.map(({ id }, index) => (
+        {avatarPresets.map(({ id, description }, index) => (
           <Pressable
             key={id}
             accessibilityRole="radio"
-            accessibilityLabel={`Avatar ${index + 1}`}
+            accessibilityLabel={`Avatar ${index + 1}, ${description}`}
             accessibilityState={{ checked: currentPreset === id }}
             onPress={() => dismiss(() => save(id))}
             style={({ pressed }) => [styles.option, currentPreset === id && styles.selected, pressed && styles.pressed]}
@@ -76,12 +76,12 @@ export default function EditAvatar({ uid, currentPreset }) {
 }
 
 const styles = StyleSheet.create({
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   option: {
-    flexGrow: 1,
-    minWidth: 100,
-    padding: spacing.md,
-    gap: spacing.sm,
+    flexBasis: '30%',
+    minWidth: 82,
+    maxWidth: 120,
+    padding: spacing.sm,
     alignItems: 'center',
     borderRadius: 12,
     borderWidth: 1,

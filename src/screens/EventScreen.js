@@ -12,6 +12,7 @@ import { useEventFill } from '../hooks/useEventFill';
 import Countdown from '../components/Countdown';
 import MountainProgress from '../components/MountainProgress';
 import Screen from '../components/Screen';
+import GroupChatButton from '../components/GroupChatButton';
 
 function EventRetry({ message, onRetry }) {
   return (
@@ -142,6 +143,7 @@ function EventContent({ navigation, route }) {
               <Text style={styles.subtitle}>{event.recurring ? 'Récurrent' : 'Ponctuel'}</Text>
               {isPending && <Text style={styles.pending}>En attente de démarrage</Text>}
             </View>
+            <GroupChatButton navigation={navigation} groupId={groupId} />
 
             {started && challenges.length > 0 ? (
               <EventRenderBoundary key={period.periodKey} message="La carte de progression n’a pas pu s’afficher.">

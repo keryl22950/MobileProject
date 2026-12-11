@@ -1,21 +1,57 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CommonActions, TabActions, TabRouter, getStateFromPath } from '@react-navigation/core';
+import { CommonActions, StackActions, StackRouter, TabActions, TabRouter, getStateFromPath } from '@react-navigation/core';
 import { transformSync } from '@babel/core';
 import { loadService } from './load-service.mjs';
 
 const { linking, tabs } = await loadService('../navigation/routes.js', {});
 
-test('Le catalogue fournit deux portraits SVG et ignore les anciennes références de photo', async () => {
+test('Le catalogue élargit les portraits SVG en conservant les avatars déjà choisis', async () => {
   const { avatarPresets, getAvatarPreset } = await loadService('../data/avatarPresets.js', {});
-  assert.deepEqual(avatarPresets.map(({ id }) => id), ['man', 'woman']);
+  const ids = avatarPresets.map(({ id }) => id);
+  assert.deepEqual(ids.slice(0, 2), ['man', 'woman']);
+  assert.equal(ids.length, 8);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(new Set(avatarPresets.map(({ svg }) => svg)).size, ids.length);
   for (const preset of avatarPresets) {
     assert.match(preset.svg, /^<svg viewBox="0 0 64 64"/);
     assert.equal(getAvatarPreset(preset.id), preset);
     assert.equal(preset.label, undefined);
+    assert.ok(preset.description);
   }
   assert.equal(getAvatarPreset('avatar01234567'), undefined);
   assert.equal(getAvatarPreset(null), undefined);
+});
+
+test('Le raccourci de discussion ouvre le bon groupe et le retour retrouve l’événement', async () => {
+  const { default: GroupChatButton } = await loadService(
+    '../components/GroupChatButton.js',
+    {
+      react: { default: { createElement: (type, props) => ({ type, props }) } },
+      './Button': { default: 'Button' },
+    },
+    (source) =>
+      transformSync(source, { babelrc: false, configFile: false, plugins: ['@babel/plugin-transform-react-jsx'] }).code
+  );
+  const router = StackRouter({ initialRouteName: 'Group' });
+  const options = { routeNames: ['Group', 'Event', 'EventHistory'], routeParamList: {}, routeGetIdList: {} };
+  for (const screen of ['Event', 'EventHistory']) {
+    let stack = router.getInitialState(options);
+    stack = router.getStateForAction(stack, StackActions.push(screen, { groupId: 'friends', eventId: 'race' }), options);
+    const event = stack.routes[stack.index];
+    const navigation = {
+      push(name, params) {
+        stack = router.getStateForAction(stack, StackActions.push(name, params), options);
+      },
+    };
+    const button = GroupChatButton({ navigation, groupId: event.params.groupId });
+    assert.equal(button.props.label, 'Discussion du groupe');
+    button.props.onPress();
+    assert.equal(stack.routes[stack.index].name, 'Group');
+    assert.deepEqual(stack.routes[stack.index].params, { groupId: 'friends', section: 'chat' });
+    stack = router.getStateForAction(stack, CommonActions.goBack(), options);
+    assert.equal(stack.routes[stack.index], event);
+  }
 });
 
 test('Le groupe peut adapter toute la discussion au clavier et chaque bulle identifie son auteur', async () => {

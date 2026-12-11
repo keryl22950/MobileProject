@@ -300,6 +300,12 @@ Le lint, les 77 tests locaux, les 21 tests Firebase sur émulateur et les export
 
 L’APK Android preview 1.6.1 du commit `cadf461` porte le code Android 9 et la même signature que la 1.6.0. Le mode de redimensionnement de la fenêtre, l’autorisation des notifications et le téléchargement public ont été vérifiés. L’annonce `appReleases/preview_android` contient le lien et les notes de version. Expo indique une expiration le 25 décembre 2026 à 15 h 03, heure de Paris. Aucun téléphone n’était connecté pour la recette. [Build Android 1.6.1](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/7c6bbb7c-7ed5-47be-9d95-fff6bab8b606) · [Télécharger l’APK](https://expo.dev/artifacts/eas/rMnpxcO3VS9cRziU0TyEhBj8stufkMcdbDSt5aSCfyU.apk)
 
+### Lot 16 — Discussion depuis les événements et nouveaux avatars
+
+- [x] Ouvrir la discussion du groupe depuis la fiche d’un événement et depuis les résultats. Le bouton Retour ramène à l’événement ou aux résultats.
+- [x] Ajouter six portraits SVG avec des coiffures, des couleurs de cheveux et des âges variés. Les deux portraits d’origine gardent leurs identifiants. Le panneau affiche une grille sans légendes visibles et le lecteur d’écran décrit chaque portrait.
+- [ ] Vérifier le retour depuis la discussion et la sélection d’un portrait sur téléphone.
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026

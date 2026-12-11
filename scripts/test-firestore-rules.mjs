@@ -123,6 +123,8 @@ try {
   assert.equal((await getDoc(otherProfile)).get('avatarPreset'), 'man');
   await ownerAvatar.setProfileAvatar(owner.uid, 'woman');
   assert.equal((await getDoc(otherProfile)).get('avatarPreset'), 'woman');
+  await ownerAvatar.setProfileAvatar(owner.uid, 'silver-bun');
+  assert.equal((await getDoc(otherProfile)).get('avatarPreset'), 'silver-bun');
   await assert.rejects(ownerAvatar.setProfileAvatar(owner.uid, 'unknown'), /Cet avatar est indisponible/);
   await denied(otherAvatar.setProfileAvatar(owner.uid, 'man'));
   await ownerAvatar.setProfileAvatar(owner.uid, null);
