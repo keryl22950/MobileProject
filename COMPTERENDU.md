@@ -306,6 +306,8 @@ L’APK Android preview 1.6.1 du commit `cadf461` porte le code Android 9 et la 
 - [x] Ajouter six portraits SVG avec des coiffures, des couleurs de cheveux et des âges variés. Les deux portraits d’origine gardent leurs identifiants. Le panneau affiche une grille sans légendes visibles et le lecteur d’écran décrit chaque portrait.
 - [ ] Vérifier le retour depuis la discussion et la sélection d’un portrait sur téléphone.
 
+Le lint, les 78 tests locaux, les 21 tests Firebase sur émulateur et l’export iOS passent. La mise à jour Android du commit `5016b6e` est publiée sur le canal preview pour le runtime 1.6.1. Les notes et le bundle téléchargé ont été vérifiés. [Mise à jour Expo](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/updates/63591565-3c2e-4bc4-ade2-93c579d6ceba)
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026
