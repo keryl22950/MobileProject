@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.6.1",
+    "date": "2026-12-11",
+    "items": [
+      "À la première occasion, CoPeak propose d’activer les notifications. Le choix reste accessible dans les paramètres.",
+      "Dans le chat, la zone de saisie reste au-dessus du clavier et chaque message affiche le nom et l’avatar de son auteur.",
+      "Le sélecteur d’avatars met les portraits en avant et les cartes des défis et des groupes ont un léger dégradé."
+    ]
+  },
+  {
     "version": "1.6.0",
     "date": "2026-12-10",
     "items": [

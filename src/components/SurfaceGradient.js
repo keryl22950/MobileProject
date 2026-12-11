@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { gradients } from '../theme';
+import { gradients, surfaces } from '../theme';
 
 export default function SurfaceGradient({ tone = 'background', style }) {
   return (
@@ -12,7 +12,11 @@ export default function SurfaceGradient({ tone = 'background', style }) {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[StyleSheet.absoluteFill, style]}
+      style={[StyleSheet.absoluteFill, tone === 'card' && styles.card, style]}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  card: { borderRadius: surfaces.card.borderRadius },
+});

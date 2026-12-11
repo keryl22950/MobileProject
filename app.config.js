@@ -1,5 +1,5 @@
 const IS_DEV = process.env.APP_VARIANT === 'development';
-const version = '1.6.0';
+const version = '1.6.1';
 const releaseNotes = require('./src/data/releaseNotes.json').find((release) => release.version === version);
 
 module.exports = {
@@ -28,7 +28,8 @@ module.exports = {
         },
         android: {
             package: IS_DEV ? 'com.tonpseudo.challengeapp.dev' : 'com.tonpseudo.challengeapp',
-            versionCode: 8,
+            versionCode: 9,
+            softwareKeyboardLayoutMode: 'resize',
             ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
             permissions: [
                 'ACCESS_FINE_LOCATION',

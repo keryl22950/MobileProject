@@ -1,7 +1,6 @@
 export const avatarPresets = [
   {
     id: 'man',
-    label: 'Homme',
     svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
       <circle cx="32" cy="32" r="32" fill="#263C63"/>
       <path d="M1 43 18 23l8 9 10-13 18 25" fill="none" stroke="#6888BC" stroke-opacity=".44" stroke-width="2"/>
@@ -15,7 +14,6 @@ export const avatarPresets = [
   },
   {
     id: 'woman',
-    label: 'Femme',
     svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
       <circle cx="32" cy="32" r="32" fill="#3E3157"/>
       <path d="M2 44 17 25l9 10 10-14 19 23" fill="none" stroke="#9D84C7" stroke-opacity=".48" stroke-width="2"/>

@@ -17,6 +17,7 @@ export const switchTrackColors = { false: colors.border, true: colors.primary };
 export const gradients = {
   background: ['#1A2A43', colors.background, '#142035'],
   panel: ['#293C58', colors.card],
+  card: ['#2A3B55', colors.card],
   primary: ['#89AAFF', '#6E96F6'],
   secondary: ['#2B3E5A', colors.card],
 };

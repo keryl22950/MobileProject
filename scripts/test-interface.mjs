@@ -12,9 +12,67 @@ test('Le catalogue fournit deux portraits SVG et ignore les anciennes référenc
   for (const preset of avatarPresets) {
     assert.match(preset.svg, /^<svg viewBox="0 0 64 64"/);
     assert.equal(getAvatarPreset(preset.id), preset);
+    assert.equal(preset.label, undefined);
   }
   assert.equal(getAvatarPreset('avatar01234567'), undefined);
   assert.equal(getAvatarPreset(null), undefined);
+});
+
+test('Le groupe peut adapter toute la discussion au clavier et chaque bulle identifie son auteur', async () => {
+  const createElement = (type, props, ...children) => ({ type, props, children });
+  const transform = (source) =>
+    transformSync(source, { babelrc: false, configFile: false, plugins: ['@babel/plugin-transform-react-jsx'] }).code;
+  const react = {
+    default: { createElement },
+    useMemo: (create) => create(),
+    useRef: (current) => ({ current }),
+    useState: (initial) => [initial, () => {}],
+  };
+  const { default: Screen } = await loadService('../components/Screen.js', {
+    react,
+    'react-native': { View: 'View', KeyboardAvoidingView: 'KeyboardAvoidingView' },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 20 }) },
+    './SurfaceGradient': { default: 'Gradient' },
+  }, transform);
+  const screen = Screen({ keyboardAvoidance: { enabled: true, offset: 75 } });
+  assert.equal(screen.type, 'KeyboardAvoidingView');
+  assert.equal(screen.props.behavior, 'padding');
+  assert.equal(screen.props.keyboardVerticalOffset, 75);
+  assert.equal(screen.children[0].props.style[1].paddingBottom, 20);
+  assert.equal(Screen({}).type, 'View');
+  assert.equal(Screen({ keyboardAvoidance: { enabled: false, offset: 75 } }).props.enabled, false);
+
+  const { default: ChatScreen } = await loadService('../screens/ChatScreen.js', {
+    react,
+    'react-native': {
+      Alert: { alert() {} },
+      View: 'View',
+      Text: 'Text',
+      FlatList: 'FlatList',
+      TextInput: 'TextInput',
+      StyleSheet: { create: (styles) => styles },
+    },
+    '../components/Button': { default: 'Button' },
+    '../components/FeedMore': { default: 'FeedMore' },
+    '../components/ProfileAvatar': { default: 'Avatar' },
+    '../context/AuthContext': { useAuth: () => ({ uid: 'me', displayName: 'Lou' }) },
+    '../hooks/usePagedFeed': { usePagedFeed: () => ({ items: [] }) },
+    '../services/groups': { getMessageFeed: () => ({}), sendMessage: async () => {} },
+  }, transform);
+  const chat = ChatScreen({ groupId: 'group', members: [{ id: 'alice', name: 'Alice' }] });
+  const render = chat.children[0].props.renderItem;
+  for (const [userId, userName, expected] of [
+    ['alice', 'Ancien nom', 'Alice'],
+    ['former', 'Ancienne membre', 'Ancienne membre'],
+    ['me', 'Ancien nom', 'Lou'],
+  ]) {
+    const [avatar, bubble] = render({ item: { userId, userName, text: 'Salut' } }).children;
+    assert.equal(avatar.props.uid, userId);
+    assert.equal(bubble.children[0].children[0], expected);
+  }
+  const composer = chat.children.at(-1).children[0];
+  assert.equal(composer.type, 'TextInput');
+  assert.equal(composer.props.multiline, true);
 });
 
 test('Toucher un membre ouvre son profil et seul le bouton dédié propose de changer son rôle', async () => {

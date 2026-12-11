@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useMyGroups } from '../hooks/useMyGroups';
 import { useDashboardEvents } from '../hooks/useDashboardEvents';
 import { useEventFill } from '../hooks/useEventFill';
+import { useNotificationPermissionOffer } from '../hooks/useNotificationPermissionOffer';
 import { usePagedFeed } from '../hooks/usePagedFeed';
 import { getRecentNonStepActivities } from '../services/users';
 import { colors, spacing, surfaces, typography } from '../theme';
@@ -15,6 +16,7 @@ import Button from '../components/Button';
 import ActivityRow from '../components/ActivityRow';
 import Countdown from '../components/Countdown';
 import ProgressTrack from '../components/ProgressTrack';
+import SurfaceGradient from '../components/SurfaceGradient';
 
 function ActiveEvent({ group, event, navigation }) {
   const { overallPct, period } = useEventFill(group.id, event.id, event);
@@ -24,6 +26,7 @@ function ActiveEvent({ group, event, navigation }) {
       onPress={() => navigation.navigate('Event', { groupId: group.id, eventId: event.id })}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
+      <SurfaceGradient tone="card" />
       <View style={styles.row}>
         <View style={styles.grow}>
           <Text style={styles.detail}>{group.name}</Text>
@@ -42,6 +45,7 @@ function ActiveEvent({ group, event, navigation }) {
 
 export default function HomeScreen({ navigation }) {
   const { uid } = useAuth();
+  useNotificationPermissionOffer(uid);
   const focused = useIsFocused();
   const { groups, loading, error: groupsError } = useMyGroups();
   const { active, pending, partial } = useDashboardEvents(groups);

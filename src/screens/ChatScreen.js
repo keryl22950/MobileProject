@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { useHeaderHeight } from '@react-navigation/elements';
-import { View, Text, StyleSheet, FlatList, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, Alert } from 'react-native';
 import Button from '../components/Button';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
@@ -19,7 +18,7 @@ export default function ChatScreen({ groupId, members }) {
   const [selection, setSelection] = useState();
   const [sending, setSending] = useState(false);
   const sendLock = useRef(false);
-  const headerHeight = useHeaderHeight();
+  const memberNames = useMemo(() => new Map(members.map(({ id, name }) => [id, name])), [members]);
   const range = activeMention(text, caret);
   const suggestions =
     range && !mentions.some((tag) => tag.start <= range.start && tag.end >= range.end)
@@ -54,6 +53,8 @@ export default function ChatScreen({ groupId, members }) {
       });
       setText('');
       setMentions([]);
+      setCaret(0);
+      setSelection(undefined);
     } catch {
       Alert.alert('Envoi impossible', 'Ton message est conservé. Tu peux réessayer.');
     } finally {
@@ -63,12 +64,9 @@ export default function ChatScreen({ groupId, members }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={headerHeight}
-    >
+    <View style={styles.container}>
       <FlatList
+        style={styles.messages}
         data={feed.items}
         inverted
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 30 }}
@@ -77,10 +75,13 @@ export default function ChatScreen({ groupId, members }) {
         contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}
         renderItem={({ item }) => {
           const isMe = item.userId === uid;
+          const savedName = typeof item.userName === 'string' ? item.userName.trim() : '';
+          const author = (isMe ? displayName : memberNames.get(item.userId)) || savedName || 'Membre';
           return (
             <View style={[styles.bubbleRow, isMe && styles.bubbleRowMe]}>
+              <ProfileAvatar uid={item.userId} size={32} />
               <View style={[styles.bubble, isMe && styles.bubbleMe]}>
-                {!isMe && <Text style={styles.author}>{item.userName}</Text>}
+                <Text style={[styles.author, isMe && styles.authorMe]}>{author}</Text>
                 <Text style={[styles.text, isMe && styles.textMe]}>{item.text}</Text>
               </View>
             </View>
@@ -119,6 +120,7 @@ export default function ChatScreen({ groupId, members }) {
           placeholderTextColor={colors.muted}
           value={text}
           editable={!sending}
+          multiline
           maxLength={2000}
           selection={selection}
           onSelectionChange={({ nativeEvent }) => {
@@ -140,16 +142,17 @@ export default function ChatScreen({ groupId, members }) {
           loading={sending}
         />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  suggestions: { flexGrow: 0, maxHeight: 150, backgroundColor: colors.card },
+  suggestions: { flexGrow: 0, flexShrink: 1, maxHeight: 150, backgroundColor: colors.card },
   suggestion: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md },
-  container: { flex: 1 },
-  bubbleRow: { flexDirection: 'row' },
-  bubbleRowMe: { justifyContent: 'flex-end' },
+  container: { flex: 1, minHeight: 0 },
+  messages: { flex: 1, minHeight: 0 },
+  bubbleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  bubbleRowMe: { flexDirection: 'row-reverse' },
   bubble: {
     maxWidth: '75%',
     backgroundColor: colors.card,
@@ -160,10 +163,12 @@ const styles = StyleSheet.create({
   },
   bubbleMe: { backgroundColor: colors.primary, borderColor: colors.primary },
   author: { color: colors.muted, fontSize: 11, marginBottom: 2, fontWeight: '600' },
+  authorMe: { color: colors.onPrimary },
   text: { color: colors.text, fontSize: 14 },
   textMe: { color: colors.onPrimary },
   inputRow: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
     padding: spacing.sm,
     gap: spacing.sm,
     borderTopWidth: 1,
@@ -171,6 +176,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minHeight: 48,
+    maxHeight: 104,
+    textAlignVertical: 'top',
     backgroundColor: colors.card,
     borderRadius: 20,
     paddingHorizontal: spacing.md,

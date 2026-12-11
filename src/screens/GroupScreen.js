@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, Share, ActivityIndicator, Alert, Keyboard } from 'react-native';
+import { useHeaderHeight } from '@react-navigation/elements';
+import { useIsFocused } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, spacing, surfaces, typography } from '../theme';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +13,7 @@ import ActionMenu from '../components/ActionMenu';
 import Button from '../components/Button';
 import Countdown from '../components/Countdown';
 import ProgressTrack from '../components/ProgressTrack';
+import SurfaceGradient from '../components/SurfaceGradient';
 import ChatScreen from './ChatScreen';
 import MembersScreen from './MembersScreen';
 
@@ -27,6 +30,7 @@ function EventCard({ groupId, event, onPress, onMenu }) {
         : `${overallPct === 100 ? 'Objectifs atteints' : `${overallPct} %`} · ${event.recurring ? 'Récurrent' : 'Ponctuel'}`;
   return (
     <View style={styles.card}>
+      <SurfaceGradient tone="card" />
       <Pressable accessibilityRole="button" onPress={onPress} style={styles.cardLink}>
         <Ionicons name="calendar-outline" color={colors.primary} size={22} />
         <View style={styles.grow}>
@@ -67,6 +71,8 @@ export default function GroupScreen({ navigation, route }) {
 
 function GroupContent({ groupId, navigation, openChat }) {
   const { uid } = useAuth();
+  const headerHeight = useHeaderHeight();
+  const focused = useIsFocused();
   const [group, setGroup] = useState(null);
   const [members, setMembers] = useState([]);
   const [events, setEvents] = useState(null);
@@ -173,7 +179,7 @@ function GroupContent({ groupId, navigation, openChat }) {
   }
 
   return (
-    <Screen style={styles.screen}>
+    <Screen style={styles.screen} keyboardAvoidance={{ enabled: focused && section === 1, offset: headerHeight }}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <View style={styles.grow}>

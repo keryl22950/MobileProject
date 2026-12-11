@@ -6,9 +6,12 @@ import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 
 const storageKey = 'copeak-push-device';
+const permissionOfferKey = 'copeak-push-permission-offered:v1';
 const deviceRef = (token) => doc(db, 'pushDevices', token);
 const isMobile = Platform.OS === 'android' || Platform.OS === 'ios';
 let pending = Promise.resolve();
+let pendingOffer = Promise.resolve();
+let permissionOffered = false;
 
 export function pushAllowed(permission) {
   return permission.granted || permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
@@ -64,10 +67,30 @@ export function syncPushDevice(uid, devicePushToken) {
 }
 
 export async function requestPushPermission(uid) {
-  if (!isMobile) return null;
+  if (!isMobile || auth.currentUser?.uid !== uid) return null;
   await prepareChannel();
   let permission = await Notifications.getPermissionsAsync();
   if (!pushAllowed(permission) && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
   if (pushAllowed(permission)) await syncPushDevice(uid);
   return permission;
+}
+
+export function offerPushPermissionOnce(uid, canOffer, showOffer) {
+  const check = async () => {
+    const isCurrent = () => auth.currentUser?.uid === uid && canOffer();
+    if (!isMobile || permissionOffered || !isCurrent()) return;
+    if (await AsyncStorage.getItem(permissionOfferKey)) {
+      permissionOffered = true;
+      return;
+    }
+
+    const permission = await Notifications.getPermissionsAsync();
+    if (pushAllowed(permission) || !permission.canAskAgain || !isCurrent()) return;
+    permissionOffered = true;
+    showOffer();
+    await AsyncStorage.setItem(permissionOfferKey, 'true').catch(() => {});
+  };
+  const result = pendingOffer.then(check);
+  pendingOffer = result.catch(() => {});
+  return result;
 }

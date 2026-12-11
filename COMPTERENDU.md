@@ -285,6 +285,19 @@ Le lint, les 75 tests locaux et les 21 tests Firebase sur émulateur passent. Le
 
 Les exports Android et iOS passent. L’APK Android preview 1.6.0 du commit `9778925` porte le code Android 8 et la même signature que la 1.5.0. Les modules natifs SVG et de dégradés, la configuration Firebase et le téléchargement public ont été vérifiés. L’annonce `appReleases/preview_android` affiche le lien et les notes de version. Expo indique une expiration le 24 décembre 2026 à 14 h 32, heure de Paris. Aucun téléphone n’était connecté pour la recette. [Build Android 1.6.0](https://expo.dev/accounts/yann-kerveadou/projects/challenge-app/builds/af2b6822-6931-44f8-a54d-105e8ed0c6a1) · [Télécharger l’APK](https://expo.dev/artifacts/eas/03yX5Z9-P4_ZQrMKhbsoToc66M1ffAoibqQhNmdlE9o.apk)
 
+### Lot 15 — Autorisation des notifications et discussion
+
+- [x] Proposer une seule fois les notifications sur l’accueil d’une installation éligible. « Activer » ouvre la demande système. « Plus tard » laisse le réglage disponible dans les paramètres.
+- [x] Gérer le clavier au niveau de la page du groupe pendant la discussion. La zone de saisie accepte plusieurs lignes et reste accessible pendant la sélection d’une mention.
+- [x] Placer l’avatar et le nom de l’auteur à côté de chaque message. Pour les anciens messages, le nom enregistré reste disponible lorsque le membre a quitté le groupe.
+- [x] Présenter les portraits du sélecteur d’avatars seuls. Les lecteurs d’écran annoncent « Avatar 1 » et « Avatar 2 ».
+- [x] Appliquer un léger dégradé aux cartes navigables des défis en cours, des événements et des groupes.
+- [ ] Vérifier sur appareils physiques l’autorisation système, la saisie avec le clavier ouvert et les cartes en grands caractères.
+
+La boîte de dialogue est mémorisée par installation, comme l’autorisation système. Le 11 décembre 2026, la facturation Firebase est toujours désactivée et les fonctions d’envoi des push du lot 12 restent à déployer. Le build Android 1.6.1 utilise le redimensionnement de la fenêtre lors de l’ouverture du clavier.
+
+Le lint, les 77 tests locaux, les 21 tests Firebase sur émulateur et les exports Android et iOS passent.
+
 ## Validation et limites
 
 ### Distribution aux proches — 26 novembre 2026

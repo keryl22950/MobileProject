@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMyGroups } from '../hooks/useMyGroups';
 import Button from '../components/Button';
+import SurfaceGradient from '../components/SurfaceGradient';
 import { colors, spacing, surfaces, typography } from '../theme';
 
 export default function GroupsScreen({ navigation }) {
@@ -38,6 +39,7 @@ export default function GroupsScreen({ navigation }) {
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}
           onPress={() => navigation.navigate('Group', { groupId: item.id })}
         >
+          <SurfaceGradient tone="card" />
           <View style={styles.icon}>
             <Ionicons name="people-outline" size={22} color={colors.primary} />
           </View>

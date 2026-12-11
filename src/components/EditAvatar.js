@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { avatarPresets, getAvatarPreset } from '../data/avatarPresets';
 import { setProfileAvatar } from '../services/avatars';
-import { colors, spacing, typography } from '../theme';
+import { colors, spacing } from '../theme';
 import AvatarArtwork from './AvatarArtwork';
 import BottomSheet from './BottomSheet';
 import Button from './Button';
@@ -11,17 +11,16 @@ function AvatarChoices({ currentPreset, save, dismiss }) {
   return (
     <>
       <View style={styles.options}>
-        {avatarPresets.map(({ id, label }) => (
+        {avatarPresets.map(({ id }, index) => (
           <Pressable
             key={id}
             accessibilityRole="radio"
-            accessibilityLabel={label}
+            accessibilityLabel={`Avatar ${index + 1}`}
             accessibilityState={{ checked: currentPreset === id }}
             onPress={() => dismiss(() => save(id))}
             style={({ pressed }) => [styles.option, currentPreset === id && styles.selected, pressed && styles.pressed]}
           >
             <AvatarArtwork preset={id} size={64} />
-            <Text style={styles.label}>{label}</Text>
           </Pressable>
         ))}
       </View>
@@ -91,5 +90,4 @@ const styles = StyleSheet.create({
   },
   selected: { borderColor: colors.primary },
   pressed: { opacity: 0.72 },
-  label: { ...typography.label, color: colors.text },
 });

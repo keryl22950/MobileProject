@@ -3,6 +3,76 @@ import { test } from 'node:test';
 import { loadService } from './load-service.mjs';
 import { planInvitations } from './migrate-group-invitations.mjs';
 
+test('L’invitation aux notifications est présentée une fois sur l’appareil et la demande système attend le choix', async () => {
+  const cache = new Map();
+  const operations = [];
+  const auth = { currentUser: { uid: 'user' } };
+  let canAskAgain = false;
+  let permissionGranted = false;
+  const deviceApi = (platform = 'android') =>
+    loadService('pushDevices.js', {
+      '@react-native-async-storage/async-storage': {
+        default: {
+          getItem: async (key) => cache.get(key) ?? null,
+          setItem: async (key, value) => cache.set(key, value),
+          removeItem: async (key) => cache.delete(key),
+        },
+      },
+      'expo-constants': { default: { easConfig: { projectId: 'project' } } },
+      'expo-notifications': {
+        AndroidImportance: { DEFAULT: 3 },
+        IosAuthorizationStatus: { PROVISIONAL: 3 },
+        getPermissionsAsync: async () => ({ granted: permissionGranted, canAskAgain }),
+        setNotificationChannelAsync: async () => operations.push('canal'),
+        requestPermissionsAsync: async () => {
+          operations.push('demande système');
+          permissionGranted = true;
+          return { granted: true, canAskAgain: true };
+        },
+        getExpoPushTokenAsync: async () => ({ data: 'expo-token' }),
+      },
+      'react-native': { Platform: { OS: platform } },
+      'firebase/firestore': {
+        deleteDoc: async () => {},
+        doc: (db, ...path) => path.join('/'),
+        serverTimestamp: () => 'timestamp',
+        setDoc: async (reference, value) => operations.push({ reference, uid: value.uid }),
+      },
+      './firebase': { auth, db: {} },
+    });
+  let offers = 0;
+  const show = () => offers++;
+  const api = await deviceApi();
+  await api.offerPushPermissionOnce('user', () => true, show);
+  assert.equal(offers, 0);
+  permissionGranted = true;
+  canAskAgain = true;
+  await api.offerPushPermissionOnce('user', () => true, show);
+  assert.equal(offers, 0);
+  permissionGranted = false;
+  await api.offerPushPermissionOnce('user', () => false, show);
+  const web = await deviceApi('web');
+  await web.offerPushPermissionOnce('user', () => true, show);
+  assert.equal(offers, 0);
+  await Promise.all([
+    api.offerPushPermissionOnce('user', () => true, show),
+    api.offerPushPermissionOnce('user', () => true, show),
+  ]);
+  assert.equal(offers, 1);
+  assert.deepEqual(operations, []);
+  const nextLaunch = await deviceApi();
+  await nextLaunch.offerPushPermissionOnce('user', () => true, show);
+  assert.equal(offers, 1);
+
+  assert.equal((await api.requestPushPermission('user')).granted, true);
+  assert.deepEqual(operations, [
+    'canal',
+    'demande système',
+    'canal',
+    { reference: 'pushDevices/expo-token', uid: 'user' },
+  ]);
+});
+
 test('Une mention conserve l’UID de l’homonyme choisi et disparaît si son texte est modifié', async () => {
   const { activeMention, insertMention, reviseMentions, mentionedMembers } = await loadService(
     '../utils/mentions.js',
